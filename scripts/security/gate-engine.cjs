@@ -10,7 +10,10 @@ function evaluateGate(policy,context,receipts,review,validateEvidence) {
   const t=Date.parse(r.completedUtc);
   if(!Number.isFinite(t)||t>context.now+60000||context.now-t>policy.maxEvidenceAgeHours*3600000)errors.push("Evidence absent, stale or future-dated");
   if(!Array.isArray(r.evidence)||r.evidence.length===0)errors.push("No raw evidence");
-  else for(const e of r.evidence)if(!validateEvidence(e))errors.push("Missing or modified raw evidence");
+  else {
+   for(const e of r.evidence)if(!validateEvidence(e))errors.push("Missing or modified raw evidence");
+   for(const name of rule.rawRequired||[])if(!r.evidence.some(e=>e.name===name))errors.push("Missing mandatory raw evidence: "+name);
+  }
   for(const k of rule.checks)if(r.checks?.[k]!==true)errors.push("Unproven mandatory check: "+k);
   if(id==="SEC-01"&&(!r.details?.definitionsVersion||!r.details?.scanEventIds?.includes(1000)||!r.details?.scanEventIds?.includes(1001)))errors.push("Defender scan completion/definition evidence missing");
   if(id==="SEC-07"&&(!Number.isInteger(r.details?.oldPid)||!Number.isInteger(r.details?.newPid)||r.details.oldPid===r.details.newPid||r.details.backendVersion!==context.version))errors.push("Actual restarted process evidence missing");

@@ -99,9 +99,12 @@ $key=Join-Path $work 'private.pem'
 $package=Join-Path $work 'inv01.mandiupdate'
 node scripts/make-mandiupdate.cjs $candidate 0.6.10 0.6.11 $key $package
 Check 'Signed package failed'
+node scripts/security/verify-signed-package.cjs $package (Join-Path $desktop 'mandi-update-public.pem') (Join-Path $evidence 'signed-package-verification.json')
+Check 'Final signed package integrity/rejection test failed'
 node Tests/first-update-native-recovery.test.cjs $backend $candidate $data $package $key (Join-Path $evidence 'native-recovery.json')
 Check 'Native interruption and recovery acceptance failed'
 $auditStarted=(Get-Date).ToUniversalTime()
+@{installerSha256=(Get-FileHash -LiteralPath $bootstrap).Hash.ToLowerInvariant();packageSha256=(Get-FileHash -LiteralPath $package).Hash.ToLowerInvariant();installerSignature=(Get-AuthenticodeSignature -LiteralPath $bootstrap).Status.ToString();utc=$auditStarted.ToString('o')} | ConvertTo-Json | Set-Content (Join-Path $evidence 'verify-before-installation.json')
 try {
  Setup $bootstrap $true
  Links
@@ -168,6 +171,7 @@ try {
    Copy-Item (Join-Path $desktop 'mandi-update-public.pem') $out
    Copy-Item (Join-Path $evidence 'acceptance.json') $out
    @{mode='internal-development-only';commit=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;updateKeySha256=$trust.updateKeySha256;certificateSha256=$trust.certificateSha256;files=@(Get-ChildItem $out -File | ForEach-Object {@{name=$_.Name;sha256=(Get-FileHash $_.FullName).Hash;bytes=$_.Length}})} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $out 'release-receipt.json')
+   Copy-Item (Join-Path $out 'release-receipt.json') (Join-Path $evidence 'release-receipt.json')
    # Scan only a temporary aggregate of final candidate and exact installed/active contents; no secrets or fixture databases.
    $scanRoot=Join-Path $work 'security-scan'
    New-Item -ItemType Directory $scanRoot | Out-Null

@@ -27,6 +27,9 @@
         "noDetections",
         "allFinalPayloadsCovered",
         "noApplicableExclusions"
+      ],
+      "rawRequired": [
+        "defender-raw.json"
       ]
     },
     "SEC-02": {
@@ -38,6 +41,11 @@
         "noKnownVulnerabilities",
         "noAuditErrors",
         "runtimeAndBundledComponentsAudited"
+      ],
+      "rawRequired": [
+        "npm-audit.json",
+        "dependency-audit-summary.json",
+        "runtime-advisory-review.json"
       ]
     },
     "SEC-03": {
@@ -49,6 +57,9 @@
         "permissionsReviewed",
         "backdoorsReviewed",
         "noUnresolvedFindings"
+      ],
+      "rawRequired": [
+        "code-review-raw.json"
       ]
     },
     "SEC-04": {
@@ -58,6 +69,9 @@
         "localAccountingOnly",
         "noUnauthorizedTransfer",
         "backupAndCustomizationIsolation"
+      ],
+      "rawRequired": [
+        "privacy-runtime-review.json"
       ]
     },
     "SEC-05": {
@@ -68,6 +82,10 @@
         "startupAndUpdateCovered",
         "unauthorizedEgressBlocked",
         "noUnauthorizedConnections"
+      ],
+      "rawRequired": [
+        "wfp-runtime-raw.json",
+        "network-isolation-review.json"
       ]
     },
     "SEC-06": {
@@ -78,6 +96,12 @@
         "completedBuildLogsScanned",
         "noUnresolvedSecrets",
         "privateKeysIsolatedFromBuildDependencies"
+      ],
+      "rawRequired": [
+        "secret-triage.json",
+        "completed-log-secret-scan.json",
+        "signing-isolation-proof.json",
+        "extracted-content-secret-scan.json"
       ]
     },
     "SEC-07": {
@@ -93,6 +117,13 @@
         "activeBackendMatches",
         "sameInstallationPath",
         "sameShortcuts"
+      ],
+      "rawRequired": [
+        "acceptance.json",
+        "activated-window-readiness.json",
+        "electron-lifecycle.jsonl",
+        "activated-window.png",
+        "dialog-actions.json"
       ]
     },
     "SEC-08": {
@@ -106,6 +137,10 @@
         "unsignedRejected",
         "wrongKeyRejected",
         "installedSlotVerified"
+      ],
+      "rawRequired": [
+        "authenticode-raw.json",
+        "signed-package-verification.json"
       ]
     },
     "SEC-09": {
@@ -115,6 +150,11 @@
         "allFinalFilesMatch",
         "hashesAfterSigning",
         "verifiedBeforeInstallation"
+      ],
+      "rawRequired": [
+        "release-receipt.json",
+        "verify-before-installation.json",
+        "signed-package-verification.json"
       ]
     },
     "SEC-10": {
@@ -128,6 +168,12 @@
         "documentsAndAuditEqual",
         "settingsAndCustomizationsEqual",
         "noRealData"
+      ],
+      "rawRequired": [
+        "native-accounting-before.json",
+        "native-accounting-after.json",
+        "settings-hashes.json",
+        "customization-proof.json"
       ]
     },
     "SEC-11": {
@@ -140,6 +186,11 @@
         "powerLossRecovery",
         "noLostOrDuplicatedEntries",
         "currentDataPreserved"
+      ],
+      "rawRequired": [
+        "native-recovery.json",
+        "interrupted-installer.json",
+        "power-loss-recovery.json"
       ]
     }
   },

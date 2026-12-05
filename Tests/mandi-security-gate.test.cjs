@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{evaluateGate}=require('../scripts/se
 const ctx={commit:'a'.repeat(40),run:'42',candidateSha256:'b'.repeat(64),version:'0.6.11',now:Date.now(),receiptHashes:{}};
 const r={},review={receipts:{}};
 for(const [id,rule] of Object.entries(p.automated)){
- r[id]={status:'passed',commit:ctx.commit,run:ctx.run,candidateSha256:ctx.candidateSha256,version:ctx.version,completedUtc:new Date(ctx.now).toISOString(),evidence:[{name:id+'.log',sha256:'c'.repeat(64)}],checks:Object.fromEntries(rule.checks.map(k=>[k,true])),details:{definitionsVersion:'fixture',scanEventIds:[1000,1001],oldPid:1,newPid:2,backendVersion:ctx.version,businesses:8}};
+ r[id]={status:'passed',commit:ctx.commit,run:ctx.run,candidateSha256:ctx.candidateSha256,version:ctx.version,completedUtc:new Date(ctx.now).toISOString(),evidence:rule.rawRequired.map(name=>({name,sha256:'c'.repeat(64)})),checks:Object.fromEntries(rule.checks.map(k=>[k,true])),details:{definitionsVersion:'fixture',scanEventIds:[1000,1001],oldPid:1,newPid:2,backendVersion:ctx.version,businesses:8}};
  ctx.receiptHashes[id]='d'.repeat(64);review.receipts[id]='d'.repeat(64);
 }
 const run=(a=r,b=review,v=()=>true)=>evaluateGate(p,ctx,a,b,v);
@@ -15,4 +15,6 @@ for(const id of Object.keys(r)){const missing={...r};delete missing[id];assert.e
 assert.equal(run({...r,'SEC-01':{...r['SEC-01'],candidateSha256:'x'}}).allowed,false);
 assert.equal(run({...r,'SEC-11':{...r['SEC-11'],status:'failed'}}).allowed,false);
 assert.equal(run({...r,'SEC-07':{...r['SEC-07'],details:{oldPid:1,newPid:1,backendVersion:ctx.version}}}).allowed,false);
+assert.equal(run({...r,'SEC-01':{...r['SEC-01'],evidence:[]}}).allowed,false);
+assert.equal(run({...r,'SEC-05':{...r['SEC-05'],evidence:[{name:'unrelated.txt',sha256:'c'.repeat(64)}]}}).allowed,false);
 console.log('PASS synthetic gate-policy tests only; not release evidence');
