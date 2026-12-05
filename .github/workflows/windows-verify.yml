@@ -40,8 +40,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python -c "import json,pathlib,hashlib; m=json.loads(pathlib.Path('SOURCE-IMPORT.json').read_text()); p=m['files']; missing=[f for f in p if not pathlib.Path(f).is_file()]; changed=[f for f,h in p.items() if pathlib.Path(f).is_file() and hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()!=h]; print('Imported baseline entries:',len(p),'missing:',len(missing),'changed:',len(changed)); print('Missing:',missing); print('Changed:',changed); assert len(p)==4006 and not missing and not changed"
-          if ($LASTEXITCODE -ne 0) { throw 'Initial baseline audit failed. For future intentional changes replace this gate with a new release manifest.' }
+          python -c "import json,pathlib,hashlib; m=json.loads(pathlib.Path('SOURCE-IMPORT.json').read_text()); p=m['files']; approved={'Source/ManagerServer/Core/MandiImageValidation.cs':'06a5c42453436a57a515d7e483f65848cbc2518b','Source/MandiTests/ItemGallery/Program.cs':'f6514dd36df29929d27d75413f533fff59702cd3'}; missing=[f for f in p if not pathlib.Path(f).is_file()]; changed=[f for f,h in p.items() if pathlib.Path(f).is_file() and hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()!=h]; blob=lambda b: hashlib.sha1(b'blob '+str(len(b)).encode()+bytes([0])+b).hexdigest(); invalid=[f for f in approved if f not in p or f in missing or blob(pathlib.Path(f).read_bytes())!=approved[f]]; unexpected=[f for f in changed if f not in approved]; print('Imported baseline entries:',len(p),'missing:',len(missing),'approved changes:',len(changed),'unexpected:',len(unexpected),'invalid approved:',len(invalid)); print('Missing:',missing,'Unexpected:',unexpected,'Invalid:',invalid); assert len(p)==4006 and not missing and not unexpected and not invalid"
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline or approved patch integrity check failed.' }
       - name: Restore and build accounting engine
         shell: pwsh
         run: |

@@ -121,7 +121,30 @@ internal static class MandiImageValidation
             BinaryPrimitives.WriteUInt32BigEndian(n,Crc(combined)); output.Write(n);
         }
         byte[] header=new byte[13]; BinaryPrimitives.WriteUInt32BigEndian(header,(uint)w); BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(4),(uint)h); header[8]=8;header[9]=(byte)(channels==3?2:6); Chunk("IHDR"u8,header);
-        using var compressed=new MemoryStream(); using(var z=new ZLibStream(compressed,CompressionLevel.Fastest,true)) for(int y=0;y<h;y++) {z.WriteByte(0);z.Write(pixels,y*w*channels,w*channels);}
+        // Filter each row before compression. Flat or repeated colors otherwise
+        // can produce a thumbnail larger than an already optimized source PNG.
+        using var compressed=new MemoryStream();
+        using(var z=new ZLibStream(compressed,CompressionLevel.SmallestSize,true)) {
+            int stride=w*channels;
+            var sub=new byte[stride];
+            var up=new byte[stride];
+            for(int y=0;y<h;y++) {
+                var row=pixels.AsSpan(y*stride,stride);
+                int rawScore=0,subScore=0,upScore=0;
+                for(int x=0;x<stride;x++) {
+                    byte left=x>=channels?row[x-channels]:(byte)0;
+                    byte above=y>0?pixels[(y-1)*stride+x]:(byte)0;
+                    sub[x]=unchecked((byte)(row[x]-left));
+                    up[x]=unchecked((byte)(row[x]-above));
+                    rawScore+=Math.Abs((int)unchecked((sbyte)row[x]));
+                    subScore+=Math.Abs((int)unchecked((sbyte)sub[x]));
+                    upScore+=Math.Abs((int)unchecked((sbyte)up[x]));
+                }
+                if(subScore<rawScore && subScore<=upScore) {z.WriteByte(1);z.Write(sub);}
+                else if(upScore<rawScore) {z.WriteByte(2);z.Write(up);}
+                else {z.WriteByte(0);z.Write(row);}
+            }
+        }
         Chunk("IDAT"u8,compressed.ToArray()); Chunk("IEND"u8,ReadOnlySpan<byte>.Empty);return output.ToArray();
     }
     static int Paeth(int a,int b,int c) {int p=a+b-c, pa=Math.Abs(p-a), pb=Math.Abs(p-b), pc=Math.Abs(p-c); return pa<=pb && pa<=pc?a:pb<=pc?b:c;}

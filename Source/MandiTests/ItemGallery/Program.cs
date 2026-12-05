@@ -41,7 +41,9 @@ try {
         Require(Batch(c,"add",Guid.Empty,new[]{png,bigPng,jpeg}),"three-image batch commits");
         Require(List(c).Length==2,"batch assigns primary and two secondaries");
         var preview=List(c).Select(id=>(ApplicationData.MandiItemPhoto)Call("Read",db,c,id)).First(x=>x.Thumbnail!=null && x.Thumbnail.Length>0);
-        Require(preview.Thumbnail.Length<preview.Content.Length && (string)Call("ImageType",preview.Thumbnail)=="image/png","real PNG thumbnail stored and valid");
+        Console.WriteLine($"Thumbnail bytes: {preview.Thumbnail.Length}; source bytes: {preview.Content.Length}");
+        Require((string)Call("ImageType",preview.Thumbnail)=="image/png","stored thumbnail is valid PNG");
+        Require(preview.Thumbnail.Length<preview.Content.Length,"stored thumbnail is smaller than source");
         Require(((ApplicationData.MandiItemPhoto)Call("ReadPreview",db,c,preview.Key)).Content.SequenceEqual(preview.Thumbnail),"thumbnail endpoint query selects preview");
         Require(Call("ReadPreview",db,b,preview.Key)==null,"cross-item preview denied");
         Require(Batch(c,"delete-primary",Guid.Empty,Array.Empty<byte[]>()),"primary removal promotes secondary");
