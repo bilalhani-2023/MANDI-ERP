@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   preflight:
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 25
     steps:
       - name: Verify protection and private sample handling before checkout
@@ -49,6 +49,19 @@ jobs:
           } finally {
             $result | ConvertTo-Json | Set-Content evidence/hosted-preflight.json
           }
+      - name: Preserve only non-sensitive environment decision
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hosted-Windows-preflight-NOT-RELEASE
+          path: evidence/hosted-preflight.json
+          if-no-files-found: error
+          retention-days: 7
+  independent-regressions:
+    # Separate non-release checks. No executable payloads or signing keys.
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -65,11 +78,3 @@ jobs:
           }
           node --check scripts/make-mandiupdate.cjs
           if($LASTEXITCODE -ne 0){throw 'Signing utility syntax failed'}
-      - name: Preserve only non-sensitive environment decision
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Hosted-Windows-preflight-NOT-RELEASE
-          path: evidence/hosted-preflight.json
-          if-no-files-found: error
-          retention-days: 7
