@@ -1,0 +1,63 @@
+name: Hosted Windows security preflight (no release)
+on:
+  push:
+    branches: ['p0/first-update-internal']
+    paths: ['.github/workflows/hosted-security-preflight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mandi-hosted-security-preflight
+  cancel-in-progress: true
+jobs:
+  preflight:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Verify protection and private sample handling before checkout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          $result=@{runner=$env:RUNNER_OS;utc=[DateTime]::UtcNow.ToString('o');status='BLOCKED';scanPerformed=$false;releaseAuthorized=$false}
+          try {
+            $s=Get-MpComputerStatus
+            $p=Get-MpPreference
+            $result.antivirus=$s.AntivirusEnabled
+            $result.realTime=$s.RealTimeProtectionEnabled
+            $result.sampleConsent=[int]$p.SubmitSamplesConsent
+            $result.signature=$s.AntivirusSignatureVersion
+            if(!$s.AntivirusEnabled -or !$s.RealTimeProtectionEnabled -or !$s.AMServiceEnabled){throw 'Defender protection unavailable'}
+            if([int]$p.SubmitSamplesConsent -ne 2){throw 'Private sample submission is not NeverSend; no checkout'}
+            if(@($p.ExclusionPath | Where-Object {$_}).Count -or @($p.ExclusionProcess | Where-Object {$_}).Count -or @($p.ExclusionExtension | Where-Object {$_}).Count){throw 'Defender exclusions require review'}
+            $result.status='PREFLIGHT_ONLY'
+          } catch {
+            $result.reason=$_.Exception.Message
+            throw
+          } finally {
+            $result | ConvertTo-Json | Set-Content evidence/hosted-preflight.json
+          }
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Targeted updater and security tests (no backend build)
+        shell: pwsh
+        run: |
+          foreach($test in @('mandi-security-gate','mandi-network-policy','mandi-journal-repair','mandi-bootstrap-startup','mandi-build-identity','mandi-online-updates','mandi-executable-update')){
+            node "Tests/$test.test.cjs"
+            if($LASTEXITCODE -ne 0){throw "Regression failed: $test"}
+          }
+          node --check scripts/make-mandiupdate.cjs
+          if($LASTEXITCODE -ne 0){throw 'Signing utility syntax failed'}
+      - name: Preserve only non-sensitive environment decision
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hosted-Windows-preflight-NOT-RELEASE
+          path: evidence/hosted-preflight.json
+          if-no-files-found: error
+          retention-days: 7
