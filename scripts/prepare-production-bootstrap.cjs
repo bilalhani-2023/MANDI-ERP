@@ -1,0 +1,42 @@
+'use strict';
+// Offline preparation on an authorized signing workstation only. Never publish.
+// Build the 0.6.10 backend and stamp its identity before invoking this script.
+const fs=require('fs'),path=require('path'),crypto=require('crypto'),net=require('net');
+const {digest}=require('../Source/ManagerDesktop/mandi-build-identity');
+const migration=require('../Source/ManagerDesktop/mandi-bootstrap-migration');
+const online=require('../Source/ManagerDesktop/mandi-online-updates');
+(async()=>{
+ if(process.env.GITHUB_ACTIONS==='true')throw Error('Production private signing is not authorized on CI');
+ const [legacy,keyFile,root,expectedPublicFingerprint,expires]=process.argv.slice(2);
+ if(!expires||!keyFile||!legacy||!/^[a-f0-9]{64}$/i.test(expectedPublicFingerprint||''))throw Error('Usage: legacy-backend external-ed25519-key https-root approved-public-key-sha256 authorization-expiry');
+ const date=Date.parse(expires);if(!Number.isFinite(date)||date<=Date.now()||date>Date.now()+30*86400000)throw Error('Authorization must expire within 30 days');
+ const url=online.baseUrl(root);
+ if(url.hostname==='localhost'||net.isIP(url.hostname.replace(/^\[|\]$/g,''))||!url.hostname.includes('.')||/\.(local|test|invalid|example)$/.test(url.hostname))throw Error('Production DNS HTTPS host required');
+ const repo=fs.realpathSync(path.resolve(__dirname,'..')),keyPath=fs.realpathSync(keyFile),rel=path.relative(repo,keyPath);
+ if(!rel.startsWith('..'+path.sep)&&rel!=='..'&&!path.isAbsolute(rel))throw Error('Private key must be outside the repository');
+ const privateKey=crypto.createPrivateKey(fs.readFileSync(keyPath));
+ if(privateKey.asymmetricKeyType!=='ed25519')throw Error('Expected Ed25519 key');
+ const publicKey=crypto.createPublicKey(privateKey);
+ const fingerprint=crypto.createHash('sha256').update(publicKey.export({type:'spki',format:'der'})).digest('hex');
+ if(fingerprint!==expectedPublicFingerprint.toLowerCase())throw Error('Production signer fingerprint mismatch');
+ const dir=path.join(repo,'Source/ManagerDesktop'),pkgPath=path.join(dir,'package.json');
+ const pkg=JSON.parse(fs.readFileSync(pkgPath)),meta=JSON.parse(fs.readFileSync(path.join(dir,'mandi-build-identity.json')));
+ if(pkg.version!=='0.6.10'||meta.shell!==pkg.version||meta.backendVersion!==pkg.version||!/^[a-f0-9]{40}$/.test(meta.commit))throw Error('Expected stamped bootstrap 0.6.10');
+ const actual=await digest(path.join(dir,'ManagerServer','ManagerServer.exe'));
+ if(actual!==meta.backendSha256)throw Error('New executable mismatch');
+ const oldHash=await digest(path.join(legacy,'ManagerServer.exe'));
+ if(oldHash!=='88b77dab715e329ba82a3c53e9c50ad311aa07fc35a06129427a41f7b0253bdc')throw Error('Original executable mismatch');
+ const resource=path.join(dir,'MandiBootstrap'),pub=path.join(dir,'mandi-update-public.pem'),channel=path.join(dir,'mandi-update-channel.json');
+ for(const p of [resource,pub,channel])if(fs.existsSync(p))throw Error('Fresh release workspace required');
+ if(pkg.build.extraResources.some(x=>x.to==='MandiBootstrap'))throw Error('Bootstrap resource already configured');
+ const m={format:1,product:'MANDI ERP',kind:'bundled-bootstrap',expires:new Date(date).toISOString(),from:{version:'0.6.9',commit:'d71f79fed32264fc7da4dbb0a564000f99e2b70d',backendSha256:oldHash},to:{version:'0.6.10',commit:meta.commit,backendSha256:actual}};
+ const raw=Buffer.from(JSON.stringify(m)),envelope={manifest:raw.toString('base64'),signature:crypto.sign(null,raw,privateKey).toString('base64')};
+ migration.verify(envelope,publicKey);
+ fs.mkdirSync(resource);fs.cpSync(legacy,path.join(resource,'LegacyBackend'),{recursive:true,errorOnExist:true,force:false});
+ fs.writeFileSync(path.join(resource,'authorization.json'),JSON.stringify(envelope),{flag:'wx'});
+ fs.writeFileSync(pub,publicKey.export({type:'spki',format:'pem'}),{flag:'wx'});
+ fs.writeFileSync(channel,JSON.stringify({root:url.href}),{flag:'wx'});
+ pkg.build.extraResources.push({from:'MandiBootstrap',to:'MandiBootstrap'});
+ fs.writeFileSync(pkgPath,JSON.stringify(pkg,null,2));
+ console.log(JSON.stringify({status:'prepared-not-signed-or-approved',publisherKeySha256:fingerprint,bootstrapSha256:actual,root:url.href,expires:m.expires}));
+})().catch(e=>{console.error(e.message);process.exitCode=1;});
