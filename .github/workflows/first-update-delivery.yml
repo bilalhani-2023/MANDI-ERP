@@ -1,131 +1,13 @@
-name: First update delivery - isolated CI
+# Superseded by SEC-01..12 on p0/first-update-internal.
+# Prior code remains in Git history. No runner, build, signing or artifact publication.
+name: Retired first-update-delivery - SEC gate required
 on:
-  push:
-    branches: ['p0/first-update-delivery-ci']
+  workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  targeted-gate:
-    runs-on: windows-latest
-    timeout-minutes: 12
+  retired:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
     steps:
-      - run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Preserve P0 baseline audit
-        run: python scripts/audit-p0.py
-      - name: Fast updater and journal regressions before packaging
-        shell: pwsh
-        run: |
-          $tests=@('mandi-journal-repair','mandi-electron-package-contract','mandi-bootstrap-startup','mandi-build-identity','mandi-online-updates','mandi-executable-update')
-          foreach($test in $tests){
-            node "Tests/$test.test.cjs"
-            if($LASTEXITCODE -ne 0){throw "Targeted regression failed: $test"}
-          }
-          node --check Source/ManagerDesktop/main.js
-          if($LASTEXITCODE -ne 0){throw 'Desktop syntax failure'}
-          python -m py_compile Tests/first-update-ci-ui.py Tests/first-update-ci-tls.py scripts/first-update-build-manifest.py
-          if($LASTEXITCODE -ne 0){throw 'CI Python syntax failure'}
-  backends:
-    needs: targeted-gate
-    runs-on: windows-latest
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [bootstrap, inv01]
-    env:
-      MANDI_DEV_MODE: '0'
-    steps:
-      - run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Set isolated dependency cache path
-        shell: pwsh
-        run: Add-Content -Path $env:GITHUB_ENV -Value "NUGET_PACKAGES=$env:RUNNER_TEMP/mandi-nuget"
-      - name: Cache NuGet dependencies only
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.NUGET_PACKAGES }}
-          key: mandi-nuget-win-x64-net10-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '**/NuGet.Config', '**/nuget.config', '**/packages.lock.json', '**/global.json') }}-${{ matrix.kind }}
-      - name: Build exact backend and run its mandatory regressions
-        shell: pwsh
-        run: ./scripts/build-first-update-backend.ps1 -Kind ${{ matrix.kind }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: first-update-unsigned-${{ matrix.kind }}-${{ github.run_id }}
-          path: delivery-build/${{ matrix.kind }}/
-          if-no-files-found: error
-          retention-days: 3
-  first-update:
-    needs: [targeted-gate, backends]
-    runs-on: windows-latest
-    timeout-minutes: 45
-    env:
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      MANDI_DEV_MODE: '0'
-    steps:
-      - run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: Source/ManagerDesktop/package-lock.json
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Set isolated Electron dependency cache paths
-        shell: pwsh
-        run: |
-          Add-Content -Path $env:GITHUB_ENV -Value "ELECTRON_CACHE=$env:RUNNER_TEMP/mandi-electron-cache"
-          Add-Content -Path $env:GITHUB_ENV -Value "ELECTRON_BUILDER_CACHE=$env:RUNNER_TEMP/mandi-electron-builder-cache"
-      - name: Cache Electron dependency archives only
-        uses: actions/cache@v4
-        with:
-          path: |
-            ${{ env.ELECTRON_CACHE }}
-            ${{ env.ELECTRON_BUILDER_CACHE }}
-          key: mandi-electron-win-x64-${{ hashFiles('Source/ManagerDesktop/package-lock.json') }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: first-update-unsigned-bootstrap-${{ github.run_id }}
-          path: delivery-build/bootstrap
-      - uses: actions/download-artifact@v4
-        with:
-          name: first-update-unsigned-inv01-${{ github.run_id }}
-          path: delivery-build/inv01
-      - name: Install CI-only automation and TLS tools
-        run: python -m pip install pillow pywinauto cryptography
-      - name: Exact original to bootstrap to actual HTTPS INV-01 update
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/test-first-update-delivery.ps1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: First-update-acceptance-evidence-NOT-RELEASE
-          path: first-update-evidence/
-          if-no-files-found: ignore
-          retention-days: 30
+      - run: echo "Retired; use the authorized isolated security pipeline."
