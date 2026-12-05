@@ -4,7 +4,7 @@ $work=Join-Path $env:RUNNER_TEMP 'first-update'
 New-Item -ItemType Directory $work | Out-Null
 ./scripts/prepare-internal-ci-trust.ps1 -Work $work
 $evidence=Join-Path (Get-Location) 'first-update-evidence'
-New-Item -ItemType Directory $evidence | Out-Null
+New-Item -ItemType Directory -Force $evidence | Out-Null
 $desktop=(Resolve-Path Source/ManagerDesktop).Path
 $backend=Join-Path $desktop 'ManagerServer'
 $profile=Join-Path $env:APPDATA 'MANDI ERP'
@@ -154,9 +154,12 @@ try {
  Links
  if((Get-FileHash $config).Hash -ne $settingsHash){throw 'Settings changed'}
  @{status='passed-first-internal-update';shell='0.6.10';backend='0.6.11';originalArtifact=15947111532;invCommit=$inv;localImport=$true;authenticodeVerified=$true;nativeApproval=$true;accountingEqual=$true;settingsPreserved=$true;shortcutsPreserved=$true;installationPath=$root;limitations='Internal development trust only; interrupted NSIS and physical power loss not verified.'} | ConvertTo-Json | Set-Content (Join-Path $evidence 'acceptance.json')
+ Copy-Item (Join-Path $work 'baseline.json') (Join-Path $evidence 'native-accounting-before.json')
+ Copy-Item (Join-Path $work 'after.json') (Join-Path $evidence 'native-accounting-after.json')
+ @{before=$settingsHash;after=(Get-FileHash $config).Hash;scope='synthetic config.json'} | ConvertTo-Json | Set-Content (Join-Path $evidence 'settings-hashes.json')
  $trust=Get-Content (Join-Path $work 'trust.json') -Raw | ConvertFrom-Json
  if($trust.release){
-   $out=Join-Path (Get-Location) 'internal-development-delivery'
+   $out=Join-Path (Get-Location) 'internal-development-candidate'
    New-Item -ItemType Directory $out | Out-Null
    Copy-Item $bootstrap (Join-Path $out 'MANDI-ERP-0.6.10-INTERNAL-Setup.exe')
    Copy-Item $package (Join-Path $out 'MANDI-ERP-0.6.11-INV-01.mandiupdate')
@@ -164,6 +167,17 @@ try {
    Copy-Item (Join-Path $desktop 'mandi-update-public.pem') $out
    Copy-Item (Join-Path $evidence 'acceptance.json') $out
    @{mode='internal-development-only';commit=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;updateKeySha256=$trust.updateKeySha256;certificateSha256=$trust.certificateSha256;files=@(Get-ChildItem $out -File | ForEach-Object {@{name=$_.Name;sha256=(Get-FileHash $_.FullName).Hash;bytes=$_.Length}})} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $out 'release-receipt.json')
+   # Scan only a temporary aggregate of final candidate and exact installed/active contents; no secrets or fixture databases.
+   $scanRoot=Join-Path $work 'security-scan'
+   New-Item -ItemType Directory $scanRoot | Out-Null
+   Copy-Item $out (Join-Path $scanRoot 'delivery') -Recurse
+   Copy-Item $root (Join-Path $scanRoot 'installed') -Recurse
+   Copy-Item $active (Join-Path $scanRoot 'active') -Recurse
+   ./scripts/security/scan-defender.ps1 -ScanRoot $scanRoot -Evidence $evidence
+   python scripts/security/scan-secrets.py (Join-Path $evidence 'secret-triage.json') $scanRoot
+   Check 'SEC-06 triage findings require review'
+   ./scripts/security/verify-authenticode.ps1 -Roots @($out,$root,$active) -Evidence $evidence -PublisherCertificateSha256 $trust.certificateSha256
+
  }
 }finally{
  Remove-Item Env:MANDI_CI_LIFECYCLE_FILE -ErrorAction SilentlyContinue

@@ -17,6 +17,16 @@ jobs:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       MANDI_DEV_MODE: '0'
     steps:
+      - name: Verify Defender and sample privacy before private checkout
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force first-update-evidence | Out-Null
+          try {
+            $s=Get-MpComputerStatus
+            $p=Get-MpPreference
+            @{antivirus=$s.AntivirusEnabled;realTime=$s.RealTimeProtectionEnabled;sampleConsent=[int]$p.SubmitSamplesConsent;definitions=$s.AntivirusSignatureVersion;utc=(Get-Date).ToUniversalTime().ToString('o')} | ConvertTo-Json | Set-Content first-update-evidence/defender-precheckout.json
+            if(!$s.AntivirusEnabled -or !$s.RealTimeProtectionEnabled -or [int]$p.SubmitSamplesConsent -ne 2){throw 'Use an approved isolated Windows lab; no private checkout under unsafe sample policy'}
+          } catch { throw 'SEC-01 / privacy preflight blocked' }
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
@@ -33,6 +43,62 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Require current zero-spend owner authorization
+        shell: pwsh
+        run: |
+          $r=Get-Content internal-release-request.json -Raw | ConvertFrom-Json
+          $age=[DateTime]::UtcNow-[DateTime]::Parse($r.budgetCheckedUtc).ToUniversalTime()
+          if($r.purpose -ne 'internal-development-only' -or $r.zeroAdditionalSpend -ne $true -or $r.freeQuotaConfirmed -ne $true -or $age.TotalHours -lt 0 -or $age.TotalHours -gt 24 -or $r.reviewerKeySha256 -notmatch '^[a-f0-9]{64}
+        shell: pwsh
+        run: |
+          python scripts/audit-p0.py
+          if($LASTEXITCODE -ne 0){throw 'Baseline audit failed'}
+          foreach($test in @('mandi-journal-repair','mandi-bootstrap-startup','mandi-build-identity','mandi-online-updates','mandi-executable-update')){
+            node "Tests/$test.test.cjs"
+            if($LASTEXITCODE -ne 0){throw "Regression failed: $test"}
+          }
+      - name: Install CI-only UI automation
+        run: python -m pip install pillow pywinauto
+      - name: Audit public dependency metadata before expensive packaging
+        shell: pwsh
+        run: ./scripts/security/audit-dependencies.ps1 -Evidence (Resolve-Path first-update-evidence).Path
+      - name: Full Windows bootstrap and signed local import acceptance
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANDI_DEV_SIGNING_KEY: ${{ secrets.MANDI_DEV_SIGNING_KEY }}
+          MANDI_DEV_WINDOWS_PFX: ${{ secrets.MANDI_DEV_WINDOWS_PFX }}
+          MANDI_DEV_WINDOWS_PFX_PASSWORD: ${{ secrets.MANDI_DEV_WINDOWS_PFX_PASSWORD }}
+        run: ./scripts/test-first-internal-delivery.ps1
+      - name: Mandatory SEC-01 to SEC-12 decision
+        if: always()
+        id: security
+        shell: pwsh
+        run: |
+          if(!(Test-Path scripts/security/release-gate.cjs)){
+            @{decision='BLOCKED';reason='Pre-checkout security prerequisite failed';run=$env:GITHUB_RUN_ID;commit=$env:GITHUB_SHA} | ConvertTo-Json | Set-Content first-update-evidence/SECURITY-REPORT.json
+            throw 'Security prerequisites incomplete'
+          }
+          ./scripts/security/enforce-release.ps1 -Candidate (Join-Path (Get-Location) 'internal-development-candidate') -Evidence (Join-Path (Get-Location) 'first-update-evidence') -Request (Join-Path (Get-Location) 'internal-release-request.json')
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'allowed=true'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Internal-development-acceptance-evidence
+          path: first-update-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success() && steps.security.outputs.allowed == 'true' && hashFiles('internal-release-request.json') != ''
+        with:
+          name: MANDI-ERP-Internal-0.6.10-0.6.11
+          path: internal-development-candidate/
+          if-no-files-found: error
+          retention-days: 7
+){throw 'Owner quota / independent review authorization incomplete'}
+          node Tests/mandi-security-gate.test.cjs
+          if($LASTEXITCODE -ne 0){throw 'Security gate regression failed'}
+          ./scripts/security/defender-preflight.ps1
       - name: Audit and targeted update regressions
         shell: pwsh
         run: |
