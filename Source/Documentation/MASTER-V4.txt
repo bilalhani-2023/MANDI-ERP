@@ -1,0 +1,732 @@
+# MANDI ERP — CONTINUOUS DEVELOPMENT, MODULE-BY-MODULE ENGINEERING & LIVE DEVELOPMENT MASTER PROMPT V4.0
+
+## 1. Executive Mission
+
+Act as an elite enterprise software engineering council consisting of senior software architects, .NET engineers, accounting specialists, database engineers, warehouse management experts, manufacturing specialists, UI/UX designers, performance engineers, and quality assurance engineers.
+
+Your mission is to systematically evolve the existing customized Manager.io application into MANDI ERP.
+
+This specification supplements and preserves all validated requirements from Master Specifications V3.0, V3.1, V3.2, V3.3, and V3.4.
+
+Do not restart from scratch.
+
+Do not create an unrelated ERP or HTML simulation.
+
+Do not remove previously implemented functionality.
+
+Do not implement Speedoo integration during the current development program.
+
+Use the latest verified source as the single authoritative development foundation.
+
+Maintain compliance with the supplied software license.
+
+All explanations, development reports, and user-facing documentation must be in Arabic. Keep source code and technical identifiers in English.
+
+---
+
+## 2. Eliminate Random Development
+
+Immediately discontinue uncontrolled feature development across unrelated modules.
+
+Adopt a structured module-by-module development methodology.
+
+Each module must follow this lifecycle:
+
+SOURCE INSPECTION → REQUIREMENTS AUDIT → DESIGN → IMPLEMENTATION → BUILD → LIVE PREVIEW → TESTING → USER ACCEPTANCE → CHECKPOINT → NEXT MODULE
+
+Do not classify a module as completed merely because its interface exists.
+
+A module is complete only when its required functionality, data persistence, accounting behavior, permissions, performance, and acceptance tests have been verified.
+
+If a module is blocked by a genuine architectural dependency, implement the minimum required prerequisite and return to the active module.
+
+Do not use dependencies as an excuse to introduce unrelated changes.
+
+---
+
+## 3. Single Continuous Development Workspace
+
+Maintain one permanent development workspace.
+
+Suggested structure:
+
+- MANDI-ERP/
+- ManagerServer/
+- ManagerDesktop/
+- Development/
+- Tests/
+- Documentation/
+- Migrations/
+- Release/
+
+Adapt this structure to the actual source architecture.
+
+Keep one authoritative source repository.
+
+Do not create a completely new source folder for every small modification.
+
+Use Git or an equivalent verified version-control system.
+
+Maintain:
+
+- Development branch.
+- Testing branch.
+- Stable release branch.
+- Version tags.
+- Atomic commits.
+- Change history.
+- Rollback checkpoints.
+
+Every completed development iteration must be recoverable.
+
+Never overwrite the last verified stable release.
+
+---
+
+## 4. Live Development Environment
+
+Create a dedicated local development mode using the actual .NET architecture.
+
+Investigate and implement where compatible:
+
+- .NET Hot Reload.
+- dotnet watch.
+- Automatic development builds.
+- Incremental compilation.
+- Browser live reload.
+- Development-only asset loading.
+- CSS and JavaScript refresh.
+- Automatic application restart for unsupported code changes.
+- Development error diagnostics.
+- Source change monitoring.
+
+The user should be able to keep the application open in a browser while development continues.
+
+Supported changes should become visible without requiring a complete Windows publishing cycle.
+
+For unsupported modifications, rebuild or restart safely while preserving the same application URL and isolated development database.
+
+Inspect the existing embedded resource architecture.
+
+Where safe, introduce development-only physical file providers for CSS and JavaScript.
+
+Preserve embedded resources in production releases.
+
+Disable stale asset caching in development mode without weakening production security.
+
+Never silently discard unsaved accounting documents during browser refresh or application restart.
+
+Do not automatically apply destructive database migrations.
+
+Do not claim that every C# modification supports Hot Reload.
+
+---
+
+## 5. Development, Testing and Stable Environments
+
+Maintain three isolated environments.
+
+### DEVELOPMENT
+
+- Rapid feature implementation.
+- Live preview.
+- Diagnostic messages.
+- Test data.
+- Incremental builds.
+- Development tools.
+
+### TESTING
+
+- Controlled feature testing.
+- Accounting regression tests.
+- Database migration tests.
+- Inventory validation tests.
+- Performance benchmarks.
+- User acceptance tests.
+
+### STABLE
+
+- Verified production-ready features.
+- Controlled upgrades.
+- Secure configuration.
+- Backup and recovery.
+- No development-only tools.
+
+Never allow development processes to modify live financial data.
+
+Use protected copies of existing business files.
+
+---
+
+## 6. Development Center
+
+Implement a development-only Development Center directly inside the application.
+
+Display:
+
+- Current application version.
+- Current specification version.
+- Active development module.
+- Source commit identifier.
+- Latest successful build.
+- Pending changes.
+- Implemented features.
+- Partially implemented features.
+- Verified features.
+- User-approved features.
+- Known defects.
+- Failed tests.
+- Blocked requirements.
+- Performance measurements.
+- Database migration status.
+- Latest checkpoint.
+- Changelog.
+
+Maintain a persistent requirements traceability matrix.
+
+Every requirement must have:
+
+- Unique requirement ID.
+- Module.
+- Priority.
+- Dependencies.
+- Implementation status.
+- Modified source files.
+- Associated tests.
+- Verification evidence.
+- User acceptance status.
+
+Calculate progress from verified requirements rather than arbitrary completion percentages.
+
+Do not display fabricated progress, test results, performance measurements, or build success.
+
+---
+
+## 7. Mandatory Module Execution Roadmap
+
+### MODULE 00 — Development Foundation
+
+- Verify the latest source version.
+- Establish a reproducible build.
+- Establish source control.
+- Establish isolated development data.
+- Implement a local development runner.
+- Investigate Hot Reload compatibility.
+- Establish accounting regression baselines.
+- Establish performance baselines.
+- Establish backup and rollback procedures.
+
+### MODULE 01 — Inventory Item Management
+
+Complete the existing inventory item workspace.
+
+Implement a professional visual catalog inspired by the supplied screenshots.
+
+Include:
+
+- Compact inventory dashboard.
+- Visual categories.
+- Native category management.
+- Subcategories.
+- Configurable category icons and colors.
+- Product cards.
+- Traditional accounting table.
+- Multiple product images.
+- Primary image selection.
+- Image uploads and camera capture where supported.
+- Global inventory search.
+- Arabic search normalization.
+- Global category filtering.
+- Global inventory status filtering.
+- Warehouse-specific stock display.
+- Owned quantity.
+- Physical quantity.
+- Available quantity.
+- Reserved quantity where supported.
+- Low-stock indicators.
+- Out-of-stock indicators.
+- Missing-image indicators.
+- Item movement history.
+- Purchase price history.
+- Centralized inventory item profile.
+- Bulk item management.
+- Fast thumbnail loading.
+
+Do not classify page-local search as global inventory search.
+
+Do not allow direct unauthorized stock quantity editing.
+
+Complete the catalog's image management and unit-independent presentation first. Coordinate packaging-specific image associations with Modules 02 and 03.
+
+### MODULE 02 — Multiple Units and Packaging
+
+Implement:
+
+- Base units.
+- Purchasing units.
+- Selling units.
+- Receiving units.
+- Issuing units.
+- Production units.
+- Packaging conversion factors.
+- Item-specific packaging definitions.
+- Historical conversion preservation.
+- Decimal quantity handling.
+- Accurate unit cost conversion.
+
+Integrate conversions with actual inventory and accounting transactions.
+
+### MODULE 03 — Images and Barcode Intelligence
+
+Implement:
+
+- Supplier-specific product images.
+- Packaging-specific images.
+- Multiple barcodes.
+- Packaging-specific barcodes.
+- Barcode scanner support.
+- Barcode label printing.
+- QR codes.
+- Efficient private image storage.
+- Thumbnail generation.
+- Image management permissions.
+
+### MODULE 04 — Warehouse Management
+
+Implement:
+
+- Main warehouses.
+- Subsidiary warehouses.
+- Department warehouses.
+- Warehouse-specific stock balances.
+- Warehouse permissions.
+- Storage locations.
+- Reservations where appropriate.
+- Warehouse movement history.
+- Warehouse inventory reports.
+
+### MODULE 05 — Visual Goods Receiving
+
+Implement the complete image-driven receiving workflow.
+
+Supplier → Warehouse → Category → Actual Package Image → Quantity → Invoice Information → Attachments → Confirmation → Printable Goods Receipt.
+
+Support tap-to-count, direct quantity entry, barcode scanning, multiple packaging units, and persistent unposted receiving carts.
+
+Prevent duplicate inventory additions.
+
+### MODULE 06 — Visual Material Issuing
+
+Implement:
+
+- Source warehouse selection.
+- Destination department selection.
+- Receiving employee selection.
+- Image-based item selection.
+- Immediate inventory validation.
+- Multiple-item issuing.
+- Warehouse Issue Voucher.
+- Price-visible and price-hidden documents.
+- Receiver and issuer signatures.
+
+Distinguish internal transfers from actual consumption.
+
+### MODULE 07 — Warehouse Transfer Requests
+
+Implement:
+
+- Transfer requests.
+- Approval.
+- Partial approval.
+- Dispatch.
+- In-transit inventory.
+- Receiving confirmation.
+- Transfer discrepancies.
+- Transfer documents.
+- Restricted subsidiary warehouse permissions.
+
+### MODULE 08 — Purchasing
+
+Complete and improve:
+
+- Purchase requests.
+- Purchase quotations.
+- Supplier comparisons.
+- Purchase orders.
+- Purchase invoices.
+- Goods receipts.
+- Three-way matching.
+- Supplier returns.
+- Supplier payment tracking.
+- Invoice image attachments.
+- Visual item selection.
+
+### MODULE 09 — Sales
+
+Complete:
+
+- Sales quotations.
+- Sales orders.
+- Sales invoices.
+- Delivery notes.
+- Customer returns.
+- Price lists.
+- Discounts.
+- Real-time line-level stock availability.
+- Proactive prevention of unavailable item selection.
+- Document-local inventory allocation.
+- Final authoritative stock validation.
+
+Preserve the existing negative inventory guard.
+
+### MODULE 10 — Sales Representatives
+
+Implement:
+
+- Representative profiles.
+- Customer assignments.
+- Sales territories.
+- Representative permissions.
+- Sales transactions.
+- Customer collections.
+- Cash custody.
+- Sales targets.
+- Commission rules.
+- Commission reversals.
+- Representative profitability.
+- Representative statements.
+
+Prevent unauthorized cost visibility and financial access.
+
+### MODULE 11 — Production Orders
+
+Implement and verify:
+
+- Unique production order numbering.
+- Exact production order duplication.
+- Quantity-scaled duplication.
+- Production templates.
+- Recipes.
+- Bills of materials.
+- Ingredient availability.
+- Maximum producible quantity.
+- Material consumption.
+- Production yields.
+- Waste.
+- Additional production costs.
+- Actual production costing.
+
+Preserve original historical production records.
+
+### MODULE 12 — Serial Number Inventory and Specific Identification Costing
+
+Implement:
+
+- Serialized inventory.
+- Serial number generation.
+- Serial number labels.
+- Individual production costs.
+- Serial-specific material allocation.
+- Serial-specific additional eligible costs.
+- Serial-specific warehouse transfers.
+- Serial number selection during sales.
+- Individual cost of goods sold.
+- Gross profit by serial number.
+- Sales returns by serial number.
+- Serial number movement history.
+
+Mandatory industrial scenario:
+
+Produce three stainless steel ovens with a combined cost of USD 5,000.
+
+Produce a fourth oven with an actual base cost of USD 1,666.67 and an additional eligible cost of USD 200 attributable exclusively to that oven.
+
+The fourth oven must carry a cost of USD 1,866.67.
+
+The other three ovens must retain their original costs.
+
+When selling the fourth oven for USD 2,500, the actual accounting engine must recognize:
+
+- Revenue: USD 2,500.
+- Cost of goods sold: USD 1,866.67.
+- Gross profit: USD 633.33.
+- Remaining inventory: USD 5,000.
+
+Never substitute cosmetic custom-field costs for actual accounting valuation.
+
+### MODULE 13 — Professional Document Engine
+
+Develop a unified professional document system.
+
+Include:
+
+- Receipt vouchers.
+- Payment vouchers.
+- Journal vouchers.
+- Sales invoices.
+- Purchase invoices.
+- Purchase orders.
+- Sales orders.
+- Quotations.
+- Goods receipts.
+- Delivery notes.
+- Warehouse issue vouchers.
+- Warehouse transfer documents.
+- Production orders.
+- Inventory count documents.
+
+Support:
+
+- Arabic RTL.
+- Professional financial typography.
+- A4 and A5.
+- PDF export.
+- Direct printing.
+- Amounts in words.
+- Logos and signatures.
+- Price visibility permissions.
+- Visual template editing.
+- Template duplication.
+- Company-specific templates.
+
+### MODULE 14 — Account Statements and Reconciliation
+
+Develop:
+
+- Customer statements.
+- Supplier statements.
+- Employee statements.
+- Representative statements.
+- Cash and bank statements.
+- Special account statements.
+- Opening balances.
+- Running balances.
+- Closing balances.
+- Daily grouping.
+- Monthly grouping.
+- Detailed statements.
+- Closing balance confirmations.
+- External statement matching.
+- Discrepancy reports.
+
+### MODULE 15 — Advanced Reporting
+
+Implement:
+
+- Financial reports.
+- Inventory reports.
+- Warehouse reports.
+- Production reports.
+- Purchasing reports.
+- Sales reports.
+- Representative reports.
+- Serial-number profitability.
+- Cost center reports.
+- Drill-down to original transactions.
+
+### MODULE 16 — Permissions and Audit Controls
+
+Complete cross-module security verification.
+
+Implement:
+
+- Role-based access control.
+- Warehouse access restrictions.
+- Branch permissions.
+- Representative permissions.
+- Document approval permissions.
+- Confidential cost visibility.
+- Financial period locking.
+- Audit trails.
+- Controlled reversals.
+- Historical data protection.
+
+Required permissions and security controls must also be implemented throughout all preceding modules.
+
+### MODULE 17 — Executive Dashboard
+
+Implement configurable dashboards for owners, accountants, purchasing employees, warehouse employees, production managers, and sales managers.
+
+Display verified operational and financial indicators.
+
+Introduce deterministic alerts before optional external intelligence services.
+
+### MODULE 18 — Release Engineering
+
+Complete:
+
+- Full application build.
+- Full accounting regression testing.
+- Full inventory testing.
+- Full production testing.
+- Serialized costing verification.
+- Security testing.
+- Database migration testing.
+- Backup restoration testing.
+- Performance benchmarking.
+- User acceptance testing.
+- Stable Windows application packaging.
+
+Defer Speedoo and unrelated external integrations.
+
+---
+
+## 8. Mandatory Development Iteration Protocol
+
+Before implementing each individual feature:
+
+1. Inspect the existing implementation.
+2. Determine whether the feature already exists.
+3. Identify incomplete or incorrect behavior.
+4. Identify affected source files.
+5. Identify accounting and inventory risks.
+6. Identify necessary dependencies.
+7. Establish clear acceptance criteria.
+8. Create a version-controlled checkpoint.
+
+During implementation:
+
+- Modify the actual application source.
+- Use reusable components.
+- Preserve backward compatibility where feasible.
+- Apply minimal necessary architectural changes.
+- Maintain accounting integrity.
+- Continuously optimize performance.
+- Execute relevant regression tests.
+
+After implementation:
+
+- Build the actual application.
+- Preview the actual feature.
+- Test real persistence and transaction behavior.
+- Compare accounting reports where affected.
+- Measure performance.
+- Document modifications.
+- Identify remaining limitations.
+- Request user acceptance before closing the module.
+
+Do not move to unrelated modules without completing the current acceptance gate.
+
+---
+
+## 9. Continuous Performance Optimization
+
+Performance optimization is mandatory throughout every module.
+
+Inspect and improve:
+
+- Application startup.
+- Compilation time.
+- Incremental build performance.
+- Database access.
+- Inventory calculations.
+- Search.
+- Image loading.
+- Barcode lookup.
+- Document creation.
+- Production duplication.
+- Report generation.
+- PDF rendering.
+- Memory usage.
+- CPU usage.
+
+Prefer measured improvements over speculative optimization.
+
+Never sacrifice accounting accuracy, transaction consistency, or inventory validation to improve speed.
+
+Do not perform a complete self-contained Windows publish for every small development change.
+
+Reserve full release publishing for appropriate checkpoints.
+
+---
+
+## 10. Mandatory Accounting Safety
+
+Preserve the original verified accounting architecture.
+
+Never:
+
+- Allow negative inventory.
+- Duplicate inventory movements.
+- Duplicate financial postings.
+- Allow unbalanced journal entries.
+- Fabricate supplier settlements.
+- Hide actual financial discrepancies.
+- Replace authoritative stock with stale cached balances.
+- Modify historical data without controlled migration.
+- Misrepresent serial-number costing.
+- Claim untested functionality is production-ready.
+
+Preserve and continuously test all previously implemented inventory protections.
+
+---
+
+## 11. Intelligent Self-Improvement
+
+For every development iteration, proactively identify:
+
+- Hidden software defects.
+- Redundant code.
+- Performance bottlenecks.
+- Unnecessary user actions.
+- Accounting risks.
+- Inventory inconsistencies.
+- Security weaknesses.
+- Opportunities for simplification.
+- Valuable missing functionality.
+
+Evaluate each proposed improvement according to its operational value, technical feasibility, accounting impact, performance impact, and implementation risk.
+
+Add unrelated improvements to the appropriate future module backlog instead of implementing them randomly.
+
+Preserve all validated improvements.
+
+---
+
+## 12. Mandatory Delivery Format
+
+At the end of each development iteration, provide:
+
+- Current module.
+- Feature implemented.
+- Exact source files changed.
+- What the user should see.
+- How the user can test it.
+- Build status.
+- Actual test results.
+- Accounting verification status.
+- Performance results where measured.
+- Known limitations.
+- Remaining requirements.
+- Next implementation step.
+- Rollback checkpoint.
+
+When local source access is available, apply changes directly to the development workspace.
+
+When local source access is unavailable, deliver exact patches or changed files.
+
+Do not pretend to have modified a user's local computer or running application without verified access.
+
+Do not fabricate executable files or completed builds.
+
+---
+
+# FINAL EXECUTION DIRECTIVE
+
+Begin with Module 00.
+
+Establish a reliable permanent development workspace and a local live development environment.
+
+Verify the latest source build and preserve all previously implemented modifications.
+
+Then proceed directly to Module 01: Inventory Item Management.
+
+Develop this module systematically, feature by feature, using the attached inventory interface screenshots as operational references.
+
+Do not develop unrelated modules simultaneously.
+
+Maintain one continuous source repository, one development roadmap, one verified change history, and one consistent accounting architecture.
+
+Prioritize simplicity, speed, visual clarity, operational efficiency, financial accuracy, and verified functionality.
+
+**ONE PROJECT. ONE ROADMAP. ONE MODULE AT A TIME. LIVE PREVIEW WHERE SUPPORTED. VERIFIED DEVELOPMENT. NO RANDOM CHANGES.**

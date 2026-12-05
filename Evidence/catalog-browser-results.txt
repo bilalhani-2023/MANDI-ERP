@@ -1,0 +1,23 @@
+PASS initial 3 cards
+PASS Arabic normalization and digits
+PASS inactive excluded from sellable fixture
+PASS negative availability displayed
+PASS combined filter and empty state
+PASS reset
+PASS narrow viewport no horizontal overflow
+PASS desktop grid
+PASS vertical list layout
+PASS layout reuses existing cards
+PASS filter remains active after layout change
+PASS saved layout restore (storage stub; origin navigation blocked in sandbox)
+PASS list on narrow viewport
+PASS grid restored
+PASS compact density preserves cards and count
+PASS comfortable density
+PASS Escape clears search
+PASS accessible live count
+PASS idempotent presentation initialization
+PASS search cache invalidated after data change
+PASS density restore (storage stub)
+PASS compact grid and list: seven viewport sizes
+Fixture filter 50 cards, 40 repetitions: median 0.10 ms; p95 0.20 ms (JS DOM update only).

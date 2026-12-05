@@ -1,0 +1,61 @@
+using System.Reflection;
+using ManagerServer;
+using ManagerServer.Orm;
+var t = typeof(Database).Assembly.GetType("ManagerServer.MandiGalleryStorage", true)!;
+object Call(string name, params object[] args) {
+    try { return t.GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,args)!; }
+    catch(TargetInvocationException e) when(e.InnerException != null) { throw e.InnerException; }
+}
+void Require(bool v,string label) { if(!v) throw new Exception(label); Console.WriteLine("PASS " + label); }
+void Reject(System.Action act,string label) { try { act(); } catch(Exception e) when(e.GetType().Name == "BadRequestException") { Console.WriteLine("PASS " + label); return; } throw new Exception(label); }
+var path = Path.Combine(Path.GetTempPath(), "mandi-gallery-"+Guid.NewGuid()+".sqlite");
+var a=Guid.NewGuid(); var b=Guid.NewGuid(); var c=Guid.NewGuid();
+var png=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC");
+var png2=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC");
+var bigPng=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAlgAAAEsCAIAAACQX1rBAAAEhElEQVR4nO3VQQEAEADAQESQTxPlxfDYXYL9Nve5AwCq1u8AAPjJCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0owQgDQjBCDNCAFIM0IA0h53ygNB2mTmrwAAAABJRU5ErkJggg==");
+var jpeg=Convert.FromBase64String("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDiKKKK9k+bP//Z");
+var damaged=(byte[])png.Clone(); damaged[45]^=1;
+var backup=path+".backup";
+try {
+    using(var db=new SQLiteConnection(path)) {
+        using(var tx=db.BeginTransaction()) { tx.CreateTable<ApplicationData.Image>(); tx.CreateTable<ApplicationData.MandiItemPhoto>(); tx.CreateTable<ApplicationData.MandiItemPhotoAudit>(); tx.Commit(); }
+        bool Change(Guid item,string action,Guid photo,byte[] bytes) => (bool)Call("Change",db,item,action,photo,bytes);
+        Guid[] List(Guid item) => (Guid[])Call("List",db,item);
+        Require(Change(a,"add",Guid.Empty,png),"first image becomes native primary");
+        Require(!Change(a,"add",Guid.Empty,png2),"second image becomes secondary");
+        var id=List(a).Single();
+        Require(Call("Read",db,b,id)==null,"cross-item read rejected");
+        Reject(()=>Change(b,"primary",id,null),"cross-item promotion rejected");
+        Require(Change(a,"primary",id,null),"promotion changes native primary");
+        Require(db.Find<ApplicationData.Image>(a).Content.SequenceEqual(png2),"native primary bytes updated");
+        var old=List(a).Single(); Require(old!=id,"stale photo key retired");
+        Require(((ApplicationData.MandiItemPhoto)Call("Read",db,a,old)).Content.SequenceEqual(png),"previous primary retained");
+        Reject(()=>Change(a,"add",Guid.Empty,new byte[24]),"invalid image rejected");
+        Require(!Change(a,"delete",old,null) && List(a).Length==0,"secondary deletion retains primary");
+        for(int i=0;i<12;i++) Change(a,"add",Guid.Empty,png);
+        Reject(()=>Change(a,"add",Guid.Empty,png),"gallery size limit");
+        Require(List(a).Length==12,"rejected upload leaves gallery unchanged");
+        bool Batch(Guid item, string action, Guid photo, byte[][] images) => (bool)Call("ChangeBatch",db,item,action,photo,images,"test-user");
+        Reject(()=>Batch(c,"add",Guid.Empty,new[]{png,damaged}),"batch rejects bad CRC and writes nothing");
+        Require(db.Find<ApplicationData.Image>(c)==null && List(c).Length==0,"invalid batch atomic rollback");
+        Require(Batch(c,"add",Guid.Empty,new[]{png,bigPng,jpeg}),"three-image batch commits");
+        Require(List(c).Length==2,"batch assigns primary and two secondaries");
+        var preview=List(c).Select(id=>(ApplicationData.MandiItemPhoto)Call("Read",db,c,id)).First(x=>x.Thumbnail!=null && x.Thumbnail.Length>0);
+        Require(preview.Thumbnail.Length<preview.Content.Length && (string)Call("ImageType",preview.Thumbnail)=="image/png","real PNG thumbnail stored and valid");
+        Require(((ApplicationData.MandiItemPhoto)Call("ReadPreview",db,c,preview.Key)).Content.SequenceEqual(preview.Thumbnail),"thumbnail endpoint query selects preview");
+        Require(Call("ReadPreview",db,b,preview.Key)==null,"cross-item preview denied");
+        Require(Batch(c,"delete-primary",Guid.Empty,Array.Empty<byte[]>()),"primary removal promotes secondary");
+        Require(db.Find<ApplicationData.Image>(c)!=null && List(c).Length==1,"primary replacement retains remaining gallery");
+        var audit=(ApplicationData.MandiItemPhotoAudit[])Call("AuditHistory",db,c);
+        Require(audit.Length==5 && audit.All(x=>x.User=="test-user"),"atomic audit log includes authenticated actor");
+        Reject(()=>Batch(c,"add",Guid.Empty,new[]{jpeg[..^5]}),"truncated JPEG rejected");
+
+    }
+    File.Copy(path,backup);
+    using(var db=new SQLiteConnection(backup)) {
+        Require(db.Find<ApplicationData.Image>(a).Content.SequenceEqual(png2),"primary persists after reopen");
+        Require(((Guid[])Call("List",db,a)).Length==12,"gallery persists after reopen");
+        Require(((ApplicationData.MandiItemPhotoAudit[])Call("AuditHistory",db,c)).Length==5,"audit persists in copied database");
+        Require(db.Find<ApplicationData.Image>(c)!=null,"promoted primary persists in copied database");
+    }
+} finally { File.Delete(path); File.Delete(backup); }

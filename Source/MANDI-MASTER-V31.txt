@@ -1,0 +1,782 @@
+:::writing{variant="document" id="78432"}
+# MANDI ERP — ADVANCED PRODUCTION, SERIALIZED COSTING, SALES REPRESENTATIVES & REAL-TIME INVENTORY VALIDATION V3.1
+
+## 1. Development Continuity
+
+Continue developing the latest modified Manager.io source code.
+
+This specification is a mandatory extension to the MANDI ERP Master Specification V3.0.
+
+Preserve all previously implemented and verified improvements, including:
+
+- Negative inventory prevention.
+- Visual inventory management.
+- Multiple inventory images.
+- Visual categories.
+- Warehouse management.
+- Multiple units of measure.
+- Packaging conversions.
+- Barcode functionality.
+- Professional accounting documents.
+- Production order duplication.
+- Application performance improvements.
+
+Do not restart development from the original unmodified source.
+
+Do not implement Speedoo integration.
+
+First verify the stability and buildability of the latest available source version.
+
+All user-facing explanations and documentation must be in Arabic. Keep technical identifiers and source code in English.
+
+---
+
+## 2. Automatic Production Order Numbering
+
+Enhance the existing production order module with a professional document numbering system.
+
+Implement:
+
+- Automatically generated production order numbers.
+- Unique internal identifiers.
+- Configurable numbering prefixes.
+- Sequential numbering.
+- Optional annual or monthly numbering sequences.
+- Branch-specific numbering where appropriate.
+- Production date and time.
+- Responsible employee.
+- Production department.
+- Related warehouse.
+- Finished product serial numbers.
+- External reference numbers.
+- Search by production order number.
+- Search by finished product serial number.
+
+Example:
+
+PRD-2026-000001
+
+Ensure numbering remains unique under concurrent document creation.
+
+When duplicating a production order, generate a new document identifier and reference number.
+
+Never duplicate the original production order's financial postings, inventory movements, approval status, or finished product serial numbers.
+
+Preserve historical production orders.
+
+---
+
+## 3. Comprehensive Sales Representative Management
+
+Introduce a native Sales Representatives module directly within Manager.
+
+Each sales representative profile must support:
+
+- Unique representative ID.
+- Representative code.
+- Name.
+- Phone number.
+- Assigned branch.
+- Assigned sales territory.
+- Assigned customers.
+- Assigned warehouses where applicable.
+- Active or inactive status.
+- Sales targets.
+- Commission configuration.
+- Collection responsibilities.
+- Credit authorization limits.
+- Discount authorization limits.
+- Related employee account where applicable.
+- Notes and attachments.
+
+Integrate sales representative selection into:
+
+- Customer profiles.
+- Sales quotations.
+- Sales orders.
+- Sales invoices.
+- Delivery notes.
+- Customer receipts.
+- Sales returns.
+- Credit notes.
+
+Preserve historical representative assignments when customer ownership changes.
+
+Support configurable customer-specific default representatives and authorized transaction-level overrides.
+
+---
+
+## 4. Sales Representative Permissions
+
+Implement granular role-based access control.
+
+Allow administrators to independently configure whether each representative can:
+
+- View assigned customers.
+- View all customers.
+- Create customers.
+- Create sales quotations.
+- Create sales orders.
+- Create sales invoices.
+- View inventory availability.
+- Select authorized warehouses.
+- Change selling prices.
+- Grant discounts.
+- Exceed customer credit limits.
+- Record customer collections.
+- View customer account statements.
+- Process sales returns.
+- Cancel documents.
+- Edit unposted documents.
+- Modify posted documents through authorized correction workflows.
+- View purchase costs.
+- View inventory valuation.
+- View gross profit.
+- View commissions.
+- View other representatives' transactions.
+- Export reports.
+- Access financial statements.
+
+Enforce permissions at the server, domain, and data-access levels.
+
+Do not rely exclusively on hiding interface elements.
+
+Prevent restricted information from appearing in reports, exports, document previews, or direct application requests.
+
+---
+
+## 5. Sales Representative Performance and Commissions
+
+Provide detailed reports for:
+
+- Gross sales.
+- Net sales.
+- Sales returns.
+- Discounts.
+- Customer collections.
+- Outstanding customer receivables.
+- Gross profit.
+- Commission expenses.
+- Sales targets.
+- Target achievement percentage.
+- Sales by product.
+- Sales by customer.
+- Sales by territory.
+- Sales by branch.
+- Sales by period.
+
+Support configurable commission methods:
+
+- Percentage of net sales.
+- Percentage of gross profit.
+- Fixed amount per product.
+- Fixed amount per invoice.
+- Commission based on collected payments.
+- Tiered commission rates.
+- Product-specific commissions.
+- Customer-specific commissions.
+
+Support commission reversals for returns, cancellations, and other eligible adjustments.
+
+Prevent duplicate commission recognition.
+
+Preserve historical commission rates and calculation rules.
+
+Distinguish the representative's commission payable balance from cash collected on behalf of the company.
+
+Do not treat customer receivables as personal debts owed by the representative unless a legitimate separately recorded financial obligation exists.
+
+Provide a professional representative performance statement and cash custody statement.
+
+---
+
+## 6. Real-Time Inventory Availability Inside Document Lines
+
+Enhance every applicable inventory-related document.
+
+When a user selects an inventory item, immediately display:
+
+- Item name.
+- Item code.
+- Selected warehouse.
+- Current physical stock.
+- Reserved quantity where applicable.
+- Available quantity.
+- Selected unit of measure.
+- Packaging conversion.
+- Requested quantity.
+- Equivalent base-unit quantity.
+- Projected remaining inventory.
+- Shortage quantity.
+
+Integrate this functionality into:
+
+- Sales invoices.
+- Sales orders.
+- Sales quotations.
+- Purchase invoices.
+- Purchase orders.
+- Goods receipts.
+- Delivery notes.
+- Inventory transfers.
+- Material issues.
+- Production orders.
+- Inventory write-offs.
+- Purchase returns.
+- Inventory adjustments.
+
+Use compact inline indicators to avoid clutter.
+
+For stock-decreasing transactions, prevent accepting a line with a quantity exceeding the relevant warehouse's available inventory.
+
+Display immediate Arabic validation messages.
+
+Example:
+
+Available stock: 10 units.
+
+Requested quantity: 12 units.
+
+Shortage: 2 units.
+
+Reject the invalid line and prevent final posting.
+
+For sales quotations and other non-posting documents, allow configurable availability warnings without incorrectly treating the document as a physical stock movement.
+
+For ordinary purchase invoices and purchase orders, display current and projected stock without blocking purchases merely because current stock is insufficient.
+
+Apply hard negative-stock validation to purchase returns and other stock-decreasing operations.
+
+Correctly distinguish financial transactions from physical inventory movements.
+
+---
+
+## 7. Advanced Line-Level Inventory Validation
+
+Implement efficient real-time stock validation while preserving authoritative final transaction validation.
+
+Mandatory requirements:
+
+- Validate warehouse-specific availability.
+- Validate converted base-unit quantities.
+- Aggregate repeated item lines.
+- Account for the quantities already entered elsewhere in the same document.
+- Account for existing reservations where applicable.
+- Account for original document quantities when editing a previously posted transaction.
+- Validate serial-number availability where applicable.
+- Prevent duplicate serial-number selection.
+- Prevent concurrent overselling.
+- Prevent bypass through imports or alternative document entry workflows.
+
+Do not query and recalculate the entire historical inventory ledger after every keystroke.
+
+Use efficient indexed lookups, appropriately batched requests, and transaction-aware availability calculations.
+
+Always revalidate against authoritative stock immediately before persistence.
+
+Never weaken the existing negative inventory protection.
+
+---
+
+## 8. Inventory Tracking Modes
+
+Extend inventory item configuration to support distinct tracking modes:
+
+1. Standard quantity-based inventory.
+2. Batch or lot tracking.
+3. Unique serial-number tracking.
+
+Support an appropriate verified inventory valuation policy for each item.
+
+Allow specific identification costing for individually identifiable, non-interchangeable products and products manufactured for specific orders.
+
+Preserve the existing verified inventory valuation method for ordinary interchangeable inventory items.
+
+Examples:
+
+- Rice: standard quantity-based inventory.
+- Food products with expiry dates: batch tracking.
+- Custom-manufactured stainless steel ovens: serial-number tracking with specific identification costing.
+- Industrial machinery: individually tracked serial-number inventory.
+
+Do not force serial-number tracking on every inventory item.
+
+Do not force a single costing method on all products.
+
+Do not change historical valuation policies without a documented, controlled migration.
+
+---
+
+## 9. Complete Serial Number Management
+
+Implement a centralized serial number registry.
+
+Each serialized inventory unit must have:
+
+- Unique internal identifier.
+- Unique serial number within the configured business scope.
+- Parent inventory item.
+- Product description.
+- Production order reference.
+- Purchase invoice reference where applicable.
+- Production or acquisition date.
+- Current warehouse.
+- Current operational status.
+- Original acquisition or production cost.
+- Eligible additional allocated costs.
+- Current carrying cost.
+- Currency information.
+- Historical exchange rate information where applicable.
+- Sales invoice reference.
+- Customer reference.
+- Sales representative reference.
+- Selling price.
+- Gross profit.
+- Gross profit percentage.
+- Warranty information where applicable.
+- Attachments and images.
+- Complete movement history.
+
+Support:
+
+- Automatic serial number generation.
+- Manual serial number entry.
+- Barcode and QR code generation.
+- Serial number label printing.
+- Serial number scanning.
+- Serial number search.
+- Serial number history.
+- Serial number stock reports.
+
+Prevent duplicate serial numbers and inconsistent inventory status.
+
+Maintain proper relationships between serialized inventory units and the parent inventory item.
+
+---
+
+## 10. Specific Identification Costing for Production
+
+This is a critical accounting requirement.
+
+Implement individual production cost tracking for every eligible serialized finished product.
+
+Each serialized output must have an independently identifiable cost record.
+
+Its production cost must include only the applicable:
+
+- Raw materials.
+- Components.
+- Semi-finished materials.
+- Packaging.
+- Direct labor.
+- Direct manufacturing expenses.
+- Appropriately allocated manufacturing overhead.
+- Other eligible costs required to bring the product to its intended condition and location.
+
+When producing multiple serialized units in one production order:
+
+- Allow directly assigning material lines and costs to specific serial numbers.
+- Allow allocating genuinely shared manufacturing costs using a documented allocation method.
+- Ensure allocated costs reconcile exactly with total eligible production costs.
+- Preserve rounding differences using deterministic allocation rules.
+
+Never automatically distribute a cost attributable to one serialized product across all previously manufactured products.
+
+Do not silently replace specific identification costing with average costing.
+
+---
+
+## 11. Mandatory Production Costing Scenario
+
+Implement and verify the following example.
+
+A company manufactures three stainless steel ovens.
+
+Total actual production cost: USD 5,000.
+
+Assume equal cost allocation is appropriate for this example.
+
+Serialized inventory:
+
+- OVEN-0001: USD 1,666.67.
+- OVEN-0002: USD 1,666.67.
+- OVEN-0003: USD 1,666.66.
+
+A fourth oven is subsequently manufactured.
+
+Its actual base production cost is USD 1,666.67.
+
+An additional stainless steel sheet costing USD 200 is used exclusively for the fourth oven.
+
+Required result:
+
+- OVEN-0001 remains USD 1,666.67.
+- OVEN-0002 remains USD 1,666.67.
+- OVEN-0003 remains USD 1,666.66.
+- OVEN-0004 equals USD 1,866.67.
+
+Total inventory value: USD 6,866.67.
+
+The additional USD 200 must be assigned exclusively to OVEN-0004.
+
+The previous three ovens must not absorb any part of the additional cost.
+
+The actual base cost of future production must be derived from verified production transactions rather than automatically assuming the historical cost of an earlier oven.
+
+---
+
+## 12. Serialized Production Orders
+
+Extend production orders to support:
+
+- One production order producing one serialized unit.
+- One production order producing multiple serialized units.
+- Individual material allocations.
+- Individual additional costs.
+- Shared production cost allocations.
+- Serial number generation.
+- Serial number assignment.
+- Individual production cost calculations.
+- Finished product cost breakdowns.
+- Warehouse receipt by serial number.
+
+Allow an authorized user to open a finished product serial number and view the original production order and every cost component.
+
+Support controlled additional manufacturing cost allocation to an existing serialized unit where accounting treatment permits.
+
+Do not capitalize ordinary selling, distribution, abnormal waste, or unrelated expenses as inventory cost.
+
+Prevent duplicate material consumption and duplicate cost capitalization.
+
+---
+
+## 13. Production Order Duplication with Serial Numbers
+
+When duplicating a production order:
+
+- Copy the operational production configuration.
+- Copy ingredient definitions.
+- Copy quantities.
+- Copy units of measure.
+- Copy warehouse assignments.
+- Copy relevant production instructions.
+- Copy reusable cost allocation rules.
+
+Do not copy:
+
+- Existing serial numbers.
+- Existing inventory movements.
+- Historical financial postings.
+- Original approval status.
+- Original transaction identifiers.
+
+Generate new serial numbers for newly produced units.
+
+Recalculate actual production costs using the applicable current inventory valuation and actual production transactions.
+
+Preserve all historical serialized product costs.
+
+---
+
+## 14. Serial Number Selection During Sales
+
+When a serialized inventory item is selected on a sales invoice or relevant delivery document, display eligible available serial numbers.
+
+For authorized users, display:
+
+- Serial number.
+- Production order number.
+- Production date.
+- Current warehouse.
+- Individual carrying cost.
+- Product condition.
+- Availability status.
+
+Allow selecting the exact physical product being sold.
+
+Example:
+
+Inventory item: Stainless Steel Oven.
+
+Selected serial number: OVEN-0004.
+
+Selling price: USD 2,500.
+
+Specific carrying cost: USD 1,866.67.
+
+Gross profit: USD 633.33.
+
+Gross profit margin: 25.33%.
+
+The selected serialized unit must be deducted using its specific carrying cost when the relevant sale and cost-recognition events occur.
+
+Do not use an unrelated average inventory cost.
+
+Do not allow selling the same serial number twice.
+
+Prevent selling serial numbers belonging to another unauthorized warehouse.
+
+For documents with multiple serialized units, require the number of selected serial numbers to match the relevant quantity.
+
+---
+
+## 15. Accounting Integration for Serialized Inventory
+
+Integrate serialized costing with the authoritative accounting engine.
+
+Maintain correct:
+
+- Raw material inventory valuation.
+- Work-in-progress valuation where applicable.
+- Finished goods inventory valuation.
+- Production cost allocation.
+- Cost of goods sold.
+- Sales revenue.
+- Gross profit.
+- Inventory adjustments.
+- Sales returns.
+- Production reversals.
+
+Example accounting outcome for selling OVEN-0004:
+
+Revenue: USD 2,500.
+
+Cost of goods sold: USD 1,866.67.
+
+Gross profit: USD 633.33.
+
+Remaining inventory value: USD 5,000.
+
+Exclude sales taxes collected on behalf of tax authorities from revenue where applicable.
+
+Handle discounts, returns, and foreign currency transactions according to the verified accounting policy.
+
+The inventory valuation report must reconcile with the general ledger.
+
+A serial number cost displayed only in a custom field is not sufficient.
+
+The actual accounting cost of goods sold must reflect the selected serialized unit.
+
+If the existing Manager inventory valuation engine does not support specific identification, inspect the actual accounting architecture and implement a properly integrated, testable extension.
+
+Do not create misleading cost displays or independent inventory balances that contradict the general ledger.
+
+If modification is blocked by unavailable source code, document the precise blocker and do not claim successful implementation.
+
+---
+
+## 16. Serial Number Profitability Reports
+
+Provide detailed reports by serial number.
+
+Each report must contain:
+
+- Inventory item.
+- Serial number.
+- Production order.
+- Production date.
+- Production cost.
+- Additional eligible costs.
+- Total carrying cost.
+- Sales invoice.
+- Sale date.
+- Customer.
+- Sales representative.
+- Net sales revenue.
+- Cost of goods sold.
+- Gross profit.
+- Gross profit percentage.
+- Sales commission.
+- Direct selling expenses where available.
+- Contribution after directly attributable selling expenses.
+
+Clearly distinguish gross profit from net profit.
+
+Do not describe gross profit minus commission as complete company net profit.
+
+Allow filtering by item, serial number, production order, warehouse, customer, representative, and date.
+
+Support PDF and Excel export.
+
+Hide cost and profitability information from unauthorized users.
+
+---
+
+## 17. Serialized Inventory Transfers and Returns
+
+Support transferring individual serialized units between warehouses.
+
+Preserve each unit's carrying cost and complete movement history.
+
+Do not recalculate the cost merely because the unit changes warehouse.
+
+Support:
+
+- Serialized warehouse transfer requests.
+- Dispatch.
+- Receiving.
+- In-transit status.
+- Reservations.
+- Customer returns.
+- Supplier returns.
+- Damage.
+- Quarantine.
+- Inventory write-offs.
+- Production corrections.
+- Warranty-related tracking.
+
+When a sold serialized product is legitimately returned, restore the same serial number and apply the appropriate accounting cost reversal according to the verified return policy.
+
+Prevent duplicate stock restoration.
+
+Maintain serial-number status consistency across all modules.
+
+---
+
+## 18. Professional Documents
+
+Extend existing document templates to optionally display:
+
+- Production order numbers.
+- Product serial numbers.
+- Serial number barcodes.
+- Serial number QR codes.
+- Sales representative names.
+- Warehouse information.
+- Product images.
+- Production references.
+- Warranty details.
+
+Support these fields in:
+
+- Production orders.
+- Sales invoices.
+- Purchase invoices.
+- Delivery notes.
+- Warehouse transfers.
+- Material issue vouchers.
+- Goods receipts.
+- Sales quotations.
+- Sales orders.
+- Customer account statements.
+- Sales representative reports.
+
+Provide price-hidden, cost-hidden, and internal financial versions.
+
+Ensure customer-facing documents do not expose confidential manufacturing costs or profit margins.
+
+---
+
+## 19. Performance Requirements
+
+The new functionality must not make Manager unnecessarily slow.
+
+Optimize:
+
+- Serial-number lookup.
+- Serial-number availability queries.
+- Inventory line validation.
+- Production order duplication.
+- Representative sales reports.
+- Serial-number profitability reports.
+- Warehouse balances.
+- Document loading.
+- Image loading.
+- Database transactions.
+
+Use compatible indexing strategies, batched queries, efficient caching, virtualized tables, and incremental calculations where appropriate.
+
+Never use stale cached inventory availability for final transaction validation.
+
+Establish reproducible performance benchmarks before and after implementation.
+
+Preserve financial accuracy and data integrity during all optimizations.
+
+---
+
+## 20. Mandatory Acceptance Tests
+
+Execute actual automated tests covering:
+
+- Unique production order numbering.
+- Concurrent document numbering.
+- Production order duplication.
+- New serial-number generation.
+- Duplicate serial-number prevention.
+- Sales representative permissions.
+- Unauthorized cost visibility.
+- Commission calculations.
+- Commission reversals.
+- Warehouse-specific line validation.
+- Repeated item line validation.
+- Concurrent stock consumption.
+- Purchase receipt behavior.
+- Purchase return validation.
+- Individual serialized production costing.
+- Additional costs assigned to one serial number.
+- Preservation of other serialized product costs.
+- Sale of a specifically selected serial number.
+- Correct cost of goods sold.
+- Correct gross profit.
+- Correct remaining inventory valuation.
+- Serialized warehouse transfers.
+- Serialized sales returns.
+- Duplicate serialized sales prevention.
+- Historical accounting compatibility.
+- Negative inventory regression tests.
+
+Mandatory financial acceptance test:
+
+Initial three serialized ovens: USD 5,000.
+
+Fourth serialized oven: USD 1,866.67.
+
+Total inventory: USD 6,866.67.
+
+Sell only OVEN-0004 for USD 2,500.
+
+Expected:
+
+- Sales revenue: USD 2,500.
+- Cost of goods sold: USD 1,866.67.
+- Gross profit: USD 633.33.
+- Remaining inventory: USD 5,000.
+- Remaining serialized quantity: 3 units.
+- OVEN-0004 status: Sold.
+- Original three serialized product costs: Unchanged.
+- General ledger and inventory subledger: Fully reconciled.
+
+Any unexplained accounting discrepancy must block release approval.
+
+---
+
+## 21. Execution and Delivery Directive
+
+Implement these requirements directly within the latest verified Manager source code.
+
+Preserve all previous improvements.
+
+Prioritize implementation in this order:
+
+1. Verify the current application opens existing business files correctly.
+2. Production order numbering.
+3. Real-time line-level inventory availability and validation.
+4. Sales representative profiles and permissions.
+5. Serial-number inventory tracking.
+6. Specific identification production costing.
+7. Serial-number selection during sales.
+8. Correct serialized cost of goods sold.
+9. Serial-number profitability reporting.
+10. Professional document integration.
+11. Performance optimization.
+12. Full accounting and inventory regression testing.
+
+Deliver actual modified source files, migration details, executed test results, benchmark results, known limitations, and a working Windows build whenever technically possible.
+
+Do not fabricate successful builds, implementation status, or test results.
+
+Continue following all unchanged requirements in MANDI ERP Master Specification V3.0.
+
+The final objective is to transform Manager into a highly efficient accounting and inventory management system capable of supporting both ordinary commercial inventory and individually manufactured, serialized industrial products with accurate unit-specific costing and profitability.
+
+:::

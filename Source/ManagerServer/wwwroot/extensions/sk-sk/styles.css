@@ -1,0 +1,255 @@
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+       margin: 0; padding: 24px; background: #fff; color: #111827; font-size: 14px; }
+h1 { margin: 0 0 12px; font-size: 20px; font-weight: 700; }
+
+.page-nav { margin-bottom: 8px; font-size: 13px; }
+.page-nav a { color: #6b7280; text-decoration: none; }
+.page-nav a:hover { color: #2563eb; }
+
+ul.report-list { list-style: none; padding: 0; margin: 0; max-width: 720px; }
+ul.report-list li { border-bottom: 1px solid #f3f4f6; }
+ul.report-list li:last-child { border-bottom: 0; }
+ul.report-list a { display: block; padding: 12px 8px; color: #111827; text-decoration: none; font-weight: 500; }
+ul.report-list a:hover { background: #f9fafb; color: #2563eb; }
+
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid #e5e7eb; }
+.tab { padding: 8px 16px; border: 0; background: transparent; cursor: pointer; font-size: 14px; font-weight: 500; color: #6b7280;
+       border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: #111827; }
+.tab.active { color: #2563eb; border-bottom-color: #2563eb; }
+
+.business-bar { padding: 12px 16px; margin-bottom: 16px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px;
+                display: flex; align-items: end; gap: 12px; }
+.business-bar label { display: flex; flex-direction: column; font-size: 12px; color: #6b7280; gap: 4px; flex: 1; max-width: 320px; }
+.business-bar select { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 14px; background: #fff; }
+
+form#reportControls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+                      padding: 16px; margin-bottom: 16px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; }
+form#reportControls label { display: flex; flex-direction: column; font-size: 12px; color: #6b7280; gap: 4px; }
+form#reportControls input, form#reportControls select { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 14px; background: #fff; }
+
+button.primary { padding: 7px 16px; border: 0; border-radius: 4px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px; }
+button.primary:hover { background: #1d4ed8; }
+button.primary:disabled { background: #9ca3af; cursor: not-allowed; }
+button.secondary { padding: 5px 10px; border: 1px solid #d1d5db; border-radius: 4px; background: #fff; color: #111827; cursor: pointer; font-size: 13px; }
+button.secondary:hover { background: #f3f4f6; }
+button.secondary:disabled { color: #9ca3af; cursor: not-allowed; }
+
+#reportOutput, #setupOutput { max-width: 1100px; }
+#reportOutput h2 { font-size: 16px; margin: 0 0 12px; }
+#reportOutput table, #setupOutput table, #report-list table { width: 100%; border-collapse: collapse; }
+#reportOutput th, #reportOutput td,
+#setupOutput th, #setupOutput td,
+#report-list th, #report-list td { padding: 6px 10px; vertical-align: top; border-bottom: 1px solid #f3f4f6; }
+#reportOutput td { white-space: pre-line; }
+#reportOutput th, #setupOutput th, #report-list th { background: #f9fafb; text-align: left; font-weight: 600; font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
+/* Action trails the report name, which takes whatever width is left. */
+#report-list th:not(:first-child), #report-list td:not(:first-child) { width: 1%; white-space: nowrap; }
+#reportOutput td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#reportOutput td.num a { color: #2563eb; text-decoration: none; }
+#reportOutput td.num a:hover { text-decoration: underline; }
+
+.report-actions { margin-bottom: 16px; }
+.report-header { text-align: center; margin: 0 0 24px; }
+.report-header .business-name { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.report-header .report-title  { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+.report-header .report-period { font-size: 14px; color: #374151; }
+.report-header .report-basis  { font-size: 13px; color: #6b7280; margin-top: 2px; }
+#reportOutput tbody.group > tr:first-child th { background: #f3f4f6; color: #111827; font-size: 13px; text-transform: none; letter-spacing: 0; padding-top: 12px; }
+
+@media print {
+  body { padding: 0; }
+  h1, .tabs, .business-bar, form#reportControls, .report-actions, #setup-view, .status, .error,
+  .workspace-bar, .runner-bar { display: none !important; }
+  #reportOutput { max-width: none; }
+  #reportOutput th { color: #111827; background: transparent; text-transform: none; letter-spacing: 0; font-size: 14px; }
+  #reportOutput td.num a { color: inherit; text-decoration: none; }
+  #reportOutput table { page-break-inside: auto; }
+  #reportOutput tr    { page-break-inside: avoid; page-break-after: auto; }
+}
+
+.status { padding: 12px; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 4px; margin-bottom: 12px; }
+.error { padding: 12px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 4px; color: #991b1b; margin-bottom: 12px; white-space: pre-wrap; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge.ok      { background: #d1fae5; color: #065f46; }
+.badge.update  { background: #fef3c7; color: #92400e; }
+.badge.missing { background: #fee2e2; color: #991b1b; }
+.muted { color: #6b7280; font-size: 12px; }
+.setup-actions { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+
+/* Country index, screen 1 — business list */
+#business-picker { max-width: 720px; }
+#business-picker .lead { line-height: 1.55; margin: 0 0 24px; color: #374151; }
+.picker-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.picker-head h2 { margin: 0; font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
+#business-search { padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 14px; background: #fff; width: 220px; }
+.business-items { border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; }
+.business-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px;
+                 padding: 12px 14px; border: 0; border-top: 1px solid #f3f4f6; background: #fff;
+                 font: inherit; text-align: left; cursor: pointer; }
+.business-item:first-child { border-top: 0; }
+.business-item:hover { background: #f9fafb; }
+.business-item:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+.business-item-name { font-weight: 600; color: #111827; }
+.business-item-go { color: #d1d5db; }
+.business-item:hover .business-item-go { color: #2563eb; }
+/* The arrow points at the row's destination, so it follows the writing direction. */
+[dir="rtl"] .business-item-go { transform: scaleX(-1); }
+
+/* Country index, screen 2 — the selected business */
+.workspace-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                 padding: 10px 14px; margin-bottom: 16px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; }
+.workspace-business { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.workspace-label { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
+.workspace-name { font-size: 15px; font-weight: 600; color: #111827; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#reports-view, #setup-view, #coa-view { max-width: 1100px; }
+#report-list-screen > p, #setup-view > p, #coa-view > p { max-width: 720px; margin: 0 0 16px; line-height: 1.5; }
+
+@media (max-width: 720px) {
+  /* Let a too-wide row scroll rather than squeezing its badge and button columns.
+     Matches the project rule from CLAUDE memory: scroll the row, not the page. */
+  #setupOutput, #coaOutput { overflow-x: auto; }
+  #setupOutput table, #coaOutput table { min-width: 560px; }
+  /* Same rule for the workspace tab strip, which is too wide for a phone-width iframe. */
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { white-space: nowrap; }
+  .picker-head { flex-direction: column; align-items: stretch; }
+  #business-search { width: 100%; }
+}
+
+/* Reports tab, screen 2 — one report running inside the index. The form and output
+   are built by app.js and carry the same ids as a per-report page, so everything
+   under form#reportControls / #reportOutput above styles them unchanged. */
+.runner-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.runner-title { font-size: 15px; font-weight: 600; color: #111827; }
+/* The arrow points back to the list, so it follows the writing direction. */
+.runner-back-arrow { display: inline-block; }
+[dir="rtl"] .runner-back-arrow { transform: scaleX(-1); }
+
+/* DPH return — formal tlačivo (paper-form) aesthetic, overriding the generic report
+   styling above to match what Slovak accountants see on the official DPH tlačivo
+   (vzor DPHv25). Slovakia ships one report, so every #reportOutput in this extension
+   is that return — and the rules apply both on its own page and in the index runner.
+   The page keeps its own body/h1 backdrop inline, which is page-level, not report-level. */
+#reportOutput {
+  max-width: 920px;
+  margin: 0 auto 24px;
+  background: #fff;
+  border: 2px solid #000;
+  padding: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000;
+}
+
+/* The Print / Download XML buttons are moved OUT of #reportOutput by the customScript
+   (see reports.js) so they sit above the green form panel, not inside it. The bar
+   here gets minimal spacing — the buttons supply their own colour via .primary. */
+.report-actions {
+  max-width: 920px;
+  margin: 0 auto 8px;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+}
+
+#reportOutput .report-header {
+  text-align: center;
+  padding: 14px 20px 12px;
+  border-bottom: 2px solid #000;
+  margin: 0;
+  /* Medium tlačivo green — visually anchors the form's title banner and matches
+     the I./II./III./IV. časť section dividers below. */
+  background: #b8d180;
+}
+#reportOutput .report-header .business-name {
+  font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #000;
+}
+#reportOutput .report-header .report-title {
+  font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  margin-bottom: 6px; color: #000;
+}
+#reportOutput .report-header .report-period,
+#reportOutput .report-header .report-basis {
+  font-size: 12px; color: #000;
+}
+
+#reportOutput table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: Arial, Helvetica, sans-serif;
+}
+#reportOutput th, #reportOutput td {
+  border: 1px solid #000;
+  padding: 6px 10px;
+  vertical-align: middle;
+  color: #000;
+  /* Pale tlačivo green — the characteristic colour of Slovak paper tax forms. */
+  background: #eaf2d0;
+}
+
+/* Section divider rows (rendered by app.js as <tr><th colspan>) — bold uppercase
+   on a medium-green bar, just like the I./II./III./IV. časť bars on the tlačivo. */
+#reportOutput tbody tr th[colspan] {
+  background: #b8d180;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  text-align: left;
+  padding: 7px 10px;
+  border-top: 2px solid #000;
+  border-bottom: 2px solid #000;
+  color: #000;
+}
+
+/* Description column — left, smaller font, normal weight */
+#reportOutput tbody td:first-child {
+  width: 72%;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  padding-right: 16px;
+}
+
+/* Numeric value column — larger tabular-numeric font, right-aligned, slightly
+   deeper green fill so each cell reads like a stamped value box on the paper form. */
+#reportOutput tbody td.num {
+  width: 28%;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-family: "Consolas", "Courier New", monospace;
+  background: #dde9b4;
+  padding: 6px 14px;
+  white-space: nowrap;
+  border-left: 2px solid #000;
+}
+#reportOutput tbody td.num span,
+#reportOutput tbody td.num a {
+  color: #000;
+  text-decoration: none;
+}
+#reportOutput tbody td.num a:hover { text-decoration: underline; }
+
+/* Highlight the last two body rows (R25 daňová povinnosť, R26 vlastná d.p. /
+   nadmerný odpočet) — the "Výsledok" boxes that anchor the bottom of the form. */
+#reportOutput tbody tr:nth-last-child(-n+2) td {
+  background: #c4d990;
+  font-weight: 700;
+}
+#reportOutput tbody tr:nth-last-child(-n+2) td.num {
+  background: #a5c372;
+  font-size: 16px;
+  border-left-width: 2px;
+}
+
+@media print {
+  body { background: #fff; }
+  #reportOutput { max-width: none; border-width: 2px; }
+  /* Keep the green tint on print — the tlačivo is recognisable by colour. */
+}

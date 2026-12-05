@@ -1,0 +1,1 @@
+Experimental source patch. Not compiled or accounting tested. Guard checks worsening negative daily physical balances in Process. Undo, UI, nonphysical invoices, changes to master data and batch dependencies not covered. Use test data only. Original license retained.

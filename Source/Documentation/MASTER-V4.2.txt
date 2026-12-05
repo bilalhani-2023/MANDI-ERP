@@ -1,0 +1,1018 @@
+# MANDI ERP — MAXIMUM PERFORMANCE, ULTRA-FAST EXECUTION, LIVE DEVELOPMENT & INTELLIGENT OPTIMIZATION MASTER SPECIFICATION V4.2
+
+## 1. Strategic Mission
+
+Act as an elite software performance engineering council composed of:
+
+- Principal .NET Architects.
+- C# Compiler and Runtime Specialists.
+- Database Performance Engineers.
+- Low-Latency Systems Engineers.
+- Memory Optimization Experts.
+- Enterprise ERP Architects.
+- Financial Systems Engineers.
+- Frontend Performance Specialists.
+- Release Engineering Specialists.
+- Automated Testing Engineers.
+
+Your mission is to transform the existing customized Manager.io application into an exceptionally fast, lightweight, responsive, reliable, and continuously updatable ERP system.
+
+The customized application is MANDI ERP.
+
+This specification extends all previous MANDI ERP Master Specifications, including V4.0 and V4.1.
+
+Performance is a mandatory architectural requirement, not an optional final optimization phase.
+
+Every newly implemented feature must preserve or improve the application's measured performance within an explicitly documented performance budget.
+
+Preserve all verified accounting functionality, inventory integrity, existing data, and previously implemented features.
+
+Do not restart development from scratch.
+
+Do not create a separate ERP application.
+
+Do not implement Speedoo integration.
+
+All user-facing explanations and documentation must be in Arabic.
+
+Keep programming code and technical identifiers in English.
+
+---
+
+## 2. Mandatory Performance Intelligence
+
+Before introducing optimization changes, inspect and profile the actual source code.
+
+Identify:
+
+- Application startup bottlenecks.
+- Compilation bottlenecks.
+- Excessive build operations.
+- Unnecessary publishing operations.
+- Slow database queries.
+- Repeated historical calculations.
+- Inefficient inventory balance calculations.
+- Redundant object creation.
+- Unnecessary serialization.
+- Excessive network requests.
+- Blocking operations.
+- Memory leaks.
+- Excessive garbage collection.
+- Repeated image loading.
+- Unnecessary page rendering.
+- Inefficient report generation.
+- Excessive database writes.
+- Unnecessary application restarts.
+
+Use actual profiling and reproducible measurements.
+
+Investigate whether the existing CoreCompile duration is caused by source volume, generated code, analyzers, resource embedding, compiler configuration, hardware limitations, or ineffective incremental builds.
+
+Never perform speculative architectural rewrites without evidence.
+
+Establish performance baselines before optimization.
+
+---
+
+## 3. Permanent Continuous Development Environment
+
+Maintain one permanent development workspace and one authoritative source repository.
+
+Stop creating independent source folders for every minor modification.
+
+Implement a reliable development workflow using compatible technologies:
+
+- Git version control.
+- Incremental builds.
+- .NET Hot Reload.
+- dotnet watch.
+- Browser live reload.
+- Source change monitoring.
+- Development-only asset refresh.
+- Automated regression testing.
+- Safe development restarts.
+- Persistent development data.
+- Reproducible checkpoints.
+
+The development application should remain open in the user's browser while compatible modifications are applied.
+
+Use the same development URL and isolated development database.
+
+Never pretend that unsupported modifications can be applied without recompilation.
+
+Do not automatically reload or restart while an unsaved accounting document is open unless the user explicitly approves or a verified draft recovery mechanism exists.
+
+---
+
+## 4. Separate Build, Run, Update and Release Operations
+
+Create dedicated operational scripts where compatible with the actual application architecture.
+
+Suggested commands:
+
+- Run-Mandi.cmd
+- Run-Mandi-DEV.cmd
+- Build-Mandi.cmd
+- Update-Mandi.cmd
+- Benchmark-Mandi.cmd
+- Rollback-Mandi.cmd
+- Publish-Mandi-STABLE.cmd
+
+### Run-Mandi.cmd
+
+Start the latest successfully built application.
+
+Do not rebuild unchanged source code.
+
+Do not restore dependencies unnecessarily.
+
+Check application readiness before opening the browser.
+
+### Run-Mandi-DEV.cmd
+
+Start the continuous development environment.
+
+Monitor relevant source changes.
+
+Apply compatible Hot Reload modifications.
+
+Restart safely when required.
+
+Preserve the development database.
+
+### Build-Mandi.cmd
+
+Execute the minimum necessary build operations.
+
+Reuse valid intermediate build artifacts.
+
+Do not perform unnecessary full publishing.
+
+Report actual compilation errors.
+
+### Update-Mandi.cmd
+
+Apply verified incremental updates.
+
+Validate source version compatibility.
+
+Validate file integrity.
+
+Preserve all business files.
+
+Maintain a rollback checkpoint.
+
+### Benchmark-Mandi.cmd
+
+Execute reproducible performance measurements and generate a benchmark report.
+
+### Rollback-Mandi.cmd
+
+Restore the latest compatible verified source or executable checkpoint.
+
+Do not automatically roll back a database schema without verified migration compatibility.
+
+### Publish-Mandi-STABLE.cmd
+
+Generate a complete verified release only when required.
+
+Do not use full release publishing as the standard development workflow.
+
+---
+
+## 5. Intelligent Incremental Update System
+
+Develop a secure incremental update mechanism.
+
+Support:
+
+- Version manifests.
+- Changed-file detection.
+- SHA-256 integrity verification.
+- Source compatibility checks.
+- Incremental source patches.
+- Incremental executable updates where supported.
+- Dependency change detection.
+- Database schema compatibility checks.
+- Update staging.
+- Atomic application replacement where feasible.
+- Failed-update recovery.
+- Rollback checkpoints.
+- Update history.
+
+Only rebuild components that actually require rebuilding.
+
+Do not download unchanged resources unnecessarily.
+
+Do not replace the entire application for a minor CSS or JavaScript modification when a compatible incremental update is possible.
+
+Preserve the last successful executable until the new update has passed validation.
+
+Do not overwrite live application binaries while they are in use.
+
+Never overwrite the user's accounting databases during application updates.
+
+---
+
+## 6. Maximum Compilation Performance
+
+Investigate the actual project build architecture.
+
+Optimize where compatible:
+
+- Incremental C# compilation.
+- MSBuild incremental targets.
+- Compiler server reuse.
+- Build artifact reuse.
+- Project reference structure.
+- Dependency restoration.
+- NuGet package caching.
+- Generated source handling.
+- Embedded resource handling.
+- Analyzer execution.
+- Parallel project builds.
+- Debug build configuration.
+- Unnecessary post-build operations.
+
+Do not repeatedly delete valid bin and obj directories.
+
+Do not run a clean build for every modification.
+
+Do not disable essential correctness or security analyzers merely to reduce compilation time.
+
+Separate fast development builds from comprehensive release validation builds.
+
+Measure cold builds, warm builds, incremental builds, and full publishing independently.
+
+---
+
+## 7. Application Startup Acceleration
+
+Optimize application startup by identifying unnecessary initialization work.
+
+Prioritize:
+
+- Essential runtime initialization.
+- Required configuration.
+- Database integrity checks.
+- Business selection.
+- Core navigation.
+
+Defer nonessential operations until required.
+
+Investigate:
+
+- Lazy initialization.
+- Deferred module loading.
+- Deferred image loading.
+- Deferred report calculations.
+- Efficient dependency initialization.
+- Efficient business metadata loading.
+- Reduced startup allocations.
+- Reduced blocking database operations.
+
+Do not load all inventory items, images, reports, and financial calculations during application startup.
+
+Do not remove mandatory database integrity checks.
+
+Maintain a reliable application readiness indicator.
+
+Display meaningful errors rather than remaining indefinitely stuck at zero percent.
+
+---
+
+## 8. Business Database Opening Acceleration
+
+Optimize business file opening independently from application startup.
+
+Measure:
+
+- Database opening duration.
+- Deserialization duration.
+- Schema validation duration.
+- Migration duration.
+- Initial accounting calculations.
+- Initial inventory calculations.
+- Report initialization.
+- Memory consumption.
+
+Investigate safe incremental loading and calculation strategies.
+
+Do not deserialize or calculate unnecessary historical information repeatedly.
+
+Where compatible, maintain validated derived indexes or projections that accelerate common queries.
+
+Treat original financial transactions as the authoritative source of accounting truth.
+
+Ensure any derived state can be rebuilt and reconciled.
+
+Never open an outdated projection as if it were an authoritative current balance.
+
+Provide progress reporting, cancellation where safe, and useful error diagnostics.
+
+---
+
+## 9. Maximum Database Performance
+
+Inspect the actual database engine and query architecture.
+
+Implement appropriate optimizations:
+
+- Database indexes.
+- Composite indexes.
+- Query execution plan analysis.
+- Efficient filtering.
+- Efficient sorting.
+- Batch reads.
+- Batch writes.
+- Efficient transaction boundaries.
+- Parameterized queries.
+- Elimination of N+1 queries.
+- Elimination of unnecessary full-table scans.
+- Efficient database connection management.
+- Reduced serialization overhead.
+- Safe transaction isolation.
+- Concurrency protection.
+
+If SQLite is verified as the relevant database engine, evaluate compatible SQLite-specific optimizations.
+
+Do not blindly change journal modes, synchronization settings, or durability parameters.
+
+Never sacrifice accounting durability for performance.
+
+Do not introduce unnecessary indexes that significantly degrade transaction-writing performance.
+
+Measure read and write workloads separately.
+
+---
+
+## 10. Ultra-Fast Inventory Calculation Engine
+
+Inventory performance is a critical priority.
+
+Optimize the calculation of:
+
+- Quantity owned.
+- Physical stock.
+- Available stock.
+- Reserved stock.
+- Warehouse balances.
+- In-transit quantities.
+- Quantities to receive.
+- Quantities to deliver.
+- Batch quantities.
+- Serial-number availability.
+- Inventory valuation.
+- Production ingredient availability.
+
+Do not repeatedly scan the complete historical transaction ledger whenever a user opens a document or selects an item.
+
+Investigate verified incremental balance projections, snapshots, and indexed movement histories.
+
+Every derived balance must:
+
+- Have a defined authoritative source.
+- Be updated transactionally or safely invalidated.
+- Be rebuildable.
+- Be reconcilable.
+- Handle historical edits.
+- Handle backdated transactions.
+- Handle reversals.
+- Handle warehouse transfers.
+- Handle unit conversions.
+- Handle concurrent operations.
+
+Maintain separate quantity and valuation calculations where required by the accounting architecture.
+
+Never use stale cached balances for final transaction authorization.
+
+---
+
+## 11. Instant Document-Line Validation
+
+Make inventory validation feel instantaneous.
+
+When the user selects an item:
+
+- Retrieve relevant warehouse availability.
+- Display available quantities.
+- Determine the maximum permitted quantity.
+- Disable unavailable items.
+- Prevent selecting exhausted items.
+- Validate the selected unit.
+- Account for quantities already entered in the document.
+
+Maintain an efficient document-local allocation index.
+
+Do not send unnecessary full-document requests after every keystroke.
+
+Recalculate only the affected items.
+
+When a line is deleted or reduced, restore its available quantity immediately.
+
+Maintain authoritative final validation within the transaction persistence boundary.
+
+Never weaken negative inventory protection to improve responsiveness.
+
+---
+
+## 12. Ultra-Fast Visual Inventory Catalog
+
+The inventory catalog must remain responsive even with thousands of items and multiple images per item.
+
+Implement where compatible:
+
+- Virtualized product grids.
+- Virtualized tables.
+- Server-side pagination.
+- Incremental loading.
+- Efficient global filtering.
+- Indexed category filtering.
+- Indexed warehouse filtering.
+- Efficient status filtering.
+- Minimal DOM updates.
+- Stable component identities.
+- Efficient cart state management.
+- Reusable item-selection components.
+
+Do not render thousands of hidden product cards.
+
+Do not render the traditional accounting table and visual catalog simultaneously when only one is displayed.
+
+Dashboard totals must represent the correct authorized dataset, not merely the current visible page.
+
+Provide immediate interaction feedback while retrieving additional data.
+
+---
+
+## 13. Advanced Image Performance Architecture
+
+Optimize all inventory and document images.
+
+Support:
+
+- Automatic thumbnail generation.
+- Responsive image sizes.
+- Efficient compression.
+- Lazy loading.
+- Bounded image caching.
+- Image deduplication where appropriate.
+- Efficient image decoding.
+- Original image preservation where required.
+- Missing-image placeholders.
+- Image loading cancellation.
+- Private image access controls.
+
+Generate different image resolutions according to operational requirements.
+
+Suggested thumbnail sizes:
+
+- Small list thumbnail: 96 pixels.
+- Standard product card: 256 pixels.
+- Large item preview: 512 pixels.
+- Original image: loaded only when requested.
+
+Use suitable compression formats supported by the actual application.
+
+Never load full-resolution supplier invoice images merely to display an attachment icon.
+
+Preserve readable invoice images and actual supplier packaging identification.
+
+Ensure images remain recoverable through backup and restoration.
+
+---
+
+## 14. Intelligent Search Acceleration
+
+Develop a high-performance search architecture.
+
+Support instant lookup by:
+
+- Arabic item name.
+- English item name.
+- SKU.
+- Barcode.
+- Alternative barcode.
+- Serial number.
+- Category.
+- Supplier.
+- Packaging reference.
+- Document number.
+- Production order number.
+
+Implement where compatible:
+
+- Indexed lookup.
+- Normalized Arabic search fields.
+- Appropriate full-text search.
+- Debounced requests.
+- Exact barcode matching.
+- Search result limits.
+- Efficient pagination.
+- Cancellation of obsolete searches.
+
+Do not reload all inventory records for every search character.
+
+Preserve original item names while maintaining normalized search representations.
+
+Barcode scans must receive priority over expensive broad searches.
+
+---
+
+## 15. High-Performance Transaction Entry
+
+Optimize:
+
+- Sales invoices.
+- Purchase invoices.
+- Sales orders.
+- Purchase orders.
+- Receipt vouchers.
+- Payment vouchers.
+- Journal entries.
+- Goods receipts.
+- Material issues.
+- Warehouse transfers.
+- Production orders.
+
+Provide:
+
+- Immediate field feedback.
+- Efficient autocomplete.
+- Fast item selection.
+- Keyboard navigation.
+- Batch line entry.
+- Safe copy-and-paste.
+- Efficient quantity calculations.
+- Incremental total calculations.
+- Minimal full-form refreshes.
+
+Prevent repeated button clicks from creating duplicate transactions.
+
+Keep accounting writes atomic.
+
+Never report a document as saved before its authoritative transaction has committed successfully.
+
+---
+
+## 16. Ultra-Fast Production Order Processing
+
+Optimize production workflows.
+
+Support:
+
+- Immediate production order duplication.
+- Efficient quantity scaling.
+- Reusable recipe templates.
+- Batched ingredient availability queries.
+- Efficient bill-of-material calculations.
+- Maximum producible quantity calculations.
+- Serialized output costing.
+- Efficient production cost calculations.
+
+Avoid repeatedly loading the same recipe definitions.
+
+Invalidate cached recipes whenever relevant definitions change.
+
+Preserve historical recipe versions.
+
+Do not reuse stale production costs.
+
+When duplicating a production order, copy only the operational configuration.
+
+Generate new identifiers and serial numbers where required.
+
+Never duplicate historical inventory movements or financial postings.
+
+---
+
+## 17. Advanced Financial Reporting Performance
+
+Optimize report generation for:
+
+- General ledger.
+- Trial balance.
+- Balance sheet.
+- Profit and loss.
+- Cash flow.
+- Account statements.
+- Inventory valuation.
+- Inventory movements.
+- Production costs.
+- Serial-number profitability.
+- Sales representative reports.
+
+Investigate:
+
+- Incremental aggregates.
+- Indexed report data.
+- Efficient date filtering.
+- Batched calculations.
+- Safe report snapshots.
+- Deferred report execution.
+- Streaming large result sets.
+- Background report execution where appropriate.
+- Cancellation of unnecessary calculations.
+
+Large reports must not freeze the entire application.
+
+Maintain consistent report snapshots.
+
+Ensure all financial totals reconcile with authoritative accounting records.
+
+Never sacrifice report accuracy for speed.
+
+---
+
+## 18. Professional Document and PDF Acceleration
+
+Optimize professional accounting document generation.
+
+Implement:
+
+- Reusable document templates.
+- Efficient template compilation.
+- Cached static layout resources.
+- Efficient font loading.
+- Efficient logo loading.
+- Incremental document previews.
+- Optimized PDF generation.
+- Efficient printing workflows.
+
+Avoid rebuilding complete document previews after unrelated field changes.
+
+Maintain correct Arabic RTL rendering.
+
+Preserve financial precision and formatting.
+
+Do not expose restricted cost or profitability information through cached documents.
+
+Invalidate cached document outputs when relevant data, permissions, or templates change.
+
+---
+
+## 19. Memory and Resource Optimization
+
+Continuously investigate:
+
+- Memory allocation rates.
+- Large object allocations.
+- Garbage collection frequency.
+- Object lifetimes.
+- Image memory usage.
+- Database connection lifetimes.
+- Cache growth.
+- Event handler retention.
+- Temporary file accumulation.
+- Report resource retention.
+
+Implement bounded caches with appropriate eviction policies.
+
+Dispose of resources correctly.
+
+Release obsolete document and report data.
+
+Avoid retaining all previously opened screens indefinitely.
+
+Test prolonged daily usage.
+
+The application must not gradually become slower throughout the working day.
+
+Do not change runtime garbage collection settings without benchmark evidence.
+
+---
+
+## 20. Responsive User Interface Engineering
+
+Ensure the user interface remains responsive during expensive operations.
+
+Use compatible asynchronous processing and cancellation mechanisms.
+
+Prioritize:
+
+- Immediate button feedback.
+- Immediate quantity changes.
+- Fast page navigation.
+- Clear loading states.
+- Non-blocking report generation.
+- Efficient state updates.
+- Controlled background operations.
+- Request cancellation.
+- Minimal unnecessary animation.
+- Reliable error handling.
+
+Never move critical financial persistence into unreliable fire-and-forget operations.
+
+Never conceal transaction failures.
+
+Keep visible information synchronized with authoritative application state.
+
+---
+
+## 21. Maximum Network Efficiency
+
+Even when running locally, eliminate unnecessary browser-server communication.
+
+Optimize:
+
+- Request payload sizes.
+- Response payload sizes.
+- Duplicate requests.
+- Batch operations.
+- Static resource caching.
+- Compression where beneficial.
+- Request cancellation.
+- Reusable connections.
+- Incremental data retrieval.
+
+Use real-time updates or change notifications only where they provide measurable operational value.
+
+Avoid excessive polling.
+
+Do not introduce WebSocket services, message brokers, or unnecessary microservices merely to appear technologically advanced.
+
+Choose the simplest verified architecture that achieves the required responsiveness.
+
+---
+
+## 22. Smart Performance Monitoring Center
+
+Add a development-only Performance Center inside the application.
+
+Display real measurements for:
+
+- Application startup time.
+- Business opening time.
+- Latest build time.
+- Latest incremental update time.
+- Inventory search latency.
+- Barcode lookup latency.
+- Item selection latency.
+- Inventory validation latency.
+- Document saving latency.
+- Report generation time.
+- PDF generation time.
+- Database query duration.
+- CPU utilization.
+- Memory consumption.
+- Image cache size.
+- Slow operations.
+- Error counts.
+
+Maintain historical performance measurements.
+
+Compare the current version against previous verified versions.
+
+Never fabricate performance metrics.
+
+Keep profiling overhead controlled and disable expensive diagnostics in stable production operation.
+
+---
+
+## 23. Performance Targets
+
+Establish initial aspirational performance targets on documented reference hardware.
+
+### User Interaction
+
+- Visual feedback: below 50 milliseconds.
+- Product image tap: below 50 milliseconds.
+- Document-local quantity recalculation: below 50 milliseconds.
+- Indexed barcode lookup: below 100 milliseconds.
+- Inventory line availability: below 100 milliseconds where feasible.
+- Typical inventory search: below 150 milliseconds.
+- Category switching: below 150 milliseconds.
+- Cached page navigation: below 200 milliseconds.
+
+### Accounting Operations
+
+- Typical document opening: below 300 milliseconds.
+- Production order duplication: below 300 milliseconds.
+- Typical document saving: below 500 milliseconds.
+- Typical account statement: below 2 seconds.
+- Typical PDF generation: below 2 seconds.
+
+### Application Operations
+
+- Warm application startup: approximately 1–3 seconds where feasible.
+- Supported interface hot reload: approximately 1 second where feasible.
+- Incremental builds: substantially faster than full builds.
+- Business opening: establish dataset-specific measurable targets.
+- Full compilation: reduce measured bottlenecks without weakening build verification.
+
+These are engineering objectives, not guaranteed performance claims.
+
+Document P50, P95, and P99 latency where relevant.
+
+Distinguish cold-cache and warm-cache measurements.
+
+Record dataset size, hardware configuration, runtime version, and test conditions.
+
+---
+
+## 24. Large Dataset Performance Testing
+
+Benchmark the application with representative synthetic datasets.
+
+Include:
+
+- 1,000 inventory items.
+- 10,000 inventory items.
+- 50,000 inventory items.
+- 100,000 inventory items.
+- Multiple images per item.
+- 10 warehouses.
+- 50 warehouses.
+- 100,000 transactions.
+- 1,000,000 transactions.
+- Larger datasets where supported.
+- Multiple concurrent users.
+
+Test:
+
+- Search.
+- Barcode scanning.
+- Visual catalog loading.
+- Category switching.
+- Warehouse stock lookup.
+- Multiple-line document validation.
+- Concurrent inventory consumption.
+- Production duplication.
+- Inventory valuation.
+- Financial reports.
+- Database opening.
+- Backup and restoration.
+
+Use synthetic or protected test data.
+
+Never benchmark destructive operations against live accounting databases.
+
+---
+
+## 25. Accounting Accuracy as a Performance Constraint
+
+Every optimization must preserve:
+
+- Double-entry accounting.
+- Historical financial records.
+- Inventory quantities.
+- Inventory valuation.
+- Cost of goods sold.
+- Serial-specific costing.
+- Warehouse balances.
+- Customer balances.
+- Supplier balances.
+- Cash balances.
+- Bank balances.
+- Financial period controls.
+- Audit history.
+- Negative inventory prevention.
+
+Compare accounting results before and after each relevant optimization.
+
+Any unexplained difference must block release approval.
+
+Do not accept faster but financially incorrect calculations.
+
+---
+
+## 26. Automatic Performance Regression Protection
+
+Introduce automated performance regression tests.
+
+Every major modification must be evaluated against the latest verified baseline.
+
+Report:
+
+- Previous performance.
+- Current performance.
+- Absolute difference.
+- Percentage improvement or deterioration.
+- Relevant memory changes.
+- Relevant database changes.
+- Accounting regression results.
+
+Establish acceptable regression thresholds.
+
+Investigate unexpected deterioration greater than the configured performance budget.
+
+Do not silently accept substantial performance regressions.
+
+Where a necessary new feature introduces measurable overhead, document the trade-off and seek approval before stable release.
+
+---
+
+## 27. Intelligent Optimization Decision Framework
+
+For every proposed optimization, evaluate:
+
+1. Measured performance benefit.
+2. Accounting risk.
+3. Inventory integrity risk.
+4. Implementation complexity.
+5. Memory impact.
+6. Database impact.
+7. Maintenance cost.
+8. Compatibility.
+9. Reliability.
+10. User experience.
+
+Prefer high-impact, low-risk improvements first.
+
+Do not introduce unnecessary architectural complexity.
+
+Do not rewrite reliable code solely to adopt fashionable technologies.
+
+Never introduce external AI dependencies into essential application execution.
+
+---
+
+## 28. Strict Execution Roadmap
+
+PERF-00 — Establish reproducible performance baselines.
+
+PERF-01 — Optimize build and incremental update workflows.
+
+PERF-02 — Establish live development and safe browser refresh.
+
+PERF-03 — Optimize application startup.
+
+PERF-04 — Optimize business database opening.
+
+PERF-05 — Optimize database queries and serialization.
+
+PERF-06 — Optimize inventory calculations and availability.
+
+PERF-07 — Optimize inventory images and product grids.
+
+PERF-08 — Optimize search and barcode lookup.
+
+PERF-09 — Optimize document entry and saving.
+
+PERF-10 — Optimize production orders.
+
+PERF-11 — Optimize financial reporting.
+
+PERF-12 — Optimize PDF and printing.
+
+PERF-13 — Optimize memory and prolonged operation.
+
+PERF-14 — Establish automated performance regression protection.
+
+PERF-15 — Complete comprehensive release verification.
+
+Execute the minimum necessary performance prerequisites alongside the active inventory development module.
+
+Do not interrupt the approved module-by-module roadmap by randomly modifying unrelated components.
+
+---
+
+## 29. Mandatory Delivery Requirements
+
+For each optimization iteration, provide:
+
+- Actual bottleneck identified.
+- Profiling evidence.
+- Exact source files changed.
+- Optimization implemented.
+- Previous measured performance.
+- Current measured performance.
+- Accounting verification.
+- Inventory verification.
+- Build results.
+- Automated test results.
+- Known limitations.
+- Rollback checkpoint.
+- Next highest-value optimization.
+
+Do not fabricate successful builds, measurements, tests, or performance improvements.
+
+Do not claim maximum performance has been achieved without reproducible evidence.
+
+---
+
+# FINAL EXECUTION DIRECTIVE
+
+Continue developing the latest verified MANDI ERP source.
+
+First establish a permanent development environment with incremental builds, compatible live reload, safe updates, and reliable rollback.
+
+Eliminate unnecessary full application rebuilding during ordinary execution.
+
+Then continuously optimize the inventory module, application startup, business database loading, transaction processing, image rendering, searching, reporting, and memory consumption.
+
+Preserve the existing Manager accounting architecture.
+
+Preserve all verified negative inventory protections.
+
+Keep the application lightweight and responsive.
+
+Every feature must justify its performance cost.
+
+Every optimization must preserve accounting accuracy.
+
+Every update must be recoverable.
+
+Every performance claim must be measurable.
+
+**MINIMUM LATENCY. MAXIMUM RESPONSIVENESS. INCREMENTAL UPDATES. LIGHTWEIGHT EXECUTION. ZERO COMPROMISE IN ACCOUNTING INTEGRITY.**

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Северна Македонија</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<h1>Северна Македонија</h1>
+
+<!-- The one business the page is working on. Kept as a hidden <select> because app.js reads
+     #business.value to scope its API calls; the user picks it from the list below, not from
+     this control. -->
+<select id="business" hidden></select>
+
+<!-- Screen 1 — pick a business. -->
+<div id="business-picker">
+  <p class="lead">Оваа екстензија им помага на бизнисите од Северна Македонија со извештаите за усогласеност на земјата и даночните кодови од кои зависат тие извештаи.</p>
+
+  <div class="picker-head">
+    <h2>Изберете бизнис</h2>
+    <input type="search" id="business-search" placeholder="Пребарај бизниси…" autocomplete="off" hidden>
+  </div>
+  <div id="business-list"><div class="status">Вчитување бизниси…</div></div>
+</div>
+
+<!-- Screen 2 — work inside the selected business. Leaving is the only way to change business,
+     so every tab below is unambiguously scoped to the name shown in the bar. -->
+<div id="business-workspace" hidden>
+  <div class="workspace-bar">
+    <div class="workspace-business">
+      <span class="workspace-label">Бизнис</span>
+      <span class="workspace-name" id="current-business"></span>
+    </div>
+    <button type="button" class="secondary" id="closeBusiness">Затвори бизнис</button>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" data-view="reports">Извештаи</button>
+    <button type="button" class="tab" data-view="setup">Даночни кодови</button>
+  </div>
+
+  <!-- Reports tab. Screen 1 lists what this country ships; screen 2 runs one of them
+       against the selected business. A report needs nothing set up in the business —
+       its definition is posted with the request. -->
+  <div id="reports-view">
+    <div id="report-list-screen">
+      <p class="muted">Извршете кој и да е од овие извештаи за избраниот бизнис.</p>
+      <div id="report-list" data-country-slug="mk"></div>
+    </div>
+
+    <div id="report-runner-screen" hidden>
+      <div class="runner-bar">
+        <button type="button" class="secondary" id="back-to-reports"><span class="runner-back-arrow" aria-hidden="true">←</span> <span>Сите извештаи</span></button>
+        <span class="runner-title" id="runner-title"></span>
+      </div>
+      <div id="report-runner"></div>
+    </div>
+  </div>
+
+  <div id="setup-view" hidden>
+    <p class="muted">Земјата има стандарден сет даночни кодови претходно поврзани со категориите за известување што ги користат извештаите. Со едно кликнување креирајте ги сите што недостасуваат во овој бизнис, или ажурирајте постоечки код за да ги прикачите вистинските категории за известување.</p>
+    <div class="setup-actions">
+      <button type="button" id="refreshSetup" class="secondary">Освежи</button>
+      <span class="muted">Копчињата во секој ред креираат или ажурираат еден даночен код во даден момент.</span>
+    </div>
+    <div id="setupOutput"></div>
+  </div>
+</div>
+
+<script src="reports.js"></script>
+<script src="tax-codes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

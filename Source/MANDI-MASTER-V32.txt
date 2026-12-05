@@ -1,0 +1,311 @@
+# MANDI ERP — CRITICAL INVENTORY LINE VALIDATION & DYNAMIC STOCK AVAILABILITY CORRECTION V3.2
+
+Continue developing the latest modified Manager.io source code.
+
+Preserve all previously implemented features and the existing core negative inventory prevention mechanism.
+
+## 1. Current Defect
+
+The existing implementation allows users to select and add an inventory item to an additional document line even when its available quantity is zero.
+
+The system subsequently displays an insufficient inventory error.
+
+This behavior is operationally unacceptable.
+
+The system must proactively prevent invalid inventory item selection and invalid quantities rather than relying only on error messages after entry.
+
+The current item dropdown also displays the owned inventory quantity without properly accounting for quantities already entered in other lines of the current document.
+
+Review and correct this behavior.
+
+## 2. Audit the Existing Inventory Quantity Architecture
+
+Inspect the actual Manager source code and identify the precise meaning and calculation of:
+
+- Quantity owned.
+- Quantity on hand.
+- Quantity available.
+- Quantity reserved.
+- Quantity to receive.
+- Quantity to deliver.
+- Warehouse-specific quantity.
+- Quantity in transit.
+- Quantities entered in the current document.
+
+Do not assume that quantity owned is equivalent to physically available stock.
+
+Determine the correct authoritative quantity for every inventory-affecting document.
+
+Preserve the original accounting distinction between financial ownership and physical possession.
+
+Do not modify the existing accounting meaning of these quantities merely to simplify inventory validation.
+
+## 3. Dynamic Document-Level Availability
+
+Implement a centralized, transaction-aware stock availability calculation.
+
+For every item and warehouse, calculate the remaining quantity available for selection after considering:
+
+- Authoritative warehouse stock at the applicable transaction date.
+- Relevant reservations.
+- Quantities allocated to other lines of the current document.
+- Unit-of-measure conversions.
+- Existing document quantities when editing a previously posted document.
+- The actual physical inventory effect of the transaction.
+- Applicable serialized or batch inventory restrictions.
+
+Avoid double-counting reservations or previously posted quantities.
+
+Example:
+
+Physical warehouse stock: 10 units.
+
+First invoice line: 10 units.
+
+Remaining available quantity: 0 units.
+
+Expected behavior:
+
+The inventory item must immediately become unavailable for selection in any additional stock-decreasing line.
+
+It must not be possible to select the same item and subsequently enter another quantity.
+
+## 4. Prevent Item Selection at Zero Availability
+
+Modify the actual inventory item selector and dropdown component.
+
+For inventory-decreasing documents:
+
+- Disable inventory items with zero available quantity.
+- Disable inventory items whose quantities have already been exhausted by other document lines.
+- Disable items unavailable in the selected warehouse.
+- Prevent selection through keyboard navigation.
+- Prevent selection through barcode scanning.
+- Prevent selection through pasted data.
+- Prevent selection through visual product cards.
+- Prevent selection through alternative document entry methods.
+
+Display unavailable items in a muted visual state with a clear Arabic status:
+
+"نافد من المخزون"
+
+or:
+
+"تم استنفاد الكمية المتاحة في المستند الحالي"
+
+Provide an optional filter to hide unavailable items.
+
+Do not delete or archive unavailable inventory items.
+
+Do not disable the general Add Line button when other valid inventory items or non-inventory accounts can still be added.
+
+Instead, prevent selecting the specific unavailable inventory item.
+
+## 5. Immediate Quantity Input Restrictions
+
+When an inventory item is selected:
+
+- Calculate the maximum permitted quantity.
+- Display its available quantity directly in the document line.
+- Prevent entering or committing quantities exceeding the maximum permitted quantity.
+- Validate decimal quantities correctly.
+- Validate packaging and unit conversions.
+- Preserve the last valid quantity when an invalid quantity is entered, or require correction before accepting the value.
+- Display a concise inline Arabic explanation.
+- Never silently reduce the user's requested quantity.
+
+Example:
+
+Available quantity: 10 units.
+
+First line quantity: 7 units.
+
+Maximum quantity permitted in the second line: 3 units.
+
+Entering 4 units must be rejected immediately.
+
+The invalid quantity must not become an accepted document line value.
+
+## 6. Dynamic Recalculation Across All Document Lines
+
+Immediately recalculate item availability when:
+
+- An item is selected.
+- A line quantity changes.
+- A line is added.
+- A line is deleted.
+- An item is replaced.
+- The selected warehouse changes.
+- The document date changes.
+- The selected unit changes.
+- A packaging conversion changes.
+- A serial number is selected.
+- A serial number is removed.
+- A document is duplicated.
+- A historical document is edited.
+
+Example:
+
+Available stock: 10 units.
+
+First line: 10 units.
+
+Remaining availability: 0 units.
+
+The user changes the first line to 7 units.
+
+Remaining availability must immediately become 3 units.
+
+The item must automatically become selectable again.
+
+Do not require saving, refreshing, or reopening the document.
+
+## 7. Professional Inventory Availability Display
+
+Replace the misleading single owned-quantity indicator with a meaningful contextual availability display.
+
+Display appropriate values such as:
+
+- Owned quantity.
+- Physical warehouse quantity.
+- Quantity allocated in the current document.
+- Remaining available quantity.
+- Projected balance.
+
+Use compact, professional Arabic RTL formatting.
+
+The most prominent value must be the quantity currently available for selection.
+
+Example:
+
+الموجود بالمخزن: 10
+
+المستخدم بالمستند: 7
+
+المتاح للإضافة: 3
+
+When no stock remains:
+
+المتاح للإضافة: 0 — مستنفد
+
+Do not display owned quantity as if it were the remaining available physical quantity.
+
+## 8. Correct Document-Specific Validation
+
+Apply hard stock restrictions to transactions that actually decrease inventory.
+
+Distinguish between:
+
+- Financial ownership changes.
+- Physical inventory movements.
+- Non-posting documents.
+- Inventory reservations.
+
+Ordinary purchase invoices, purchase orders, and incoming inventory receipts must not be blocked merely because the existing inventory quantity is zero.
+
+For sales quotations and non-posting sales orders, apply appropriate availability warnings or configurable reservation policies.
+
+For sales invoices and delivery notes, respect the actual Manager inventory workflow and avoid duplicate physical stock deduction.
+
+For purchase returns, production consumption, inventory transfers, material issues, and inventory write-offs, enforce the appropriate stock-decreasing validation.
+
+## 9. Historical Document Editing
+
+When editing an already posted transaction, correctly account for its original inventory impact.
+
+Example:
+
+Original stock before sale: 10 units.
+
+Existing posted sales invoice: 8 units.
+
+Current remaining stock: 2 units.
+
+When editing the existing invoice, the system must correctly evaluate its replacement quantity without deducting the original 8 units twice.
+
+Changing the original quantity from 8 to 9 should be allowed when all applicable inventory conditions are satisfied.
+
+Changing it to 11 must be rejected.
+
+Validate all subsequent affected inventory movements when editing backdated transactions.
+
+## 10. Performance Optimization
+
+Implement this functionality efficiently.
+
+- Do not recalculate the complete inventory ledger after every keystroke.
+- Maintain a lightweight, document-local quantity allocation index.
+- Aggregate repeated inventory item lines.
+- Use efficient warehouse availability queries.
+- Batch stock requests where appropriate.
+- Update only affected item availability indicators.
+- Invalidate cached availability when relevant stock changes.
+- Avoid unnecessary full-form refreshes.
+- Preserve immediate user-interface responsiveness.
+
+Use authoritative transaction-level validation before persistence.
+
+Never rely on cached interface values as the final source of inventory truth.
+
+## 11. Preserve Core Negative Inventory Protection
+
+The new preventive interface is an additional validation layer.
+
+It must never replace the existing core inventory validation.
+
+Maintain final validation at the actual transaction and persistence boundaries.
+
+Prevent:
+
+- Concurrent overselling.
+- API bypasses.
+- Import bypasses.
+- Historical transaction manipulation.
+- Duplicate inventory deductions.
+- Partial transaction posting.
+- Unauthorized negative inventory.
+
+If another user consumes stock after the document has been opened, the final transaction must still be safely rejected when appropriate.
+
+## 12. Mandatory Automated Acceptance Tests
+
+Test the following scenarios:
+
+1. An item with zero stock cannot be selected in a stock-decreasing line.
+2. An item with 10 units can be selected.
+3. Entering 11 units is immediately rejected.
+4. Entering 10 units exhausts available stock.
+5. The same item becomes disabled in subsequent lines.
+6. Reducing the first line from 10 to 7 restores 3 available units.
+7. A second line cannot exceed those remaining 3 units.
+8. Deleting a line restores the corresponding available quantity.
+9. Different warehouses maintain independent availability.
+10. Different packaging units aggregate correctly into the base unit.
+11. Historical document editing does not double-count previously posted quantities.
+12. Ordinary purchases remain possible when current stock is zero.
+13. Barcode scanning cannot bypass stock restrictions.
+14. Serialized inventory cannot be selected twice.
+15. Concurrent transactions cannot create negative inventory.
+16. Non-inventory items and financial account lines remain unaffected.
+17. Existing accounting reports remain accurate.
+18. Existing negative inventory protection remains fully functional.
+
+## 13. Execution Directive
+
+Inspect and modify the actual source code responsible for inventory item selection, document line editing, quantity calculations, inventory availability, and final transaction validation.
+
+Do not implement another warning-only solution.
+
+Do not merely display insufficient inventory messages after accepting invalid lines.
+
+The objective is preventive, real-time inventory control.
+
+Deliver actual modified source files, automated test results, performance measurements, and a working build whenever technically possible.
+
+Preserve all requirements from MANDI ERP Master Specification V3.0 and the V3.1 extension.
+
+Do not introduce Speedoo integration.
+
+Never claim successful implementation without actual verification.
+
+**Prevent invalid selection. Prevent invalid quantities. Recalculate availability instantly. Preserve accounting accuracy. Maintain maximum performance.**

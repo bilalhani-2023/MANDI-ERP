@@ -1,0 +1,16 @@
+PASS exact
+PASS oversell
+PASS other item preserved
+PASS repeated item
+PASS first valid row
+PASS write off
+PASS zero
+PASS decimal
+PASS unknown
+PASS shortage amount
+PASS transfer warehouse shortage
+PASS transfer exact warehouse
+PASS changed warehouse stale stock
+PASS production ingredient
+PASS repeated warehouse writeoff
+PASS unassigned warehouse

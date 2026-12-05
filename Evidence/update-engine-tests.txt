@@ -1,0 +1,11 @@
+test_bad_digest (__main__.Test.test_bad_digest) ... ok
+test_failed_payload (__main__.Test.test_failed_payload) ... ok
+test_modified_base (__main__.Test.test_modified_base) ... ok
+test_paths (__main__.Test.test_paths) ... ok
+test_two_updates_and_rollback (__main__.Test.test_two_updates_and_rollback) ... ok
+test_wrong_base (__main__.Test.test_wrong_base) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.021s
+
+OK

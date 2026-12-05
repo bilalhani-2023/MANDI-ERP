@@ -1,0 +1,12 @@
+ID	Module	Priority	Dependencies	Status	Source	Tests	Evidence	UserAcceptance
+M00-01	00	Critical	V0.6.8 source	Source verified	Git tag v0.6.8-source-import	ZIP CRC and SHA256	Documentation/ITERATION-00.md	Pending
+M00-02	00	Critical	.NET 10 SDK	Implemented; Windows pending	Development/Run.ps1	Windows build and open business	Not run	Pending
+M00-03	00	Critical	Original test data stopped	Implemented; Windows pending	Setup-MandiDev-V4.cmd (external)	Copy hashes and isolation	Not run on Windows	Pending
+M00-04	00	High	Debug build	Implemented; Windows pending	ManagerServer/Core/MandiDevelopmentMode.cs;ManagerServer/HttpServer.cs	Asset reload and no-store	Not run on server	Pending
+M00-05	00	High	Debug build	Experimental	Development/Run.ps1	Watch restart/hot reload	Not run	Pending
+M00-06	00	High	Debug build	Partial	ManagerServer/HttpHandlers/Businesses/Businesses.cs	Dev center visibility	Not run on server	Pending
+M00-07	00	Critical	.NET 10 SDK	Pending	MandiTests/ProductionRegistry	Registry and financial regression	C# unavailable	Pending
+M00-08	00	High	Windows runtime	Pending	Development/Run.ps1	Cold/warm startup and reports	Build timing only when run	Pending
+M00-09	00	Critical	Windows acceptance	Partial	Git branches and tags; separate data	Restore verification	Source rollback checkpoint; data restore untested	Pending
+M01-01	01	High	M00 accepted	Partial from V0.6.8	ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs	Catalog fixture	Local only	Pending
+M01-02	01	High	M00 accepted	Pending	Not implemented	Global search/categories/images/warehouse	None	Pending

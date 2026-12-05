@@ -1,0 +1,108 @@
+=== MandiTests/item-image.test.cjs ===
+PASS image address "/inventory-items?abc123&Image=12345678-1234-1234-1234-123456789abc&Timestamp=12345"
+PASS image address "https://example.org/inventory-items?abc123&Image=12345678-1234-1234-1234-123456789abc&Timestamp=12345"
+PASS image address "//example.org/inventory-items?abc123&Image=12345678-1234-1234-1234-123456789abc&Timestamp=12345"
+PASS image address "/sales-invoices?abc&Image=12345678-1234-1234-1234-123456789abc&Timestamp=1"
+PASS image address "javascript:alert(1)"
+PASS image address null
+PASS image address "/inventory-items?abc&Image=x&Timestamp=1"
+7 image URL checks passed (not browser or server authorization tests).
+=== MandiTests/line-warning.test.cjs ===
+PASS exact stock
+PASS single line oversell
+PASS both repeated rows show total 11 and deficit 1
+PASS other item remains valid
+PASS repeated exact
+PASS quantity edit clears warning
+PASS deleting line clears warning
+PASS reordering does not change group balance
+PASS changing selected item clears old group
+PASS zero quantity
+PASS zero stock
+PASS decimal exact
+PASS decimal shortage
+PASS unknown stock not shown as zero or green
+PASS missing stock on repeated item still contributes qty
+PASS differing snapshots use lower balance
+PASS case-insensitive GUID grouping
+PASS transfer source exact
+PASS transfer source shortage
+PASS delivery note source shortage
+PASS warehouse change never reuses old quantity
+PASS warehouse re-selection uses new scope
+PASS mixed stale snapshots do not overstate
+PASS production ingredients grouped
+PASS write off grouped
+PASS sales with delivery uses combined scope
+PASS sales mode switch invalidates old snapshot
+PASS unassigned location displayed explicitly
+PASS invalid decimal warning
+PASS empty and sparse input safe
+PASS negative quantity does not offset positive demand
+PASS Vue computed updates on qty, add, remove, and warehouse change
+32 tests passed
+=== MandiTests/packaging-line.test.cjs ===
+PASS 4 bags 25 kg = 100 kg
+PASS ton equals 1000 kg
+PASS Arabic decimal and gram
+PASS exact decimals
+PASS reject invalid 0
+PASS reject invalid -1
+PASS reject invalid NaN
+PASS reject invalid Infinity
+PASS reject invalid 1e100
+PASS reject invalid 1e-13
+PASS reject invalid 1234567890123
+PASS reject excessive product precision
+PASS save historical factor and native quantity; native price unchanged
+PASS reject unknown packaging atomically
+PASS respect document stock after conversion, no partial mutation
+PASS purchases can receive from zero without stock context
+PASS old factor snapshot unaffected by later packaging change
+17 packaging tests passed; JS helper only, not C# or posting tests.
+=== MandiTests/preventive-stock.test.cjs ===
+PASS zero disabled; 10 can be selected
+PASS 11 rejected before assigning; 10 accepted
+PASS first line exhausted: subsequent selection denied
+PASS reduce from 10 to 7 restores 3; 4 rejected
+PASS delete line restores quantity
+PASS replace item restores old item
+PASS warehouse scope change fails closed for old snapshot
+PASS date change fails closed for old snapshot
+PASS date normalized
+PASS exact decimals
+PASS current line excluded from other allocation
+PASS copy cannot exceed stock
+PASS non-inventory line unchanged
+PASS negative qty cannot offset positive demand
+PASS invalid numeric allocation fails closed
+PASS missing inventory snapshot fails closed if identified
+PASS actual Vue computed context invalidates after input and deletion
+PASS actual select2 callback marks exhausted disabled and cancels selecting event
+PASS actual quantity input restores last valid quantity and blocks saving until corrected
+PASS owned sale: 11 rejected visibly, 10 accepted, no silent commit
+PASS owned sale: repeated 7+4 rejected, 7+3 accepted
+PASS sales-physical sale: 11 rejected visibly, 10 accepted, no silent commit
+PASS sales-physical sale: repeated 7+4 rejected, 7+3 accepted
+PASS decimal quantity restores localized previous value
+PASS old quantity no longer valid is not shown as accepted
+PASS rapid edits in same context cannot inflate line maximum
+PASS quantity input uses latest root allocation even before child prop refresh
+27 preventive tests passed
+Local helper benchmark (1000 lines, 100 items, 10 lookups, 40 repetitions): median 4.62 ms; p95 7.40 ms. Not a server or Windows benchmark.
+=== MandiTests/v066.test.cjs ===
+PASS rejected quantity cancels actual HTMX request before serialization
+PASS corrected quantity permits existing serialization
+PASS non-form HTMX request unchanged
+PASS lower repeated stock snapshot remains authoritative for local maximum
+PASS scale 100 to 250 with 20 and 10 ingredients; no source mutations
+PASS reject combined repeated ingredient shortage
+PASS exact combined ingredient allocation accepted
+PASS invalid output rejected
+PASS rounding explicitly to six decimal places
+PASS stale warehouse data blocks preview
+PASS missing snapshot blocks preview
+PASS self-consumption blocks preview
+PASS empty materials blocked
+PASS invalid zero ingredient blocked
+14 V066 tests passed

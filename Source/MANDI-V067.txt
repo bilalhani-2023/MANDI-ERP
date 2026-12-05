@@ -1,0 +1,11 @@
+MANDI ERP V0.6.7 — UI corrective patch
+
+Changes:
+- Simplified stock summary line in sales/inventory rows.
+- Moved rejected-quantity notice to a block notice below the field cell.
+- Shortened rejected quantity message to: "الكمية X أكبر من الحد المتاح Y".
+- Kept preventive stock guard and save rejection behavior unchanged.
+
+Status:
+- Source-only trial patch. Requires local Windows build through installer.
+- Intended to correct the malformed vertical warning shown in quantity cell.

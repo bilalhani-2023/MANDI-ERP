@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "iteration": "OMEGA-V5-CORE01B",
+  "base_source_revision": "4841fb508c702e9d9713c953db7afd8004c869fc",
+  "current_source_revision": "Git HEAD; see external manifest",
+  "active_package": "PACKAGE-01",
+  "active_requirement": "OMEGA-INV-11 \u2014 transactional validation and persistence",
+  "last_verified_requirement": null,
+  "last_executed_regression": "97 JavaScript PASS markers matched exactly; C# and PowerShell not executed",
+  "new_source_changes": [
+    "Development/Verify-Core01.ps1",
+    "Development/Core01B-test-plan.json",
+    "VERIFY-CORE01.cmd",
+    "START-CORE01-TEST.cmd",
+    "OPEN-CORE01-LOGS.cmd"
+  ],
+  "verification_evidence": "Documentation/OMEGA-V5-CORE01B-evidence.json",
+  "blockers": [
+    ".NET 10 SDK absent and official SDK/NuGet DNS access failed",
+    "C# compilation and 25 original commitment tests plus new persistence suite not executed",
+    "warehouse-specific reservation and outstanding-delivery allocation not implemented; company commitments cannot be attributed to warehouse without persisted allocations",
+    "same-process concurrency not executed; cross-process concurrency not established",
+    "browser integration, permissions, original business-file reports, FIFO/weighted-average costing and full financial reconciliation not verified",
+    "New PowerShell runner cannot be executed in Linux container without PowerShell; Windows verification is pending."
+  ],
+  "next_executable_action": "Run VERIFY-CORE01.cmd from the CORE01B archive on isolated Windows host; inspect verification.json and failing logs; fix compile/test failures; require all suites and fresh HTTP smoke before isolated trial; then verify accounting and warehouse allocations. No production deployment.",
+  "release_eligible": false,
+  "accounting_schema_changed": false,
+  "deployment_performed": false,
+  "rollback_source_revision": "15cceab37f818090658a1974576c1a8c51abaa30"
+}

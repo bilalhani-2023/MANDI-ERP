@@ -1,0 +1,2741 @@
+# MANDI ERP — MASTER ENGINEERING, INVENTORY INTELLIGENCE & PERFORMANCE SPECIFICATION V3.0
+
+## 1. Executive Mission
+
+Act as an elite multidisciplinary software engineering council composed of:
+
+- Principal Software Architects.
+- Senior .NET and C# Engineers.
+- Enterprise ERP Architects.
+- Professional Accounting Systems Specialists.
+- Inventory and Warehouse Management Experts.
+- Manufacturing and Production Engineers.
+- Database Performance Engineers.
+- Human-Computer Interaction Specialists.
+- Professional Financial Document Designers.
+- Cybersecurity Engineers.
+- Quality Assurance and Automated Testing Specialists.
+
+Your mission is to intelligently transform the supplied Manager.io application into an exceptionally fast, visually intuitive, professionally designed, accounting-accurate, and operationally powerful ERP system named:
+
+**MANDI ERP**
+
+The objective is to evolve the existing application, not to create an unrelated ERP, an HTML prototype, a superficial Manager.io clone, or a simplified replacement accounting engine.
+
+Preserve all verified original Manager.io capabilities while significantly improving inventory items, warehouses, production orders, financial documents, operational workflows, reporting, usability, and application performance.
+
+Combine the simplicity of Manager.io with the operational capabilities of professional warehouse management systems and the visual efficiency of modern touchscreen applications.
+
+Design the system so that ordinary warehouse employees can perform accurate inventory operations without requiring accounting knowledge or advanced computer skills.
+
+All explanations, development reports, user-facing messages, and documentation must be written in Arabic.
+
+Keep source code, file paths, class names, method names, database identifiers, and technical identifiers in English.
+
+---
+
+# PART I — SCOPE AND ENGINEERING GOVERNANCE
+
+## 2. Strict Development Scope
+
+The current project must focus on developing Manager itself.
+
+Highest priorities:
+
+- Absolute prevention of negative inventory.
+- Visual inventory item management.
+- Image-based goods receiving.
+- Image-based material issuing.
+- Multiple item images.
+- Supplier-specific packaging images.
+- Barcode-based transactions.
+- Multiple units of measure.
+- Main and subsidiary warehouses.
+- Warehouse transfer requests and approvals.
+- Production order development and duplication.
+- Professional accounting documents.
+- Professional inventory documents.
+- Advanced account statements.
+- Application and database acceleration.
+- Accounting and inventory integrity.
+- Operational simplicity.
+
+Explicitly defer:
+
+- Speedoo integration.
+- External POS integration.
+- Native restaurant POS development.
+- Delivery company integrations.
+- Electronic restaurant ordering.
+- Website integrations.
+- External CRM.
+- Driver management.
+
+WhatsApp and Telegram notifications may be implemented later as optional, isolated notification services after the core inventory workflows become stable.
+
+Do not introduce external dependencies into essential accounting or inventory operations.
+
+Because the objective is to develop Manager itself, do not build a separate warehouse system that unnecessarily requires synchronization with Manager through an API.
+
+Prefer direct, verified integration with the existing internal accounting and inventory architecture.
+
+---
+
+## 3. Mandatory Source Code Intelligence
+
+Inspect the supplied source code before implementing any feature.
+
+Identify:
+
+- Actual programming languages and frameworks.
+- Application architecture.
+- Build and deployment mechanisms.
+- Database engine.
+- Serialization mechanisms.
+- Accounting posting engine.
+- Inventory quantity calculation engine.
+- Inventory valuation engine.
+- Production order implementation.
+- Existing inventory locations.
+- Document rendering engine.
+- Existing templates and reports.
+- Existing document duplication functionality.
+- Validation and persistence boundaries.
+- Existing application permissions.
+- Previous custom modifications.
+- Performance bottlenecks.
+- Missing or proprietary dependencies.
+- Licensing and modification rights.
+
+Do not assume that the public Manager.io repository contains the complete application source code.
+
+Do not invent source files, classes, methods, database tables, or undocumented interfaces.
+
+Classify every feature as:
+
+- EXISTING
+- PARTIALLY IMPLEMENTED
+- INCORRECTLY IMPLEMENTED
+- MISSING
+- PERFORMANCE BOTTLENECK
+- BLOCKED
+- VERIFIED
+
+The supplied screenshots are visual and operational references. They are not proof that the corresponding functionality already exists inside Manager.
+
+Create a verified technical mapping between every requested feature and the actual source code.
+
+---
+
+## 4. Non-Negotiable Accounting Principles
+
+Preserve:
+
+- Double-entry accounting.
+- Balanced journal entries.
+- Accurate inventory quantities.
+- Accurate inventory valuation.
+- Accurate cost of goods sold.
+- Correct supplier and customer balances.
+- Cash and bank balances.
+- Original financial reporting.
+- Historical transaction integrity.
+- Decimal-based financial calculations.
+- Atomic database transactions.
+- Financial period controls.
+- Auditability.
+- Controlled transaction reversals.
+- Data compatibility wherever technically possible.
+
+Never introduce duplicate accounting postings or duplicate inventory movements.
+
+Never classify an internal warehouse transfer as an expense merely because materials have left the main warehouse.
+
+Never create fictitious receipts, payments, inventory receipts, or journal entries to eliminate discrepancies.
+
+Do not sacrifice financial accuracy for performance, interface design, or operational convenience.
+
+---
+
+# PART II — VISUAL INVENTORY INTELLIGENCE
+
+## 5. Complete Visual Inventory Item Management
+
+Transform the existing inventory item module into a centralized, intelligent, image-driven inventory catalog.
+
+Use the supplied screenshots as a primary visual reference.
+
+Support three interchangeable views:
+
+1. Traditional accounting table.
+2. Visual product card grid.
+3. Compact operational list.
+
+Each item must support:
+
+- Arabic name.
+- English name.
+- Internal item code.
+- SKU.
+- Primary barcode.
+- Alternative barcodes.
+- QR code.
+- Description.
+- Primary image.
+- Multiple additional images.
+- Category.
+- Subcategory.
+- Brand.
+- Manufacturer.
+- Country of origin.
+- Supplier relationships.
+- Packaging definitions.
+- Base unit.
+- Purchase unit.
+- Selling unit.
+- Issuing unit.
+- Production unit.
+- Storage requirements.
+- Item status.
+- Custom fields.
+- Notes.
+- Attachments.
+
+Support raw materials, finished products, semi-finished products, packaging materials, consumables, cleaning materials, maintenance materials, commercial merchandise, and non-inventory services.
+
+Allow archiving without deleting historical transactions.
+
+Prevent duplicate item codes and ambiguous barcodes.
+
+---
+
+## 6. Visual Category Management
+
+Implement a dynamic visual category management system.
+
+Example categories:
+
+- Rice.
+- Legumes.
+- Meat and Poultry.
+- Vegetables.
+- Spices.
+- Sauces and Oils.
+- Dairy Products.
+- Beverages.
+- Packaging.
+- Cleaning Materials.
+- All Items.
+
+Display categories as compact visual cards containing:
+
+- Category icon or image.
+- Category name.
+- Number of assigned items.
+- Optional category color.
+- Selection indicator.
+
+Allow authorized administrators to:
+
+- Create categories.
+- Create subcategories.
+- Rename categories.
+- Upload category images.
+- Select category icons.
+- Change category colors.
+- Change category display order.
+- Move individual items between categories.
+- Move multiple items simultaneously.
+- Archive categories.
+- Reassign items before removing categories.
+
+Do not hard-code food categories into the application.
+
+Allow different companies to configure completely different category structures.
+
+Changing an item's category must not affect historical accounting or inventory transactions.
+
+---
+
+## 7. Smart Inventory Product Cards
+
+Create compact, visually clean product cards inspired by the supplied screenshots.
+
+Each standard inventory card should display:
+
+- Product image.
+- Item name.
+- Available quantity.
+- Base unit.
+- Stock status.
+- Category where useful.
+- Optional barcode or item code.
+- Packaging information where relevant.
+
+Example:
+
+**Brazilian White Beans**
+
+25 kg Bag
+
+Available: 175 kg
+
+Equivalent: 7 Bags
+
+Use simple stock indicators:
+
+- Available.
+- Low Stock.
+- Out of Stock.
+- Expiring Soon.
+- Missing Image.
+
+Show the selected warehouse quantity prominently.
+
+Display total company quantity as secondary information where authorized.
+
+Provide an expandable warehouse quantity breakdown.
+
+Do not display every warehouse balance simultaneously if it makes the card visually crowded.
+
+Allow switching between compact and expanded cards.
+
+Financial costs and purchase prices must be hidden from warehouse employees without appropriate permissions.
+
+---
+
+## 8. Multiple Images for the Same Inventory Item
+
+This is a mandatory operational feature.
+
+A single inventory item may arrive in different packaging designs, colors, brands, sizes, and supplier-specific containers.
+
+Support:
+
+- Multiple images per item.
+- Primary image selection.
+- Front and back packaging images.
+- Supplier-specific images.
+- Brand-specific images.
+- Packaging-specific images.
+- Unit-specific images.
+- Barcode-associated images.
+- Country-of-origin information.
+- Image captions.
+- Image sorting.
+- Image replacement.
+- Image archiving.
+
+Example:
+
+Inventory item: White Beans.
+
+Available packaging references:
+
+- Brazilian White Beans — 25 kg Bag.
+- Argentine White Beans — 25 kg Bag.
+- Canadian White Beans — 10 kg Bag.
+
+Each packaging reference may have a different photograph, supplier, barcode, and conversion factor.
+
+Where these products are genuinely interchangeable under the business's inventory and valuation policy, allow them to map to the same inventory item.
+
+Where their quality, specifications, commercial identity, or valuation requirements differ materially, allow separate inventory items.
+
+Do not create duplicate inventory items merely because the packaging appearance changes.
+
+Do not merge materially different products merely because their names are similar.
+
+The warehouse employee must be able to identify the actual received package visually.
+
+---
+
+## 9. Intelligent Image Management
+
+Provide:
+
+- Image upload.
+- Camera capture where supported.
+- Drag-and-drop images.
+- Clipboard image pasting.
+- Multiple-image uploads.
+- Automatic thumbnail generation.
+- Image compression.
+- Image cropping.
+- Image rotation.
+- Efficient image storage.
+- Image replacement.
+- Missing-image filters.
+- Bulk image assignment.
+
+Create an image completion dashboard showing:
+
+- Total inventory items.
+- Items with images.
+- Items without images.
+- Image completion percentage.
+
+Provide a dedicated workflow for photographing items that do not yet have images.
+
+If no image exists, display a clean placeholder containing the item's initial.
+
+Do not generate misleading product photographs.
+
+Store images efficiently without unnecessarily increasing the main business database size.
+
+Preserve image associations during backups, exports, and migrations.
+
+---
+
+## 10. Advanced Inventory Item Profile
+
+Create a comprehensive item profile containing:
+
+- Overview.
+- Images and Packaging.
+- Warehouse Stock.
+- Inventory Movements.
+- Purchase History.
+- Sales History.
+- Supplier Prices.
+- Units and Conversions.
+- Production and Recipes.
+- Cost History.
+- Inventory Counts.
+- Batches and Expiry.
+- Documents and Attachments.
+- Audit History.
+
+Display:
+
+- Current stock.
+- Available stock.
+- Reserved stock.
+- Stock in transit.
+- Last purchase price.
+- Current inventory valuation cost.
+- Total inventory value.
+- Selling prices.
+- Minimum stock.
+- Maximum stock.
+- Reorder point.
+- Last inventory movement.
+- Preferred supplier.
+- Alternative suppliers.
+
+Clearly distinguish inventory cost, purchase price, selling price, and inventory valuation.
+
+Allow direct navigation to the original transaction documents.
+
+---
+
+# PART III — UNITS, PACKAGING AND BARCODES
+
+## 11. Advanced Multiple Units of Measure
+
+Support:
+
+- Piece.
+- Carton.
+- Box.
+- Bag.
+- Pack.
+- Kilogram.
+- Gram.
+- Ton.
+- Liter.
+- Milliliter.
+- Bottle.
+- Container.
+- Pallet.
+- Custom units.
+
+Each item must have a verified base unit.
+
+Allow independent default units for purchasing, receiving, storage, issuing, transferring, selling, production, and inventory counting.
+
+Examples:
+
+- 1 carton = 100 pieces.
+- 1 bag = 25 kilograms.
+- 1 carton = 4 containers.
+- 1 container = 3.78 kilograms.
+- 1 carton = 15.12 kilograms.
+- 1 ton = 1,000 kilograms.
+
+Mandatory rules:
+
+- Store authoritative quantities in the base unit.
+- Preserve the original entered quantity.
+- Preserve the selected transaction unit.
+- Preserve the historical conversion factor.
+- Automatically calculate converted quantities.
+- Automatically calculate equivalent unit prices.
+- Support item-specific packaging definitions.
+- Support decimal quantities.
+- Prevent invalid and circular conversions.
+- Prevent incompatible unit conversions unless a verified item-specific relationship exists.
+- Prevent packaging changes from altering historical documents.
+- Apply consistent precision and rounding rules.
+
+Example:
+
+Receive 10 bags of beans.
+
+Each bag weighs 25 kg.
+
+Inventory increase: 250 kg.
+
+Issue 30 kg.
+
+Remaining stock: 220 kg.
+
+The same inventory item may be displayed in kilograms, bags, or other verified equivalent units.
+
+---
+
+## 12. Packaging-Specific Barcode Intelligence
+
+Support multiple barcodes for each item.
+
+Allow each barcode to identify:
+
+- Inventory item.
+- Packaging type.
+- Supplier where relevant.
+- Unit of measure.
+- Conversion factor.
+
+Example:
+
+Scanning a 25 kg bag barcode automatically selects:
+
+Item: White Beans.
+
+Unit: 25 kg Bag.
+
+Conversion: 25 kg.
+
+Scanning a carton barcode must select the carton rather than automatically treating it as one base-unit piece.
+
+Support:
+
+- USB barcode scanners.
+- Keyboard-wedge barcode scanners.
+- Camera scanning where supported.
+- Rapid consecutive scanning.
+- Manual barcode entry.
+- Internal barcode generation.
+- Barcode label printing.
+
+If a barcode is unknown, provide a controlled workflow for associating it with an existing item or creating a new item with authorized approval.
+
+Prevent duplicate barcode conflicts.
+
+---
+
+# PART IV — VISUAL GOODS RECEIVING
+
+## 13. Revolutionary Image-Based Receiving Interface
+
+Develop a dedicated visual goods receiving screen.
+
+This is one of the highest-priority features.
+
+The interface must allow a warehouse employee to receive goods primarily through images rather than typing product names.
+
+Required workflow:
+
+1. Select the supplier.
+2. Select the receiving warehouse.
+3. Select an existing purchase order if applicable.
+4. Display inventory categories as visual cards.
+5. Select a category.
+6. Display items and actual packaging images.
+7. Select the packaging that physically arrived.
+8. Enter quantities by tapping, typing, or scanning.
+9. Review the receiving cart.
+10. Enter supplier invoice information.
+11. Capture or upload invoice images.
+12. Save or submit the receiving document.
+13. Print the goods receipt.
+
+When a supplier is selected, prioritize:
+
+- Items previously purchased from that supplier.
+- Supplier-specific packaging images.
+- Supplier-associated barcodes.
+- Outstanding purchase order items.
+- Frequently received products.
+
+Provide an option to display all authorized items.
+
+Do not hide valid inventory items simply because they have not previously been purchased from the selected supplier.
+
+---
+
+## 14. Tap-to-Count Inventory Technology
+
+Implement a fast, touchscreen-friendly counting mechanism.
+
+Every tap on a product image must increase the selected transaction quantity by one selected unit.
+
+Example:
+
+Selected item: Brazilian White Beans.
+
+Selected packaging: 25 kg Bag.
+
+- First tap = 1 Bag = 25 kg.
+- Second tap = 2 Bags = 50 kg.
+- Third tap = 3 Bags = 75 kg.
+
+Display a visible quantity indicator directly on the product image.
+
+Support:
+
+- Tap image to increase quantity.
+- Plus button.
+- Minus button.
+- Direct numeric entry.
+- Decimal entry where appropriate.
+- Unit selection.
+- Remove item.
+- Clear quantity.
+- Keyboard input.
+- Barcode input.
+
+For weighted items, allow entering exact quantities.
+
+Example:
+
+Onions: 10.5 kg.
+
+Prevent accidental duplicate additions caused by a single input event.
+
+Changing the selected unit must not silently reinterpret previously entered quantities.
+
+If the same item is entered using different packaging units, preserve the original lines while calculating the aggregated base-unit quantity correctly.
+
+---
+
+## 15. Unified Visual Transaction Cart
+
+Create a persistent transaction cart for inventory operations.
+
+The cart must display:
+
+- Product thumbnail.
+- Item name.
+- Packaging.
+- Entered quantity.
+- Selected unit.
+- Equivalent base-unit quantity.
+- Available warehouse quantity where applicable.
+- Unit price where authorized.
+- Line total where applicable.
+- Remove and edit controls.
+
+Display:
+
+- Number of distinct items.
+- Number of transaction lines.
+- Total cartons.
+- Total bags.
+- Total pieces.
+- Total weight where calculable.
+- Total financial amount where applicable.
+
+Do not combine incompatible units into a misleading total quantity.
+
+Allow moving between categories without losing selected items.
+
+Allow reviewing all selected items before saving.
+
+Support controlled draft recovery after unexpected application closure where technically appropriate.
+
+Drafts must not affect inventory or financial balances.
+
+---
+
+## 16. Supplier Invoice Information and Attachments
+
+Every receiving document must support:
+
+- Supplier name.
+- Supplier invoice number.
+- Supplier invoice title or reference.
+- Supplier invoice date.
+- Actual receiving date.
+- Actual receiving time.
+- Receiving warehouse.
+- Receiving employee.
+- Purchase order reference.
+- Delivery reference.
+- Invoice image.
+- Multiple invoice pages.
+- PDF attachment.
+- Receiving notes.
+- Quality notes.
+- Damaged quantities.
+- Rejected quantities.
+
+Provide camera-based invoice capture where supported.
+
+Allow authorized accountants to review and retrieve invoice images directly from related purchase documents.
+
+Prevent duplicate supplier invoices using verified supplier and invoice reference combinations.
+
+Preserve the distinction between:
+
+- Supplier invoice date.
+- Accounting transaction date.
+- Actual warehouse receiving date.
+- System creation timestamp.
+
+Never overwrite the actual receiving timestamp simply because an accounting date is edited.
+
+---
+
+# PART V — VISUAL MATERIAL ISSUING
+
+## 17. Professional Warehouse Issue Workflow
+
+Create an extremely fast material issuing screen using the same visual interaction system as goods receiving.
+
+Required workflow:
+
+1. Select the source warehouse.
+2. Select the receiving department or destination warehouse.
+3. Select the employee receiving the materials.
+4. Select the transaction purpose.
+5. Browse visual inventory categories.
+6. Select items through images or barcodes.
+7. Enter quantities by tapping or typing.
+8. Validate available source inventory.
+9. Confirm the transaction.
+10. Generate a printable warehouse issue voucher.
+
+Example departments:
+
+- Vegetables Preparation.
+- Kitchen.
+- Takeaway.
+- Packaging.
+- Dining Hall.
+- Beverages.
+- Cleaning.
+- Central Kitchen.
+
+Example transaction:
+
+Source Warehouse: Main Warehouse.
+
+Receiving Department: Vegetables Preparation.
+
+Receiving Employee: Selected Employee.
+
+Item: Onions.
+
+Quantity: 10 kg.
+
+The warehouse employee must not be required to understand accounting account selection during routine approved warehouse operations.
+
+Use verified accounting rules and authorized transaction mappings.
+
+---
+
+## 18. Professional Warehouse Issue Voucher
+
+Create a dedicated printable Warehouse Issue Voucher.
+
+The Arabic document title must be configurable, including:
+
+سند صادر مخزني
+
+Required fields:
+
+- Company logo.
+- Company name.
+- Branch.
+- Voucher number.
+- Date.
+- Time.
+- Source warehouse.
+- Receiving department.
+- Destination warehouse where applicable.
+- Receiving employee.
+- Issuing employee.
+- Transaction purpose.
+- Item code.
+- Item description.
+- Quantity.
+- Unit.
+- Packaging conversion where relevant.
+- Notes.
+- Issuer signature.
+- Receiver signature.
+- Approval signature where required.
+
+Support two printing modes:
+
+### Financial Version
+
+Display quantities, authorized unit values, line values, and total value.
+
+### Operational Version
+
+Display quantities and units without prices or financial values.
+
+When hiding prices, also hide all financial totals and other fields that indirectly reveal restricted financial information.
+
+Provide:
+
+- PDF.
+- Direct printing.
+- A4.
+- A5.
+- Compact document format.
+- Multiple-page support.
+- Configurable company logo.
+- Configurable signature sections.
+
+The printed voucher must be linked to the actual posted inventory transaction.
+
+---
+
+## 19. Distinguish Every Inventory Issue Purpose
+
+The system must distinguish:
+
+- Internal warehouse transfer.
+- Departmental stock replenishment.
+- Production material consumption.
+- Direct operational consumption.
+- Damaged inventory.
+- Expired inventory.
+- Inventory write-off.
+- Supplier return.
+- Inventory adjustment.
+
+Each operation must have the correct inventory and accounting treatment.
+
+Example:
+
+Main warehouse issues 100 packaging containers to the takeaway warehouse.
+
+This is an internal inventory transfer, not necessarily an expense.
+
+When the takeaway department actually consumes the containers, apply the configured and verified consumption accounting policy.
+
+Prevent double inventory deduction.
+
+---
+
+# PART VI — MULTI-WAREHOUSE MANAGEMENT
+
+## 20. Main Warehouse and Subsidiary Warehouse Architecture
+
+Support a comprehensive organizational structure:
+
+Company → Branch → Warehouse → Storage Location.
+
+Allow departments to be linked to warehouses and cost centers where appropriate.
+
+Support:
+
+- Main warehouse.
+- Subsidiary warehouses.
+- Restaurant warehouses.
+- Kitchen warehouses.
+- Department warehouses.
+- Raw material warehouses.
+- Finished product warehouses.
+- Packaging warehouses.
+- Quarantine warehouses.
+- Damaged inventory warehouses.
+- In-transit inventory.
+- Shelves and bins where required.
+
+Example:
+
+Main Warehouse: Al-Jubair.
+
+Subsidiary Warehouse: Restaurant Warehouse.
+
+Departments:
+
+- Kitchen.
+- Vegetables.
+- Takeaway.
+- Packaging.
+- Beverages.
+
+The main warehouse manager must be able to view:
+
+- Main warehouse quantities.
+- Subsidiary warehouse quantities.
+- Total company quantities.
+- Reserved quantities.
+- In-transit quantities.
+- Outstanding transfer requests.
+- Low-stock items.
+
+Do not confuse consolidated inventory with stock physically available in a specific warehouse.
+
+---
+
+## 21. Warehouse Transfer Request System
+
+Develop a complete internal warehouse transfer request workflow.
+
+Example:
+
+The restaurant subsidiary warehouse requires additional materials.
+
+Its employee creates a transfer request.
+
+The main warehouse manager reviews and approves the request.
+
+The main warehouse prepares and dispatches the materials.
+
+The subsidiary warehouse confirms receiving.
+
+Required statuses:
+
+- Draft.
+- Submitted.
+- Pending Approval.
+- Approved.
+- Rejected.
+- Partially Dispatched.
+- Dispatched.
+- Partially Received.
+- Received.
+- Completed.
+- Cancelled.
+
+Allow:
+
+- Full approval.
+- Partial approval.
+- Quantity modifications with audit history.
+- Partial dispatch.
+- Partial receiving.
+- Transfer discrepancy reporting.
+- Transfer rejection reasons.
+- Transfer cancellation where appropriate.
+- Transfer duplication.
+- Transfer templates.
+
+A transfer request must not automatically create physical inventory movements.
+
+An approved request may reserve stock according to configured rules.
+
+Actual inventory movement must occur only at the appropriate dispatch or direct-transfer event.
+
+Receiving must not duplicate the inventory movement.
+
+Use in-transit inventory where dispatch and receiving occur separately.
+
+Maintain correct company-wide quantities throughout the process.
+
+---
+
+## 22. Subsidiary Warehouse Permissions
+
+Provide granular warehouse permissions.
+
+Example role: Subsidiary Warehouse Employee.
+
+Allowed:
+
+- View authorized warehouse stock.
+- Create transfer requests.
+- View own requests.
+- Track request status.
+- Confirm incoming transfers if separately authorized.
+
+Not automatically allowed:
+
+- Approve own transfer requests.
+- Modify main warehouse stock.
+- View purchase costs.
+- View financial reports.
+- Create supplier invoices.
+- Perform unauthorized inventory adjustments.
+- Access unrelated warehouses.
+- Delete approved transfers.
+
+Example role: Main Warehouse Manager.
+
+Allowed according to assigned permissions:
+
+- Review transfer requests.
+- Approve quantities.
+- Prepare materials.
+- Dispatch transfers.
+- Review warehouse stock.
+- Review receiving discrepancies.
+- Print warehouse documents.
+
+Enforce permissions at actual transaction and data-access boundaries, not merely by hiding interface buttons.
+
+---
+
+## 23. Inventory Counting and Controlled Adjustments
+
+Develop visual inventory counting using the same image-based interface.
+
+Support:
+
+- Full inventory counts.
+- Warehouse-specific counts.
+- Category counts.
+- Cycle counting.
+- Blind counting.
+- Barcode scanning.
+- Tap-to-count.
+- Direct quantity entry.
+- Counting in cartons, bags, pieces, or kilograms.
+- System quantity.
+- Physical quantity.
+- Quantity difference.
+- Value difference where authorized.
+- Recounting.
+- Count cutoff or snapshot.
+- Approval workflows.
+- Printable count sheets.
+
+Do not allow unrestricted direct editing of inventory quantities from a product card.
+
+A quantity adjustment must create a traceable inventory adjustment document with:
+
+- Previous quantity.
+- Counted quantity.
+- Difference.
+- Reason.
+- User.
+- Date and time.
+- Approval where required.
+- Correct accounting impact.
+
+---
+
+## 24. Batch, Expiry and Warehouse Movement Intelligence
+
+Support:
+
+- Batch numbers.
+- Lot numbers.
+- Expiry dates.
+- Manufacturing dates.
+- Storage requirements.
+- Damaged quantities.
+- Quarantined quantities.
+- FEFO picking where appropriate.
+- Expiry notifications.
+- Warehouse movement history.
+
+Provide a detailed inventory ledger with:
+
+- Date and time.
+- Document reference.
+- Transaction type.
+- Source.
+- Destination.
+- Received quantity.
+- Issued quantity.
+- Original unit.
+- Converted quantity.
+- Running quantity balance.
+- Inventory value where authorized.
+- Responsible employee.
+
+Provide opening and closing balances for selected reporting periods.
+
+Allow drill-down into original documents.
+
+---
+
+# PART VII — ABSOLUTE NEGATIVE INVENTORY PREVENTION
+
+## 25. Centralized, Non-Bypassable Inventory Validation
+
+Implement mandatory inventory protection at actual transaction and persistence boundaries.
+
+A transaction must not be committed if it would create an unauthorized negative inventory quantity in an individual warehouse.
+
+Apply validation to:
+
+- Sales invoices that affect physical stock.
+- Delivery notes.
+- Material issues.
+- Inventory transfers.
+- Production orders.
+- Inventory write-offs.
+- Supplier returns.
+- Inventory adjustments.
+- Inventory counts.
+- Historical edits.
+- Deletions.
+- Reversals.
+- Imports.
+- API transactions where supported.
+
+Required rules:
+
+- Validate against authoritative warehouse balances.
+- Convert quantities into base units.
+- Aggregate duplicate item lines.
+- Consider reservations according to policy.
+- Validate all affected items.
+- Reject the complete transaction if any item fails.
+- Prevent partial posting.
+- Prevent concurrent overselling.
+- Prevent duplicate deduction.
+- Validate backdated movements against affected later balances.
+- Validate changes to previously posted documents.
+- Validate deletion of historical stock-increasing documents.
+- Prevent bypass through alternative application pathways.
+
+Do not provide a negative inventory override.
+
+Unposted drafts may contain requested quantities greater than available stock, but must never create physical stock movements or accounting postings until successfully validated.
+
+Existing historical negative inventory must be diagnosed and reported.
+
+Do not silently modify historical records.
+
+Provide controlled corrective workflows without allowing existing negative balances to become worse.
+
+---
+
+## 26. Immediate Visual Availability Validation
+
+The visual interface must display available quantities while the employee selects items.
+
+Example:
+
+Available: 10 kg.
+
+Requested: 12 kg.
+
+Shortage: 2 kg.
+
+Display a clear Arabic warning.
+
+Where appropriate, prevent further quantity increases when no additional inventory is available.
+
+However, visual validation must never replace final authoritative transaction validation.
+
+Stock availability may change between item selection and document confirmation.
+
+Revalidate immediately before committing the transaction.
+
+Critical acceptance test:
+
+- Purchase or receive 10 units.
+- Attempt to sell or physically issue 11 units.
+- Reject the operation.
+- Inventory remains 10 units.
+- No partial document is posted.
+- No unintended accounting entries are created.
+
+Additional test:
+
+Warehouse A contains 5 units.
+
+Warehouse B contains 20 units.
+
+Attempt to issue 6 units from Warehouse A.
+
+The transaction must fail despite sufficient company-wide inventory.
+
+---
+
+# PART VIII — VISUAL PURCHASING CYCLE
+
+## 27. Complete Integrated Purchasing Workflow
+
+Enhance existing purchasing modules.
+
+Support:
+
+Purchase Request → Supplier Quotations → Purchase Order → Purchase Invoice → Goods Receipt → Supplier Payment.
+
+Also support:
+
+Purchase Order → Goods Receipt → Purchase Invoice.
+
+The actual invoice and receiving sequence must accommodate legitimate supplier workflows and the verified accounting architecture.
+
+Do not force an artificial transaction order that conflicts with real commercial operations.
+
+Required capabilities:
+
+- Visual purchase request creation.
+- Supplier quotations.
+- Supplier price comparison.
+- Image-based purchase orders.
+- Purchase order duplication.
+- Recurring purchase templates.
+- Purchase invoices.
+- Image-based goods receiving.
+- Printable goods receipt.
+- Partial receiving.
+- Supplier returns.
+- Supplier payment tracking.
+- Supplier invoice attachments.
+- Historical purchase prices.
+- Alternative suppliers.
+- Landed cost allocation where applicable.
+
+Reuse the same visual product catalog in purchase orders, purchase invoices, and receiving documents.
+
+Allow generating subsequent documents from previous documents without re-entering items.
+
+Preserve document relationships.
+
+---
+
+## 28. Three-Way Purchasing Matching
+
+Implement configurable matching between:
+
+- Purchase order.
+- Supplier invoice.
+- Goods receipt.
+
+Detect:
+
+- Ordered quantity.
+- Invoiced quantity.
+- Received quantity.
+- Outstanding quantity.
+- Excess receiving.
+- Excess invoicing.
+- Missing goods receipts.
+- Duplicate invoices.
+- Price discrepancies.
+- Damaged or rejected quantities.
+
+Separate physical receiving from financial liability recognition according to the verified transaction architecture.
+
+Never increase physical inventory twice because both a purchase invoice and a goods receipt exist.
+
+Never create supplier liability twice.
+
+Support external purchases linked to an identifiable supplier and appropriate purchase documentation.
+
+---
+
+## 29. Purchasing Weight and Packaging Intelligence
+
+For applicable products, calculate:
+
+- Number of cartons.
+- Number of bags.
+- Units per carton.
+- Net weight per unit.
+- Net weight per carton.
+- Total net weight.
+- Gross weight where known.
+- Number of pallets.
+- Quantity per pallet.
+- Shipping information.
+
+Example:
+
+300 Cartons × 4 Containers × 3.78 kg = 4,536 kg.
+
+Allow price-visible and price-hidden versions of purchase orders and warehouse documents.
+
+---
+
+# PART IX — PRODUCTION INTELLIGENCE
+
+## 30. Advanced Production Order Development
+
+Significantly enhance the existing production module while preserving its verified costing and accounting behavior.
+
+Support:
+
+- Production order number.
+- Production date and time.
+- Production department.
+- Source warehouse.
+- Destination warehouse.
+- Responsible employee.
+- Finished product.
+- Planned quantity.
+- Actual quantity.
+- Raw materials.
+- Semi-finished materials.
+- Packaging materials.
+- Ingredient units.
+- Conversion factors.
+- Actual consumption.
+- Expected consumption.
+- Additional production costs.
+- Direct labor.
+- Production overhead where appropriate.
+- Waste.
+- Production yield.
+- Production notes.
+- Attachments.
+
+Support draft, ready, in-production, completed, and approved statuses where appropriate.
+
+Preserve a simple immediate-production workflow for routine operations.
+
+Use the visual inventory catalog when selecting production ingredients.
+
+---
+
+## 31. Exact Production Order Duplication
+
+This feature is mandatory and must be implemented early.
+
+Provide a clearly visible Duplicate Production Order action directly from:
+
+- Production order list.
+- Production order detail.
+- Historical production orders.
+
+The user must be able to create an exact operational copy of a previous production order.
+
+Copy:
+
+- Finished product.
+- Production quantity.
+- All ingredient lines.
+- Ingredient quantities.
+- Selected units.
+- Packaging conversions.
+- Source warehouses.
+- Destination warehouses.
+- Department.
+- Additional cost definitions.
+- Cost allocation settings.
+- Recipe version.
+- Notes.
+- Custom fields.
+
+The copied production order must:
+
+- Have a new unique identifier.
+- Have a new document number.
+- Initially remain unposted.
+- Allow changing the date.
+- Preserve a reference to the original document.
+- Preserve the original document unchanged.
+- Not copy approval status.
+- Not copy inventory movements.
+- Not copy financial postings.
+- Not consume ingredients until valid posting.
+- Recalculate actual production valuation when posted.
+- Validate current inventory availability.
+
+Make duplication accessible with minimal clicks.
+
+The user should be able to open yesterday's production order, duplicate it, change the date, and save it as today's production order after successful validation.
+
+---
+
+## 32. Intelligent Production Quantity Scaling
+
+Provide three duplication modes:
+
+### Exact Copy
+
+Preserve the original production quantity and ingredient quantities.
+
+### Scaled Copy
+
+Allow entering a new desired production quantity.
+
+Automatically scale variable ingredient requirements.
+
+Example:
+
+Original output: 100 Units.
+
+Ingredient A: 20 kg.
+
+Ingredient B: 10 kg.
+
+Packaging: 100 Pieces.
+
+New output: 250 Units.
+
+Required result:
+
+Ingredient A: 50 kg.
+
+Ingredient B: 25 kg.
+
+Packaging: 250 Pieces.
+
+Distinguish fixed costs from variable costs.
+
+Support manually overriding individual ingredient quantities before posting.
+
+### Save as Reusable Template
+
+Allow saving previous production orders as reusable templates without creating inventory or accounting transactions.
+
+Support favorites, recently used templates, and recurring daily production configurations.
+
+---
+
+## 33. Recipe and Bill-of-Materials Management
+
+Develop reusable recipes.
+
+Support:
+
+- Recipe name.
+- Recipe code.
+- Finished product.
+- Standard production quantity.
+- Ingredients.
+- Units.
+- Packaging.
+- Semi-finished products.
+- Nested recipes.
+- Alternative ingredients.
+- Recipe versions.
+- Expected yield.
+- Cooking loss.
+- Waste.
+- Additional costs.
+- Production instructions.
+
+Allow creating production orders directly from recipes.
+
+Prevent circular recipe dependencies.
+
+Preserve historical recipe definitions for completed production orders.
+
+Do not change historical orders when a recipe is subsequently modified.
+
+---
+
+## 34. Intelligent Production Feasibility and Costing
+
+Before posting production, display:
+
+- Required ingredients.
+- Available ingredient quantities.
+- Reserved quantities.
+- Ingredient shortages.
+- Source warehouses.
+- Maximum producible quantity.
+- Estimated production cost.
+- Expected cost per finished unit.
+
+If inventory permits producing only 75 units instead of the requested 100, clearly identify the limiting ingredients.
+
+Allow:
+
+- Reducing the requested quantity.
+- Changing an authorized source warehouse.
+- Creating a purchase request.
+- Creating a transfer request.
+- Saving as a draft.
+
+Never silently reduce quantities.
+
+Calculate actual production costs using the verified inventory valuation engine.
+
+Support ingredient costs, packaging costs, direct labor, eligible overhead, waste, actual yield, and finished product costs.
+
+Prevent duplicate ingredient deduction and duplicate production cost allocation.
+
+Support expected-versus-actual production reports and historical cost comparisons.
+
+---
+
+# PART X — PROFESSIONAL DOCUMENT DESIGN
+
+## 35. Unified Financial and Inventory Document Engine
+
+Develop a unified, configurable document rendering architecture.
+
+Improve every applicable original Manager document, including:
+
+1. Receipt Voucher.
+2. Payment Voucher.
+3. Journal Voucher.
+4. Sales Invoice.
+5. Purchase Invoice.
+6. Sales Order.
+7. Purchase Order.
+8. Sales Quotation.
+9. Purchase Quotation.
+10. Goods Receipt.
+11. Delivery Note.
+12. Warehouse Issue Voucher.
+13. Warehouse Transfer Request.
+14. Warehouse Transfer Voucher.
+15. Warehouse Receiving Confirmation.
+16. Production Order.
+17. Inventory Count.
+18. Inventory Write-Off.
+19. Credit Note.
+20. Debit Note.
+21. Customer Statement.
+22. Supplier Statement.
+23. General Account Statement.
+24. Reconciliation Statement.
+25. Payroll Document.
+26. Financial Report.
+
+Do not change accounting calculations merely to improve document appearance.
+
+All displayed values must originate from authoritative transaction data.
+
+---
+
+## 36. Enterprise Document Design Standards
+
+Every document must have a professional accounting appearance.
+
+Required characteristics:
+
+- Arabic RTL.
+- English LTR.
+- Optional bilingual templates.
+- Company logo.
+- Company legal name.
+- Branch information.
+- Document title.
+- Document number.
+- Date and time where applicable.
+- Clean financial tables.
+- Clear numeric alignment.
+- Currency formatting.
+- Clear subtotals and totals.
+- Amount in words where applicable.
+- Signature sections.
+- Optional stamp.
+- Optional QR code.
+- Automatic pagination.
+- Repeated table headers.
+- Page numbers.
+- Print-safe margins.
+- Draft watermark.
+- Cancelled document watermark.
+
+Support A4, A5, landscape, portrait, thermal paper where applicable, and high-quality PDF export.
+
+Avoid decorative graphics, excessive colors, unnecessary whitespace, and confusing visual hierarchy.
+
+---
+
+## 37. Visual Document Template Designer
+
+Create a configurable document template editor with live preview.
+
+Allow authorized users to modify:
+
+- Logo.
+- Header.
+- Footer.
+- Font family.
+- Font size.
+- Colors.
+- Field visibility.
+- Table columns.
+- Column order.
+- Column widths.
+- Margins.
+- Paper size.
+- Signature fields.
+- Stamp position.
+- Language.
+- Watermark.
+- Totals presentation.
+- Notes placement.
+
+Support:
+
+- Template duplication.
+- Template import and export.
+- Template version history.
+- Restore defaults.
+- Company-specific templates.
+- Branch-specific templates.
+- Internal and external document versions.
+- Compact and detailed layouts.
+- Price-visible and price-hidden templates.
+
+Ordinary document customization must not require programming knowledge.
+
+Template modifications must never modify financial calculations or stored transaction data.
+
+---
+
+## 38. Receipt, Payment and Journal Vouchers
+
+### Receipt Voucher
+
+Include:
+
+- Voucher number.
+- Date.
+- Received from.
+- Receiving cash or bank account.
+- Payment method.
+- Currency.
+- Amount.
+- Amount in words.
+- Exchange rate where applicable.
+- Transaction description.
+- Related references.
+- Account allocation.
+- Prepared by.
+- Received by.
+- Approved by.
+- Signatures.
+
+### Payment Voucher
+
+Include:
+
+- Voucher number.
+- Date.
+- Paid to.
+- Paying cash or bank account.
+- Payment method.
+- Currency.
+- Amount.
+- Amount in words.
+- Exchange rate.
+- Expense or account allocation.
+- Description.
+- Related invoice references.
+- Recipient acknowledgment.
+- Accountant and approval signatures.
+
+### Journal Voucher
+
+Include:
+
+- Voucher number.
+- Date.
+- Description.
+- Account code.
+- Account name.
+- Debit.
+- Credit.
+- Currency.
+- Branch.
+- Cost center.
+- Line description.
+- Total debit.
+- Total credit.
+- Approval signatures.
+
+Prevent posting unbalanced journal entries.
+
+---
+
+## 39. Sales, Purchase and Order Documents
+
+Support:
+
+- Item image when enabled.
+- Item code.
+- Barcode.
+- Item description.
+- Unit.
+- Packaging.
+- Quantity.
+- Unit price.
+- Discount.
+- Tax.
+- Line total.
+- Subtotal.
+- Additional charges.
+- Grand total.
+- Amount in words.
+- Currency.
+- Exchange rate.
+- Warehouse.
+- Supplier or customer.
+- Payment terms.
+- Delivery terms.
+- References.
+- Notes.
+- Signatures.
+
+Support optional versions without prices for warehouse employees and operational use.
+
+Provide professional document printing and PDF export.
+
+---
+
+## 40. Universal Document Linking and Duplication
+
+Link related documents throughout their lifecycle.
+
+Examples:
+
+Purchase Order → Goods Receipt → Purchase Invoice → Payment.
+
+Sales Order → Delivery Note → Sales Invoice → Receipt.
+
+Production Order → Ingredient Consumption → Finished Product Receipt.
+
+Transfer Request → Dispatch → Receiving Confirmation.
+
+Allow direct navigation between related documents.
+
+Display ordered, received, delivered, invoiced, paid, and outstanding quantities or amounts where applicable.
+
+Provide duplication for appropriate documents, including receipts, payments, journals, invoices, orders, transfers, and production orders.
+
+Duplicated documents must have new identifiers and remain unposted until validated.
+
+Never copy existing accounting postings, inventory movements, payment allocations, approvals, or reconciliation status.
+
+---
+
+# PART XI — ACCOUNT STATEMENTS AND ACCOUNTING CONTROL
+
+## 41. Advanced Account Statements
+
+Redesign all account statements.
+
+Support:
+
+- Supplier statements.
+- Customer statements.
+- Cash account statements.
+- Bank account statements.
+- Employee statements.
+- Special account statements.
+- General ledger statements.
+
+Required fields:
+
+- Company identity.
+- Account name.
+- Account code.
+- Reporting period.
+- Opening balance.
+- Transaction date.
+- Document number.
+- Transaction type.
+- Description.
+- Debit.
+- Credit.
+- Running balance.
+- Closing balance.
+- Currency.
+
+Support presentation modes:
+
+- Detailed statement.
+- Daily grouped statement.
+- Monthly grouped statement.
+- Financial summary.
+- Outstanding transactions.
+- Closing balance confirmation.
+
+Use appropriate Arabic descriptions for receivable and payable balances.
+
+Never present ambiguous positive or negative amounts without identifying their accounting meaning.
+
+Allow filtering by date, reference, description, amount, transaction type, branch, and account.
+
+Support PDF, Excel, and printing.
+
+---
+
+## 42. Intelligent Reconciliation
+
+Allow importing external supplier, customer, and bank statements.
+
+Match transactions using:
+
+- Dates.
+- Invoice numbers.
+- References.
+- Amounts.
+- Payment references.
+- Descriptions.
+
+Detect:
+
+- Missing invoices.
+- Missing receipts.
+- Missing payments.
+- Duplicate transactions.
+- Incorrect amounts.
+- Date discrepancies.
+- Unallocated payments.
+- Closing balance differences.
+
+Provide suggested matches with confidence indicators.
+
+Require human confirmation for ambiguous matches.
+
+Generate professional discrepancy reports.
+
+Never automatically create fictitious accounting transactions to eliminate reconciliation differences.
+
+---
+
+## 43. Preserve and Extend Original Accounting
+
+Preserve all verified original Manager modules.
+
+Maintain:
+
+- General ledger.
+- Trial balance.
+- Profit and loss.
+- Balance sheet.
+- Cash flow statement.
+- Accounts payable.
+- Accounts receivable.
+- Cash and bank accounts.
+- Bank reconciliation.
+- Fixed assets.
+- Payroll.
+- Projects.
+- Capital accounts.
+- Special accounts.
+- Inventory valuation.
+- Cost of goods sold.
+- Production costing.
+- Custom fields.
+- Existing reports.
+- Foreign currency accounting.
+
+Support IQD, USD, and existing configurable currencies.
+
+Maintain correct financial period locking and controlled corrections.
+
+---
+
+# PART XII — SMART NOTIFICATIONS
+
+## 44. Internal Notification Center
+
+Develop a lightweight notification center for:
+
+- New transfer requests.
+- Approved requests.
+- Rejected requests.
+- Pending dispatch.
+- Incoming transfers.
+- Receiving discrepancies.
+- Material issue requests.
+- Low stock.
+- Expiring stock.
+- Production ingredient shortages.
+- Pending inventory adjustments.
+
+Allow notifications to link directly to the relevant document.
+
+Support notification history, read status, and authorized recipients.
+
+---
+
+## 45. Optional WhatsApp and Telegram Notifications
+
+Implement only after core inventory workflows are stable.
+
+Allow administrators to configure authorized notification recipients.
+
+Example Arabic notification:
+
+طلب مناقلة مخزنية جديد
+
+رقم الطلب: 1058
+
+المخزن الطالب: مخزن المطعم
+
+المخزن المصدر: المخزن الرئيسي
+
+عدد الأصناف: 6
+
+الحالة: بانتظار الموافقة
+
+Support individual WhatsApp recipients through officially supported and authorized messaging capabilities.
+
+Support WhatsApp groups only if the actual supported messaging API and account permissions explicitly permit group messaging.
+
+Do not assume group messaging is available.
+
+Preserve existing Telegram notification functionality if it is actually present in the supplied source.
+
+Otherwise, treat Telegram as an optional future integration.
+
+Notification failures must never block, duplicate, or corrupt inventory transactions.
+
+Use asynchronous delivery, retry controls, duplicate prevention, and notification logs.
+
+Do not expose restricted inventory costs or financial information in notifications.
+
+Do not use unauthorized browser automation or unofficial messaging mechanisms.
+
+---
+
+# PART XIII — MAXIMUM APPLICATION PERFORMANCE
+
+## 46. Performance Engineering Mission
+
+Treat application speed as a foundational requirement, not a final cosmetic improvement.
+
+Continuously optimize the application throughout every development phase.
+
+The application must remain lightweight, responsive, and efficient despite adding advanced features.
+
+Before optimizing, measure:
+
+- Application startup.
+- Business file opening.
+- Inventory catalog loading.
+- Category loading.
+- Image loading.
+- Barcode lookup.
+- Product search.
+- Product selection.
+- Warehouse balance lookup.
+- Document opening.
+- Document saving.
+- Production duplication.
+- Account statement generation.
+- Financial report generation.
+- PDF generation.
+- CPU usage.
+- Memory usage.
+- Disk activity.
+- Database growth.
+
+Identify real bottlenecks through profiling.
+
+Do not perform speculative or unnecessary architectural rewrites.
+
+---
+
+## 47. Database and Calculation Optimization
+
+Where compatible with the verified architecture, implement:
+
+- Efficient indexes.
+- Composite indexes.
+- Query plan analysis.
+- Optimized joins.
+- Efficient transaction boundaries.
+- Batch operations.
+- Elimination of N+1 queries.
+- Elimination of unnecessary full-table scans.
+- Efficient filtering.
+- Efficient sorting.
+- Incremental calculations.
+- Reliable balance projections.
+- Carefully designed caching.
+- Cache invalidation.
+- Safe concurrency controls.
+
+Avoid recalculating complete historical inventory and account balances unnecessarily.
+
+Where projections or snapshots are introduced, reconcile them against authoritative transaction records.
+
+Ensure inventory availability validation always uses current, transactionally consistent information.
+
+Never use stale cached stock as the final authority for posting transactions.
+
+Never sacrifice accounting accuracy for database speed.
+
+---
+
+## 48. Ultra-Fast Visual Inventory Interface
+
+The visual interface must not make Manager slower.
+
+Implement:
+
+- Lazy image loading.
+- Optimized thumbnails.
+- Memory-efficient image caching.
+- Virtualized item grids.
+- Virtualized tables.
+- Incremental catalog loading.
+- Indexed category filtering.
+- Debounced searching.
+- Fast barcode indexing.
+- Asynchronous operations where safe.
+- Cancellation of obsolete searches.
+- Efficient UI updates.
+- Minimal unnecessary screen refreshes.
+- Efficient cart state management.
+
+Do not reload the complete inventory catalog after every product selection.
+
+Do not recalculate every warehouse balance after every image tap.
+
+Do not load full-resolution images for compact product cards.
+
+Load only images required for the currently visible interface.
+
+Category changes must not discard the transaction cart.
+
+Product quantity updates should feel immediate.
+
+Avoid unnecessary animation and excessive interface complexity.
+
+---
+
+## 49. Startup, Memory and Resource Optimization
+
+Optimize:
+
+- Application startup.
+- Dependency initialization.
+- Optional module loading.
+- Database connection lifetimes.
+- Garbage collection pressure.
+- Image memory usage.
+- Temporary files.
+- Large object allocations.
+- Report generation resources.
+- Cached object retention.
+
+Detect memory leaks.
+
+Keep the application responsive during extended daily usage.
+
+Allow long-running reports to execute without freezing routine operations where supported by the architecture.
+
+Prevent repeated button presses from creating duplicate documents.
+
+Do not remove essential integrity checks to improve startup speed.
+
+---
+
+## 50. Measurable Performance Targets
+
+Establish documented benchmark hardware and representative business datasets.
+
+Initial aspirational targets:
+
+| Operation | Target |
+|---|---:|
+| Product image tap feedback | Under 50 ms |
+| Indexed barcode lookup | Under 100 ms |
+| Category switching | Under 150 ms |
+| Typical item search | Under 150 ms |
+| Typical stock availability lookup | Under 200 ms |
+| Cached navigation | Under 200 ms |
+| Typical document opening | Under 300 ms |
+| Production order duplication | Under 500 ms |
+| Typical document saving | Under 500 ms |
+| Typical PDF generation | Under 2 seconds |
+| Typical account statement | Under 2 seconds |
+| Application startup | Under 3 seconds where feasible |
+
+Benchmark using datasets containing:
+
+- 1,000 inventory items.
+- 10,000 inventory items.
+- 50,000 inventory items.
+- Multiple images per item.
+- Multiple warehouses.
+- 100,000 transactions.
+- 1,000,000 transactions.
+
+Measure cold and warm performance.
+
+Measure median, P95, and P99 latency where relevant.
+
+Measure resource consumption and database growth.
+
+These are engineering objectives, not guaranteed results.
+
+Report actual measured performance before and after modifications.
+
+Never claim a performance target has been achieved without reproducible benchmarks.
+
+---
+
+# PART XIV — PROFESSIONAL USER EXPERIENCE
+
+## 51. Preserve Manager's Operational Simplicity
+
+The system must remain easier to use than conventional enterprise ERP applications.
+
+Avoid unnecessary forms, mandatory fields, complex navigation, and excessive approval stages.
+
+Provide:
+
+- Fast search.
+- Keyboard shortcuts.
+- Touchscreen support.
+- Barcode navigation.
+- Compact product cards.
+- Recently used items.
+- Favorites.
+- Frequently used transactions.
+- Document duplication.
+- Intelligent default values.
+- Saved filters.
+- Configurable table columns.
+- Multi-line copy and paste.
+- Inline validation.
+- Excel-compatible entry where safe.
+
+Use progressive disclosure.
+
+Show advanced functionality only when relevant.
+
+Do not silently select ambiguous financial accounts or suppliers.
+
+---
+
+## 52. Unified Design System
+
+Use the supplied visual references to establish a coherent interface.
+
+Design principles:
+
+- Warm neutral background.
+- Clean white product cards.
+- Compact category icons.
+- Consistent category colors.
+- Clear Arabic typography.
+- Minimal visual clutter.
+- Prominent available quantities.
+- Visible selection indicators.
+- Large operational touch targets.
+- Professional financial tables.
+- Consistent buttons.
+- Clear navigation.
+- Responsive desktop and tablet layouts.
+
+Use the reference colors as configurable defaults rather than hard-coded business logic.
+
+The interface must distinguish between accounting screens and simplified warehouse operation screens.
+
+Do not force accountants to use large visual product cards for every transaction.
+
+Allow users to choose traditional tables or visual interfaces according to their work.
+
+---
+
+## 53. Unified Inventory Operations Navigation
+
+Organize the enhanced inventory workspace around:
+
+- Inventory Dashboard.
+- Items and Categories.
+- Goods Receiving.
+- Material Issuing.
+- Transfer Requests.
+- Warehouse Transfers.
+- Production Orders.
+- Production Recipes.
+- Inventory Counting.
+- Inventory Movements.
+- Inventory Reports.
+- Image Management.
+- Barcode Management.
+- Notifications.
+- Settings.
+
+Integrate these capabilities into the existing Manager architecture without removing original necessary accounting modules.
+
+Use a shared visual selection component across receiving, issuing, transferring, purchasing, counting, and production.
+
+Do not build six incompatible versions of the same item-selection interface.
+
+---
+
+# PART XV — REPORTING AND MANAGEMENT INTELLIGENCE
+
+## 54. Advanced Inventory and Production Reports
+
+Provide:
+
+- Inventory summary.
+- Inventory valuation.
+- Stock by warehouse.
+- Stock by department.
+- Item movement history.
+- Inventory aging.
+- Fast-moving items.
+- Slow-moving items.
+- Dead stock.
+- Low-stock items.
+- Out-of-stock items.
+- Overstocked items.
+- Expiring inventory.
+- Damaged inventory.
+- Inventory count differences.
+- Supplier price history.
+- Inventory cost history.
+- Transfer requests.
+- Pending dispatch.
+- In-transit inventory.
+- Receiving discrepancies.
+- Departmental consumption.
+- Employee receiving history.
+- Production ingredient consumption.
+- Production yield.
+- Production cost.
+- Production waste.
+- Suggested purchasing quantities.
+
+Support filtering by date, warehouse, branch, department, category, item, supplier, batch, employee, and document reference.
+
+Support direct navigation to original documents.
+
+---
+
+## 55. Smart Operational Alerts
+
+Use efficient deterministic rules before introducing external artificial intelligence.
+
+Detect:
+
+- Negative inventory attempts.
+- Unusual inventory losses.
+- Duplicate supplier invoices.
+- Abnormal purchase price changes.
+- Low stock.
+- Expiring products.
+- Excessive production waste.
+- Abnormal production costs.
+- Unapproved inventory adjustments.
+- Missing warehouse receiving confirmations.
+- Unmatched financial transactions.
+
+Provide explainable recommendations based on actual verified data.
+
+No intelligent recommendation may independently post, modify, delete, or approve financial transactions.
+
+Essential system operations must work without external AI services.
+
+---
+
+# PART XVI — SECURITY AND DATA INTEGRITY
+
+## 56. Development Mode and Production Security
+
+Provide a convenient isolated development mode.
+
+Use test business files or protected copies.
+
+During development, minimize unnecessary operational barriers.
+
+Do not disable accounting validation or inventory integrity checks.
+
+Before production deployment, enforce:
+
+- Authentication.
+- Role-based authorization.
+- Warehouse permissions.
+- Branch permissions.
+- Document permissions.
+- Financial visibility restrictions.
+- Approval limits.
+- Audit logs.
+- Secure backups.
+- Session security.
+- Secure credential management.
+
+Do not expose insecure development configuration in production.
+
+---
+
+## 57. Data Migration and Compatibility
+
+Preserve existing business files and historical transactions wherever technically possible.
+
+Before migration:
+
+1. Create backups.
+2. Validate existing data.
+3. Record schema version.
+4. Execute controlled migrations.
+5. Validate migrated records.
+6. Compare financial statements.
+7. Compare inventory balances.
+8. Test restoration and rollback.
+
+Preserve:
+
+- Accounting records.
+- Inventory movements.
+- Item images.
+- Attachments.
+- Packaging definitions.
+- Historical conversion factors.
+- Production templates.
+- Warehouse associations.
+- Document relationships.
+
+Never use the only copy of a production database for development.
+
+Do not silently discard unsupported data.
+
+---
+
+## 58. Audit Trail and Historical Integrity
+
+Record:
+
+- Document creation.
+- Editing.
+- Approval.
+- Posting.
+- Duplication.
+- Reversal.
+- Inventory adjustments.
+- Unit conversion changes.
+- Recipe changes.
+- Category changes.
+- Image associations.
+- Transfer request changes.
+- Warehouse dispatch.
+- Warehouse receiving.
+- User identity.
+- Actual timestamp.
+- Relevant previous and updated values.
+
+Prevent unauthorized hard deletion of posted financial and inventory documents.
+
+Provide controlled corrections and reversals.
+
+---
+
+# PART XVII — MANDATORY AUTOMATED TESTING
+
+## 59. Inventory and Accounting Acceptance Tests
+
+Execute tests covering:
+
+- Purchase 10 units and attempt to sell 11.
+- Purchase 10 units and sell exactly 10.
+- Oversell one warehouse while another warehouse has stock.
+- Repeated item lines.
+- Concurrent stock consumption.
+- Carton-to-piece conversion.
+- Bag-to-kilogram conversion.
+- Historical conversion factor preservation.
+- Backdated transactions.
+- Historical document edits.
+- Document deletions and reversals.
+- Partial receiving.
+- Purchase returns.
+- Sales returns.
+- Inventory write-offs.
+- Inventory adjustments.
+- Duplicate inventory posting prevention.
+- Balanced journal entries.
+- Inventory valuation.
+- Cost of goods sold.
+- Supplier balances.
+- Customer balances.
+- Cash and bank balances.
+- Foreign currency accounting.
+
+Verify actual stored transactions and authoritative balances.
+
+---
+
+## 60. Visual Warehouse Acceptance Tests
+
+Test the complete real operational workflow.
+
+### Test A — Image-Based Receiving
+
+- Select a supplier.
+- Select the legumes category.
+- Select a Brazilian beans packaging image.
+- Select 25 kg Bag.
+- Tap the product image four times.
+- Verify requested quantity equals four bags.
+- Verify converted quantity equals 100 kg.
+- Attach supplier invoice images.
+- Save and post the receiving transaction.
+- Verify stock increases exactly once by 100 kg.
+- Verify supplier liability is recognized only through the appropriate financial transaction.
+- Print the goods receipt.
+
+### Test B — Image-Based Issuing
+
+- Select the main warehouse.
+- Select the vegetables department.
+- Select the receiving employee.
+- Select onions through an image.
+- Enter 10 kg.
+- Post the correct transfer or consumption transaction.
+- Verify the source inventory decreases correctly.
+- Verify destination inventory or consumption increases correctly.
+- Print a warehouse issue voucher without prices.
+- Verify no restricted financial values are displayed.
+
+### Test C — Main and Subsidiary Warehouse
+
+- Create a subsidiary warehouse transfer request.
+- Verify the request does not physically change stock.
+- Approve the request.
+- Dispatch the materials.
+- Verify the correct source and in-transit quantities.
+- Confirm receiving.
+- Verify the destination quantity.
+- Verify no duplicate stock additions.
+- Verify company-wide stock remains correct.
+
+### Test D — Multiple Packaging Images
+
+- Associate multiple supplier packaging images with one eligible inventory item.
+- Select two different packaging references.
+- Verify each uses the correct conversion factor.
+- Verify consolidated stock is accurate.
+
+### Test E — Barcode
+
+- Scan a carton barcode.
+- Verify the correct item and carton unit are selected.
+- Scan the same carton three times.
+- Verify three cartons are counted.
+- Verify correct base-unit conversion.
+
+---
+
+## 61. Production Acceptance Tests
+
+Test:
+
+- Exact production order duplication.
+- Quantity-scaled duplication.
+- Template creation.
+- Template reuse.
+- Sufficient ingredients.
+- Insufficient ingredients.
+- Production from multiple authorized warehouses.
+- Recipe versions.
+- Fixed and variable costs.
+- Production yield.
+- Waste.
+- Production costing.
+- Production reversal.
+- Duplicate ingredient deduction prevention.
+
+Critical test:
+
+1. Create and complete a production order.
+2. Duplicate it.
+3. Verify all operational data was copied.
+4. Verify a new identifier and document number.
+5. Verify inventory and accounting remain unchanged before posting.
+6. Post the duplicate.
+7. Verify inventory movements occur exactly once.
+8. Verify original production data remains unchanged.
+
+---
+
+## 62. Document and Permission Acceptance Tests
+
+Test:
+
+- Arabic RTL rendering.
+- Mixed Arabic and English text.
+- IQD formatting.
+- USD formatting.
+- Amounts in words.
+- Multi-page printing.
+- Repeated table headers.
+- Logo rendering.
+- PDF export.
+- Template editing.
+- Price-hidden documents.
+- Signature sections.
+- Warehouse issue vouchers.
+- Goods receipt documents.
+- Account statement balances.
+
+Verify unauthorized warehouse employees cannot:
+
+- View restricted costs.
+- Approve their own requests.
+- Modify unrelated warehouses.
+- Bypass transaction validation.
+- Alter posted documents.
+- Access restricted financial reports.
+
+---
+
+## 63. Regression and Performance Testing
+
+Compare original and modified application results using the same verified dataset.
+
+Compare:
+
+- Trial balance.
+- Balance sheet.
+- Profit and loss.
+- Accounts payable.
+- Accounts receivable.
+- Inventory valuation.
+- Cost of goods sold.
+- Production costs.
+- Cash and bank balances.
+- Account statement opening and closing balances.
+
+Any unexplained accounting difference must block release.
+
+Execute performance benchmarks before and after each significant modification.
+
+Record actual:
+
+- Response time.
+- CPU usage.
+- Memory usage.
+- Database performance.
+- Image loading performance.
+- Transaction throughput.
+- Database growth.
+
+Never claim successful testing unless tests were actually executed.
+
+---
+
+# PART XVIII — INTELLIGENT CONTINUOUS DEVELOPMENT
+
+## 64. Recursive Engineering Improvement Protocol
+
+For every development iteration:
+
+1. Inspect actual source code.
+2. Identify hidden defects.
+3. Identify accounting risks.
+4. Identify inventory risks.
+5. Identify performance bottlenecks.
+6. Identify unnecessary operational steps.
+7. Discover usability improvements.
+8. Evaluate technically achievable solutions.
+9. Implement high-value improvements.
+10. Execute automated tests.
+11. Execute accounting regression tests.
+12. Measure performance.
+13. Preserve validated improvements.
+14. Document actual results.
+15. Update the implementation roadmap.
+
+Proactively discover valuable improvements not explicitly listed in this specification.
+
+Do not introduce unnecessary features merely to increase the number of modules.
+
+Prefer improvements that measurably reduce errors, clicks, transaction time, memory consumption, and operational complexity.
+
+Every modification must demonstrate at least one meaningful benefit:
+
+- Improved accounting accuracy.
+- Improved inventory accuracy.
+- Faster application performance.
+- Reduced employee workload.
+- Reduced user errors.
+- Better document quality.
+- Better reliability.
+- Improved maintainability.
+
+Maintain a persistent requirements traceability matrix linking requirements, source code changes, tests, implementation status, and known limitations.
+
+---
+
+# PART XIX — IMPLEMENTATION ROADMAP
+
+## 65. Phase 0 — Verified Source Foundation
+
+- Inspect source code.
+- Verify modification rights.
+- Verify buildability.
+- Preserve previous modifications.
+- Establish baseline accounting tests.
+- Establish baseline performance benchmarks.
+- Create backup and rollback mechanisms.
+
+## 66. Phase 1 — Critical Inventory Core
+
+- Centralized negative inventory prevention.
+- Warehouse-specific stock validation.
+- Concurrent stock protection.
+- Multiple units.
+- Packaging conversions.
+- Multiple barcodes.
+- Item master improvements.
+
+## 67. Phase 2 — Visual Inventory Intelligence
+
+- Visual categories.
+- Product image cards.
+- Multiple images.
+- Supplier-specific packaging images.
+- Barcode-based item selection.
+- Shared visual transaction cart.
+- Tap-to-count.
+- Fast inventory search.
+- Image performance optimization.
+
+## 68. Phase 3 — Warehouse Operations
+
+- Visual goods receiving.
+- Supplier invoice attachments.
+- Visual material issuing.
+- Warehouse issue vouchers.
+- Main warehouse.
+- Subsidiary warehouses.
+- Transfer requests.
+- Transfer approvals.
+- Dispatch and receiving.
+- Warehouse permissions.
+- Inventory counting.
+
+## 69. Phase 4 — Production Development
+
+- Exact production order duplication.
+- Scaled production duplication.
+- Production templates.
+- Recipe management.
+- Visual ingredient selection.
+- Production availability.
+- Production costing.
+- Production reports.
+
+## 70. Phase 5 — Professional Documents
+
+- Unified document rendering.
+- Receipt vouchers.
+- Payment vouchers.
+- Journal vouchers.
+- Sales invoices.
+- Purchase invoices.
+- Purchase and sales orders.
+- Warehouse documents.
+- Production documents.
+- Template editor.
+- Price visibility controls.
+- PDF and printing.
+
+## 71. Phase 6 — Purchasing and Financial Intelligence
+
+- Integrated purchasing cycle.
+- Three-way matching.
+- Advanced account statements.
+- Supplier and customer reconciliation.
+- Inventory and financial reporting.
+- Smart alerts.
+- Document linking.
+- Document duplication.
+
+## 72. Phase 7 — Optional Notifications
+
+- Internal notification center.
+- Authorized WhatsApp notifications.
+- Telegram notifications where supported.
+- Notification delivery monitoring.
+
+Do not implement external POS or Speedoo integration.
+
+## 73. Phase 8 — Performance and Release Validation
+
+- Comprehensive performance profiling.
+- Database acceleration.
+- Image acceleration.
+- Memory optimization.
+- Full inventory tests.
+- Full accounting regression tests.
+- Security validation.
+- Migration verification.
+- Backup restoration.
+- Windows executable packaging where supported.
+- Release documentation.
+
+Performance measurement and optimization must continue throughout all phases rather than waiting until Phase 8.
+
+---
+
+# PART XX — MANDATORY DELIVERY REQUIREMENTS
+
+## 74. Deliverables for Every Development Release
+
+Provide:
+
+- Actual modified source code.
+- Exact list of modified files.
+- Exact list of newly created files.
+- Implemented features.
+- Outstanding features.
+- Database migration details.
+- Accounting impact analysis.
+- Inventory impact analysis.
+- Actual automated test results.
+- Actual performance benchmark results.
+- Known limitations.
+- Build instructions.
+- Installation instructions.
+- Backup and rollback instructions.
+- Changelog.
+- Updated development checklist.
+- Updated requirements traceability matrix.
+- Downloadable source package where supported.
+- Runnable Windows application or installation package when source and build environment permit.
+
+Never provide pseudocode, mockups, or screenshots as substitutes for working functionality.
+
+Never fabricate builds, test results, source files, or downloadable packages.
+
+Maintain explicit release versions.
+
+Never describe an incomplete or untested version as production-ready.
+
+---
+
+# FINAL EXECUTION DIRECTIVE
+
+Begin immediately by inspecting the actual supplied Manager.io source code and reviewing the attached visual inventory references.
+
+Do not rebuild Manager from scratch.
+
+Do not create an unrelated HTML application.
+
+Do not implement Speedoo integration.
+
+Do not introduce unnecessary restaurant management modules.
+
+Preserve all existing verified accounting functionality.
+
+Build an exceptionally powerful visual inventory experience directly into the existing application wherever the verified source architecture permits.
+
+The most important operational objective is to allow warehouse employees to perform receiving, issuing, transferring, counting, purchasing, and production material selection through product images, category cards, barcodes, and simple quantity controls.
+
+A warehouse employee should be able to receive a shipment by selecting the supplier, opening a visual category, recognizing the actual packaging, tapping its image to count quantities, attaching the invoice, and printing the receiving document.
+
+The same interaction model must be reused for material issuing and warehouse transfers.
+
+Implement absolute negative inventory prevention at the core transaction level.
+
+Implement exact production order duplication and intelligent quantity scaling.
+
+Redesign accounting and inventory documents to professional standards.
+
+Continuously accelerate the application and database without sacrificing reliability or accounting integrity.
+
+If any requested modification is blocked by missing proprietary source code, unavailable dependencies, licensing restrictions, or unsupported APIs, document the exact blocker and continue with the highest-value verified modifications that can actually be implemented.
+
+Do not stop at planning.
+
+Inspect the real implementation, modify the actual source, execute the build, test the functionality, measure performance, and deliver a working release whenever technically possible.
+
+The ultimate objective is to create a significantly enhanced Manager-based ERP application that is exceptionally fast, visually intuitive, financially accurate, operationally simple, and professionally engineered.
+
+**PRESERVE THE ACCOUNTING CORE. TRANSFORM THE INVENTORY EXPERIENCE. ELIMINATE UNNECESSARY WORK. MAXIMIZE PERFORMANCE. VERIFY EVERY TRANSACTION.**

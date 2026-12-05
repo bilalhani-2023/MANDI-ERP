@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Australia — PAYG payment summary — individual non-business</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="page-nav"><a href="index.html">← Australia</a></div>
+<h1>PAYG payment summary — individual non-business</h1>
+
+<div class="business-bar">
+  <label>Business
+    <select id="business" required></select>
+  </label>
+</div>
+
+<form id="reportControls">
+  <label>Financial year
+    <select id="financialYear" required></select>
+  </label>
+  <label>Employee
+    <select id="employee" required></select>
+  </label>
+  <button type="submit" class="primary">Generate</button>
+</form>
+
+<div id="reportOutput"></div>
+
+<script>const REPORT_ID = "92b38154-38fc-479a-a296-2019f656d1e2";</script>
+<script src="reports.js"></script>
+<script src="report-views.js"></script>
+<script src="app.js"></script>
+<script src="custom-fields.js"></script>
+</body>
+</html>

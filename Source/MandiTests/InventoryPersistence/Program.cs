@@ -1,0 +1,177 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using ManagerServer;
+using ManagerServer.Model;
+using ManagerServer.Orm;
+using ManagerServer.Query.GeneralLedger;
+using BusinessObject = ManagerServer.Model.Object;
+
+// Integration tests of the real Businesses.Process + Undo + SQLite persistence path.
+// No existing .manager file, production server, or HTTP endpoint is used.
+// All fixtures are created under a uniquely named temporary directory.
+var root = Path.Combine(Path.GetTempPath(), "mandi-core-persistence-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(root);
+var day = new DateTime(2026, 12, 4);
+var priorInstance = ApplicationData.Instance;
+var businessType = typeof(ApplicationData).Assembly.GetType("ManagerServer.Businesses", true)!;
+const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+var process = businessType.GetMethod("Process", instance, null,
+    [typeof(string), typeof(ApplicationData.Action[]), typeof(string)], null)!;
+var create = businessType.GetMethod("CreateAsync", instance)!;
+var get = businessType.GetMethod("Get", instance)!;
+var undo = businessType.GetMethod("Undo", instance)!;
+var field = typeof(ApplicationData).GetField("Businesses", instance)!;
+var setInstance = typeof(ApplicationData).GetProperty("Instance")!.GetSetMethod(true)!;
+object businesses = null!;
+var passed = 0;
+void Reopen() {
+    var app = new ApplicationData(new ManagerServer.FileSystem(root), null);
+    setInstance.Invoke(null, [app]);
+    businesses = field.GetValue(app)!;
+}
+object? Call(MethodInfo method, params object[] args) {
+    try { return method.Invoke(businesses, args); }
+    catch(TargetInvocationException ex) when(ex.InnerException != null) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw(); throw; }
+}
+Database Db(string id) {
+    var db = (Database)Call(get,id)!;
+    if(db.Status != Database.DatabaseStatus.Ready) throw new Exception("Business not ready: " + db.Status);
+    return db;
+}
+void Save(string id, params BusinessObject[] docs) => Apply(id, docs.Select(x => (ApplicationData.Action)new ApplicationData.CreateOrUpdateAction(x)).ToArray());
+void Apply(string id, params ApplicationData.Action[] actions) => Call(process,id,actions,"core-test");
+void Check(bool ok, string label) { if(!ok) throw new Exception(label); }
+void Pass(string label) { passed++; Console.WriteLine("PASS " + label); }
+void Eq(decimal actual, decimal expected, string label) => Check(actual == expected, $"{label}: expected {expected}; actual {actual}");
+string Fingerprint(string id) {
+    using var sql = new SQLiteConnection(Path.Combine(root,"Businesses",id+".manager"));
+    // Logical persisted contents, not SQLite file header / page allocation artefacts.
+    var rows = sql.Table<ApplicationData.Object>().ToArray().OrderBy(x=>x.Key)
+        .Select(x=>$"{x.Key}|{x.ContentType}|{x.Timestamp}|{Convert.ToHexString(SHA256.HashData(x.Content ?? []))}");
+    var audit = sql.Table<ApplicationData.Change>().ToArray().OrderBy(x=>x.Key)
+        .Select(x=>$"{x.Key}|{x.Commit}|{x.Object}|{x.Timestamp}|{x.ContentTypeBefore}|{x.ContentTypeAfter}|{Convert.ToHexString(SHA256.HashData(x.ContentBefore ?? []))}|{Convert.ToHexString(SHA256.HashData(x.ContentAfter ?? []))}");
+    return string.Join("\n",rows.Concat(audit));
+}
+GeneralLedgerTransaction[] Lines(string id) => Db(id).GetGeneralLedgerTransactions().GetAll().Values.SelectMany(x=>x.GetLines()).ToArray();
+decimal Owned(string id, InventoryItem item) => Db(id).GetGeneralLedgerTransactions().GetAggregations().GetInventoryItemQtyOwned(item.Key,DateTime.MinValue,DateTime.MaxValue);
+decimal Physical(string id, InventoryItem item, CustomInventoryLocation loc) => Lines(id).Where(x=>x.InventoryItem?.Key==item.Key && x.InventoryLocation?.Key==loc.Key && x.GeneralLedgerAccount.IsInventoryOnHand && (x.Transaction.IsGeneralLedgerTransaction() || x.Transaction is GoodsReceipt || x.Transaction is DeliveryNote || x.Transaction is InventoryTransfer)).Sum(x=>x.QtyOnHand);
+decimal Value(string id, InventoryItem item) => Db(id).GetGeneralLedgerTransactions().GetAggregations().GetInventoryItemAmount(item.Key,DateTime.MinValue,DateTime.MaxValue);
+void Balanced(string id) => Eq(new GeneralLedger(id).GetTransactions().Sum(x=>x.BaseAmount),0m,"GL debits/credits");
+string LedgerFingerprint(string id) => string.Join("\n",new GeneralLedger(id).GetTransactions().Select(x=>$"{x.Transaction.Key}|{x.GeneralLedgerAccount.Key}|{x.InventoryItem?.Key}|{x.Date.Ticks}|{x.Qty}|{x.BaseAmount}").Order());
+void Reject(string id, string label, params ApplicationData.Action[] actions) {
+    var disk=Fingerprint(id); var ledger=LedgerFingerprint(id);
+    try { Apply(id,actions); }
+    catch(Exception ex) when(ex.GetType().Name=="BadRequestException") {
+        Check(Fingerprint(id)==disk,label+": persisted state changed after rejection");
+        Check(LedgerFingerprint(id)==ledger,label+": ledger changed after rejection");
+        Pass(label); return;
+    }
+    throw new Exception("Unexpected acceptance: "+label);
+}
+ApplicationData.Action Put(BusinessObject o) => new ApplicationData.CreateOrUpdateAction(o);
+var item = new InventoryItem { Key=Guid.NewGuid(), ItemName="Core item", UnitName="piece", ValuationMethod=ManagerServer.Model.Enums.InventoryValuationMethod.Manual,
+    MandiPackagingUnits=[new InventoryItem.MandiPackagingUnit { MandiUnitName="carton", MandiFactor=100m }] };
+var finished = new InventoryItem { Key=Guid.NewGuid(), ItemName="Finished item", UnitName="piece" };
+var customer = new Customer { Key=Guid.NewGuid(), Name="Customer A" };
+var other = new Customer { Key=Guid.NewGuid(), Name="Customer B" };
+var supplier = new Supplier { Key=Guid.NewGuid(), Name="Supplier" };
+var a = new CustomInventoryLocation { Key=Guid.NewGuid(), Name="A" };
+var b = new CustomInventoryLocation { Key=Guid.NewGuid(), Name="B" };
+string Fixture(string id) {
+    ((Task)Call(create,id)!).GetAwaiter().GetResult(); Db(id);
+    // New object instances per independent database, using the same stable IDs.
+    Save(id,item.DeepClone(),finished.DeepClone(),customer.DeepClone(),other.DeepClone(),supplier.DeepClone(),a.DeepClone(),b.DeepClone());
+    return id;
+}
+PurchaseInvoice Purchase(decimal qty, CustomInventoryLocation loc, DateTime? date=null) => new() {
+    Key=Guid.NewGuid(), IssueDate=date??day, Supplier=supplier.Key, AlsoActsAsGoodsReceipt=true, PurchaseInventoryLocation=loc.Key,
+    Lines=[new(){Item=item.Key,Qty=qty,PurchaseUnitPrice=2m}]
+};
+SalesInvoice Sale(decimal qty, CustomInventoryLocation loc, Guid? buyer=null, bool direct=true, Guid? order=null, DateTime? date=null) => new() {
+    Key=Guid.NewGuid(), IssueDate=date??day.AddDays(1), Customer=buyer??other.Key, AlsoActsAsDeliveryNote=direct, SalesInventoryLocation=loc.Key, SalesOrder=order,
+    Lines=[new(){Item=item.Key,Qty=qty,SalesUnitPrice=5m}]
+};
+SalesOrder Order(decimal qty) => new(){ Key=Guid.NewGuid(), Date=day.AddDays(1), Customer=customer.Key, Lines=[new(){Item=item.Key,Qty=qty,SalesUnitPrice=5m}] };
+DeliveryNote Delivery(decimal qty, Guid order) => new(){Key=Guid.NewGuid(), DeliveryDate=day.AddDays(2), Customer=customer.Key, SalesOrder=order, InventoryLocation=a.Key, Lines=[new(){Item=item.Key,Qty=qty}]};
+Guid CommitFor(string id, Guid key) {
+    using var sql = new SQLiteConnection(Path.Combine(root,"Businesses",id+".manager"));
+    return sql.Table<ApplicationData.Change>().ToArray().Where(x=>x.Object==key).OrderByDescending(x=>x.Timestamp).First().Commit;
+}
+try {
+    Reopen();
+    var basic=Fixture("basic");
+    Reject(basic,"zero stock sale rejected before first purchase",Put(Sale(1m,a)));
+    var buy=Purchase(10m,a); Save(basic,buy);
+    Eq(Owned(basic,item),10m,"purchase ownership"); Eq(Physical(basic,item,a),10m,"purchase receipt"); Balanced(basic); Pass("purchase persisted");
+    Reject(basic,"purchase 10, sale 11",Put(Sale(11m,a)));
+    var duplicated=Sale(6m,a); duplicated.Lines=[new(){Item=item.Key,Qty=6m,SalesUnitPrice=5m},new(){Item=item.Key,Qty=5m,SalesUnitPrice=5m}];
+    Reject(basic,"duplicate lines 6+5 over stock",Put(duplicated));
+    Reject(basic,"same transaction key supplied twice",Put(buy.DeepClone()),Put(buy.DeepClone()));
+    Reject(basic,"update and delete same transaction in batch",Put(buy.DeepClone()),new ApplicationData.DeleteAction(buy.Key));
+    Save(basic,new InventoryUnitCost { Key=Guid.NewGuid(), InventoryItem=item.Key, Date=day, UnitCost=2m });
+    var sale=Sale(10m,a); Save(basic,sale);
+    Eq(Owned(basic,item),0m,"sold all ownership"); Eq(Physical(basic,item,a),0m,"sold all physical"); Balanced(basic);
+    Eq(Value(basic,item),0m,"manual cost inventory value");
+    Eq(Lines(basic).Where(x=>x.Transaction.Key==sale.Key && x.IsCostOfGoodsSold && x.ProfitAndLossAccount!=null).Sum(x=>x.BaseAmount),20m,"actual manual COGS");
+    Pass("sale 10 and actual native manual cost / GL");
+    Reject(basic,"additional sale after exhaustion",Put(Sale(1m,a)));
+    Reject(basic,"delete historical purchase consumed by sale",new ApplicationData.DeleteAction(buy.Key));
+    var moved=(PurchaseInvoice)buy.DeepClone(); moved.IssueDate=day.AddDays(3);
+    Reject(basic,"move purchase after historical sale",Put(moved));
+    var saleCommit=CommitFor(basic,sale.Key); Check((bool)Call(undo,basic,saleCommit)!,"sale undo failed");
+    Eq(Owned(basic,item),10m,"undo ownership"); Eq(Physical(basic,item,a),10m,"undo physical"); Balanced(basic); Pass("undo sale persisted");
+
+    var warehouse=Fixture("warehouse"); Save(warehouse,Purchase(40m,a),Purchase(60m,b));
+    Reject(warehouse,"warehouse A cannot borrow B balance",Put(Sale(41m,a)));
+    var beforeValue=Value(warehouse,item);
+    Save(warehouse,new InventoryTransfer {Key=Guid.NewGuid(),Date=day.AddDays(1),InventoryLocation=a.Key,ToInventoryLocation=b.Key,Lines=[new(){Item=item.Key,Qty=20m}]});
+    Eq(Owned(warehouse,item),100m,"transfer owned"); Eq(Physical(warehouse,item,a),20m,"transfer source"); Eq(Physical(warehouse,item,b),80m,"transfer destination"); Eq(Value(warehouse,item),beforeValue,"transfer value"); Balanced(warehouse); Pass("native transfer invariant");
+
+    var reservation=Fixture("reservation"); Save(reservation,Purchase(100m,a)); var order=Order(30m); Save(reservation,order);
+    Eq(Owned(reservation,item),100m,"order ownership"); Eq(Physical(reservation,item,a),100m,"order physical");
+    Reject(reservation,"unrelated invoice 71 exceeds company free 70",Put(Sale(71m,a)));
+    var linked=Sale(10m,a,customer.Key,false,order.Key); Save(reservation,linked);
+    Eq(Owned(reservation,item),90m,"partial invoice ownership"); Eq(Physical(reservation,item,a),100m,"partial invoice no physical movement");
+    Save(reservation,Delivery(10m,order.Key)); Eq(Owned(reservation,item),90m,"delivery does not reduce ownership twice"); Eq(Physical(reservation,item,a),90m,"partial physical delivery");
+    Reject(reservation,"partial fulfillment leaves free 70",Put(Sale(71m,a)));
+    var cancelled=(SalesOrder)order.DeepClone(); cancelled.Cancelled=true; Save(reservation,cancelled);
+    Save(reservation,Sale(90m,a)); Eq(Physical(reservation,item,a),0m,"released balance consumed"); Balanced(reservation); Pass("partial fulfillment and cancellation without double posting (company level)");
+
+    var package=Fixture("package"); Save(package,new InventoryUnitCost{Key=Guid.NewGuid(),InventoryItem=item.Key,Date=day,UnitCost=2m}); var carton=Purchase(100m,a); var line=carton.Lines[0];
+    line.MandiPackageName="carton"; line.MandiPackageFactor=100m; line.MandiPackageQuantity=1m; line.MandiPackageBaseUnit="piece"; line.MandiPackageItemKey=item.Key.ToString();
+    Save(package,carton); Save(package,Sale(25m,a)); Eq(Owned(package,item),75m,"package ownership"); Eq(Physical(package,item,a),75m,"package physical"); Eq(Value(package,item),150m,"package retained value at explicit manual cost"); Balanced(package); Pass("one carton 100, sale 25, 75 remaining");
+    var bad=Purchase(99m,a); var bl=bad.Lines[0]; bl.MandiPackageName="carton"; bl.MandiPackageFactor=100m; bl.MandiPackageQuantity=1m; bl.MandiPackageBaseUnit="piece"; bl.MandiPackageItemKey=item.Key.ToString();
+    Reject(package,"inconsistent base unit quantity rejected",Put(bad));
+
+    var receiving=Fixture("receiving"); var financialPurchase=Purchase(10m,a); financialPurchase.AlsoActsAsGoodsReceipt=false; Save(receiving,financialPurchase);
+    Eq(Owned(receiving,item),10m,"invoice ownership"); Eq(Physical(receiving,item,a),0m,"not received yet");
+    Reject(receiving,"owned but not physically received cannot be shipped",Put(Sale(1m,a)));
+    Save(receiving,new GoodsReceipt {Key=Guid.NewGuid(),Date=day.AddDays(1),Supplier=supplier.Key,PurchaseInvoice=financialPurchase.Key,InventoryLocation=a.Key,Lines=[new(){Item=item.Key,Qty=10m}]});
+    Eq(Physical(receiving,item,a),10m,"goods receipt"); Eq(Owned(receiving,item),10m,"receipt does not increase ownership twice"); Balanced(receiving); Pass("separate purchase and goods receipt");
+
+    var returns=Fixture("returns"); Save(returns,Purchase(10m,a)); var returnedSale=Sale(4m,a); Save(returns,returnedSale);
+    Save(returns,new CreditNote{Key=Guid.NewGuid(),IssueDate=day.AddDays(2),Customer=other.Key,SalesInvoice=returnedSale.Key,AlsoActsAsDeliveryNote=true,SalesInventoryLocation=a.Key,Lines=[new(){Item=item.Key,Qty=2m,SalesUnitPrice=5m}]});
+    Eq(Owned(returns,item),8m,"sales return owned"); Eq(Physical(returns,item,a),8m,"sales return physical");
+    DebitNote ReturnPurchase(decimal qty)=>new(){Key=Guid.NewGuid(),IssueDate=day.AddDays(3),Supplier=supplier.Key,AlsoActsAsGoodsReceipt=true,PurchaseInventoryLocation=a.Key,Lines=[new(){Item=item.Key,Qty=qty,PurchaseUnitPrice=2m}]};
+    Save(returns,ReturnPurchase(3m)); Eq(Owned(returns,item),5m,"purchase return owned"); Eq(Physical(returns,item,a),5m,"purchase return physical"); Balanced(returns); Pass("native sales and purchase return movements");
+    Reject(returns,"purchase return 6 from 5",Put(ReturnPurchase(6m)));
+
+    var production=Fixture("production"); Save(production,Purchase(10m,a));
+    ProductionOrder Make(decimal qty)=>new(){Key=Guid.NewGuid(),Date=day.AddDays(1),AutomaticReference=true,InventoryLocation=a.Key,FinishedInventoryItem=finished.Key,Qty=1m,BillOfMaterials=[new(){BillOfMaterials=item.Key,Qty=qty}]};
+    Reject(production,"production consumption 11 from 10",Put(Make(11m)));
+    Save(production,Make(4m)); Eq(Physical(production,item,a),6m,"raw material consumption"); Eq(Physical(production,finished,a),1m,"finished output"); Balanced(production); Pass("production consumes actual raw material once");
+
+    var concurrent=Fixture("concurrent"); Save(concurrent,Purchase(10m,a));
+    using(var start=new Barrier(2)) {
+        async Task<bool> TrySale() => await Task.Run(()=>{ if(!start.SignalAndWait(TimeSpan.FromSeconds(15))) throw new TimeoutException("Concurrent test barrier"); try { Save(concurrent,Sale(6m,a)); return true; } catch(Exception ex) when(ex.GetType().Name=="BadRequestException"){return false;} });
+        var results=await Task.WhenAll(TrySale(),TrySale()); Check(results.Count(x=>x)==1,"concurrent oversell was not atomically rejected");
+    }
+    Eq(Physical(concurrent,item,a),4m,"concurrent physical"); Eq(Owned(concurrent,item),4m,"concurrent ownership"); Balanced(concurrent); Pass("two same-process concurrent sales of 6 from 10");
+    var persisted=Fingerprint(concurrent); var journal=LedgerFingerprint(concurrent);
+    Reopen(); Eq(Physical(concurrent,item,a),4m,"reopen physical"); Eq(Owned(concurrent,item),4m,"reopen ownership"); Check(Fingerprint(concurrent)==persisted,"reopen changed persisted records"); Check(LedgerFingerprint(concurrent)==journal,"reopen changed ledger"); Balanced(concurrent); Pass("restart/reopen SQLite and reconcile native ledger");
+    Console.WriteLine($"INVENTORY PERSISTENCE: {passed} cases passed; one process, synthetic fixtures, no browser or full financial statement comparison.");
+} finally {
+    setInstance.Invoke(null,[priorInstance]);
+    // Only remove our own uniquely named fixture, never existing business data.
+    try { Directory.Delete(root,true); } catch(IOException) { Console.Error.WriteLine("Fixture retained at "+root); }
+}

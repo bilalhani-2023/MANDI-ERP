@@ -1,0 +1,7 @@
+{
+  "active": "PACKAGE-01",
+  "state": "source_checkpoint_unverified",
+  "evidence": "Documentation/OMEGA-V5-CORE01B-evidence.json",
+  "scope_reference": "Documentation/OMEGA-V5-EXECUTION.md",
+  "all_packages_release_eligible": false
+}

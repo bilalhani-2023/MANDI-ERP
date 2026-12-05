@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slovensko — Daňové priznanie DPH</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* Page-level backdrop for the DPH tlačivo. The report's own styling lives in
+     styles.css so it applies in the index runner too. */
+  body { background: #ececec; }
+  h1 { font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+</style>
+</head>
+<body>
+
+<div class="page-nav"><a href="index.html">← Slovensko — účtovná lokalizácia</a></div>
+<h1>Daňové priznanie — Daň z pridanej hodnoty</h1>
+
+<div class="business-bar">
+  <label>Podnik
+    <select id="business" required></select>
+  </label>
+</div>
+
+<form id="reportControls">
+  <label>Obdobie
+    <select id="periodType">
+      <option value="month">Mesiac</option>
+      <option value="quarter">Štvrťrok</option>
+      <option value="custom">Vlastný rozsah</option>
+    </select>
+  </label>
+  <label class="period-control" data-types="month">Mesiac
+    <select id="month">
+      <option value="0">Január</option>
+      <option value="1">Február</option>
+      <option value="2">Marec</option>
+      <option value="3">Apríl</option>
+      <option value="4">Máj</option>
+      <option value="5">Jún</option>
+      <option value="6">Júl</option>
+      <option value="7">August</option>
+      <option value="8">September</option>
+      <option value="9">Október</option>
+      <option value="10">November</option>
+      <option value="11">December</option>
+    </select>
+  </label>
+  <label class="period-control" data-types="quarter" hidden>Štvrťrok
+    <select id="quarter">
+      <option value="0">Q1 (Jan–Mar)</option>
+      <option value="1">Q2 (Apr–Jún)</option>
+      <option value="2">Q3 (Júl–Sep)</option>
+      <option value="3">Q4 (Okt–Dec)</option>
+    </select>
+  </label>
+  <label class="period-control" data-types="month quarter">Rok
+    <select id="year"></select>
+  </label>
+  <label class="period-control" data-types="custom" hidden>Od
+    <input type="date" id="fromDate">
+  </label>
+  <label class="period-control" data-types="custom" hidden>Do
+    <input type="date" id="toDate">
+  </label>
+  <label>Spôsob účtovania
+    <select id="accounting">
+      <option value="0">Akruálne</option>
+      <option value="1">Hotovostné</option>
+    </select>
+  </label>
+  <button type="submit" class="primary">Vygenerovať</button>
+</form>
+
+<div id="reportOutput"></div>
+
+<script>const REPORT_ID = "b16afdac-1570-4f6d-9bd1-09feaeb966ed";</script>
+<script src="reports.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+PASS exact stock
+PASS single line oversell
+PASS both repeated rows show total 11 and deficit 1
+PASS other item remains valid
+PASS repeated exact
+PASS quantity edit clears warning
+PASS deleting line clears warning
+PASS reordering does not change group balance
+PASS changing selected item clears old group
+PASS zero quantity
+PASS zero stock
+PASS decimal exact
+PASS decimal shortage
+PASS unknown stock not shown as zero or green
+PASS missing stock on repeated item still contributes qty
+PASS differing snapshots use lower balance
+PASS case-insensitive GUID grouping
+PASS transfer source exact
+PASS transfer source shortage
+PASS delivery note source shortage
+PASS warehouse change never reuses old quantity
+PASS warehouse re-selection uses new scope
+PASS mixed stale snapshots do not overstate
+PASS production ingredients grouped
+PASS write off grouped
+PASS sales with delivery uses combined scope
+PASS sales mode switch invalidates old snapshot
+PASS unassigned location displayed explicitly
+PASS invalid decimal warning
+PASS empty and sparse input safe
+PASS negative quantity does not offset positive demand
+PASS Vue computed updates on qty, add, remove, and warehouse change
+32 tests passed
+
+PASS zero disabled; 10 can be selected
+PASS 11 rejected before assigning; 10 accepted
+PASS first line exhausted: subsequent selection denied
+PASS reduce from 10 to 7 restores 3; 4 rejected
+PASS delete line restores quantity
+PASS replace item restores old item
+PASS warehouse scope change fails closed for old snapshot
+PASS date change fails closed for old snapshot
+PASS date normalized
+PASS exact decimals
+PASS current line excluded from other allocation
+PASS copy cannot exceed stock
+PASS non-inventory line unchanged
+PASS negative qty cannot offset positive demand
+PASS invalid numeric allocation fails closed
+PASS missing inventory snapshot fails closed if identified
+PASS actual Vue computed context invalidates after input and deletion
+PASS actual select2 callback marks exhausted disabled and cancels selecting event
+PASS actual quantity input retains rejected text but does not commit until corrected
+19 preventive tests passed
+Local helper benchmark (1000 lines, 100 items, 10 lookups, 40 repetitions): median 6.92 ms; p95 11.49 ms. Not a server or Windows benchmark.
+
+PASS rejected quantity cancels actual HTMX request before serialization
+PASS corrected quantity permits existing serialization
+PASS non-form HTMX request unchanged
+PASS lower repeated stock snapshot remains authoritative for local maximum
+PASS scale 100 to 250 with 20 and 10 ingredients; no source mutations
+PASS reject combined repeated ingredient shortage
+PASS exact combined ingredient allocation accepted
+PASS invalid output rejected
+PASS rounding explicitly to six decimal places
+PASS stale warehouse data blocks preview
+PASS missing snapshot blocks preview
+PASS self-consumption blocks preview
+PASS empty materials blocked
+PASS invalid zero ingredient blocked
+14 V066 tests passed
+
+PASS initial 3 cards
+PASS Arabic normalization and digits
+PASS inactive excluded from sellable fixture
+PASS negative availability displayed
+PASS combined filter and empty state
+PASS reset
+PASS narrow viewport no horizontal overflow
+PASS desktop grid
+Fixture filter 50 cards, 40 repetitions: median 0.20 ms; p95 0.60 ms (JS DOM update only).
+
+C# build/registry tests: NOT RUN; SDK unavailable.
