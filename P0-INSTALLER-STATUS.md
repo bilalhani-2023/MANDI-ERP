@@ -1,8 +1,9 @@
-# P0.3 compatibility and recovery — first validation batch
-Derived from 5783d6d in a separate branch to allow P0.2 installer CI to finish independently. No main merge.
-- Redundant state journal and independent guard, no fallback on missing/corrupt/mismatched replicas. A partial state write deliberately blocks boot; automatic repair of divergent replicas is NOT yet implemented. Legacy P0.2 unsigned state needs explicit migration; loss of all journal and guard evidence cannot be distinguished from new installation.
-- Exact shell/runtime/backend protocol and schema profile contract signed into packages. Schema profile is not a migration version; actual schema inventory and logical accounting outputs compared offline. Report figures derived from native general ledger, not rendered native report endpoints.
-- Offline executable reads synthetic SQLite business fixtures and compares documents, audit, ledger, balances, receivable/payable, inventory, and schema. CI initially compares two copies with SAME published executable. Actual distinct installed revisions and accounting mutation tests remain mandatory.
-- Managed backend and offline snapshot/copy use same exclusive OS file lease. Does not protect against unmanaged legacy processes or out-of-band tools. Runtime preflight and recovery use isolated copies; never overwrite original data. Recovery only if prior engine opens current data and matches recorded accounting snapshot. No recovery from damaged journal yet.
-- Production public key can be provided via authorized repository variable; no private key accepted. No production key configured here. Functional browser/report tests, actual live recovery, crash durability, full accounting coverage and performance benchmarks pending.
-- Installer NSIS, shortcut, paths unchanged; no production approval.
+# P0.4 — full package staging foundation
+Base: d71f79f, successful Windows run 47553359381. P0.3 acceptance gaps remain.
+- Reuse MANDIUP1 signed manifest, streamed payload and slot integrity checks for explicit app-full packages. Backend apply remains backend-only by default and rejects full packages.
+- Full package includes Electron executable, resources/app.asar, modified backend and runtime. No external activation coordinator or installed shell replacement yet; no full-app import button enabled.
+- CI stages a real win-unpacked package with ephemeral key and launches staged app at its unchanged shell version. This is not a two-release update test. Test records diagnostic timings and test process RSS only.
+- Explicit guarded journal replica repair utility, not yet exposed through production UI. No selection of divergent valid replica, no missing-guard fallback.
+- Pin Electron and electron-builder to existing lockfile versions. Preserve NSIS config, paths, and shortcuts.
+- Public key build path retained; key rotation, offline signing operations, Windows certificate, actual isolated offline operation, distinct versions, full recovery and long-duration performance remain open.
+- Permanent risks: ENGINEERING-RISKS.md. No production authorization.

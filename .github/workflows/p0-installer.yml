@@ -1,7 +1,7 @@
 name: P0 Windows installer acceptance
 on:
   push:
-    branches: ['p0/installer-update-engine','p0/compatibility-recovery']
+    branches: ['p0/installer-update-engine','p0/compatibility-recovery','p0/full-app-updates']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -34,6 +34,8 @@ jobs:
           python-version: '3.12'
       - name: Audit immutable baseline and authorized P0 changes
         run: python scripts/audit-p0.py
+      - name: Journal guarded repair regressions
+        run: node Tests/mandi-journal-repair.test.cjs
       - name: Build modified accounting engine
         shell: pwsh
         run: |
@@ -47,8 +49,9 @@ jobs:
           foreach ($p in $projects) {
             if ($p.BaseName -eq 'InventoryPersistence') { $env:MANDI_CI_FIXTURE_EXPORT=Join-Path $env:RUNNER_TEMP 'mandi-accounting-fixture' }
             dotnet run --project $p.FullName -c Release
+            $testExit=$LASTEXITCODE
             Remove-Item Env:MANDI_CI_FIXTURE_EXPORT -ErrorAction SilentlyContinue
-            if ($LASTEXITCODE -ne 0) { throw "Failed: $($p.Name)" }
+            if ($testExit -ne 0) { throw "Failed: $($p.Name)" }
           }
       - name: Run JS and source-updater regressions
         shell: pwsh
@@ -122,6 +125,11 @@ jobs:
           $hash=(Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
           Set-Content evidence/SHA256SUMS.txt "$hash  MANDI-ERP-Setup.exe"
           Set-Content evidence/STATUS.txt 'Installer smoke and uninstall persistence only. Unsigned. No executable update acceptance; not approved for production.'
+      - name: Signed full application staging and real packaged launch
+        shell: pwsh
+        run: |
+          node Tests/mandi-full-app-package.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Full application package staging test failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: P0-unsigned-installer-candidate-NOT-RELEASE
