@@ -59,32 +59,7 @@ try{
    Get-Content (Join-Path $dir 'public-fingerprints.json')
    Say "المجلد: $dir"
    Say 'احتفظ بنسخة احتياطية مشفرة من المجلد وكلمة المرور في مكان آمن.'
-   $answer=Read-Host 'هل تسمح برفع مفاتيح التوقيع إلى GitHub Actions Secrets في مستودعك الخاص؟ اكتب YES للموافقة'
-   if($answer -ceq 'YES'){
-     if(!(Get-Command gh -ErrorAction SilentlyContinue)){throw 'يلزم GitHub CLI المجاني من https://cli.github.com ثم إعادة فتح الأداة والموافقة.'}
-     # Owner controls repository and must have reviewed workflow/write permissions.
-     & gh auth status --hostname github.com
-     if($LASTEXITCODE -ne 0){& gh auth login --hostname github.com --web --git-protocol https; if($LASTEXITCODE -ne 0){throw 'لم يكتمل تسجيل الدخول.'}}
-     $infoRaw=& gh repo view $repo --json nameWithOwner,visibility,viewerPermission
-     if($LASTEXITCODE -ne 0){throw 'تعذر التحقق من صلاحيات المستودع.'}
-     $info=$infoRaw | ConvertFrom-Json
-     if($info.nameWithOwner -ne $repo -or $info.visibility -ne 'PRIVATE' -or $info.viewerPermission -ne 'ADMIN'){throw 'يلزم حساب مدير للمستودع الخاص المحدد.'}
-     $existing=& gh secret list --repo $repo --json name
-     if($LASTEXITCODE -ne 0){throw 'تعذر التحقق من أسماء الأسرار.'}
-     $names=@(($existing | ConvertFrom-Json) | ForEach-Object {$_.name})
-     if(@($names | Where-Object {$_ -in @('MANDI_DEV_SIGNING_KEY','MANDI_DEV_WINDOWS_PFX','MANDI_DEV_WINDOWS_PFX_PASSWORD')}).Count){
-       $confirm=Read-Host 'توجد أسرار توقيع مسبقة. لا تستبدلها إلا إن كانت تخص نفس الهوية. اكتب SAME-KEYS لإعادة رفع الهوية نفسها'
-       if($confirm -cne 'SAME-KEYS'){throw 'تم إلغاء الرفع دون تغيير الأسرار.'}
-     }
-     $decrypted.pem | & gh secret set MANDI_DEV_SIGNING_KEY --repo $repo
-     if($LASTEXITCODE -ne 0){throw 'تعذر رفع مفتاح التحديث.'}
-     [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $dir 'dev-publisher.pfx'))) | & gh secret set MANDI_DEV_WINDOWS_PFX --repo $repo
-     if($LASTEXITCODE -ne 0){throw 'تعذر رفع الشهادة.'}
-     # CI strips the single newline appended by the PowerShell stdin pipeline from the password.
-     $secret | & gh secret set MANDI_DEV_WINDOWS_PFX_PASSWORD --repo $repo
-     if($LASTEXITCODE -ne 0){throw 'تعذر رفع كلمة مرور الشهادة.'}
-     Say 'تم رفع الأسرار الثلاثة إلى GitHub. لا ترسلها في المحادثة. أرسل فقط public-fingerprints.json.'
-   }else{Say 'لم يتم رفع أي أسرار. يمكنك إعادة فتح الأداة لاحقاً.'}
+   Say 'المفاتيح تبقى محلياً. لا يمكن رفعها إلى GitHub. أرسل البصمات العامة فقط.'
  }finally{$secret=$null;$raw=$null;$decrypted=$null;$pw=$null}
 }catch{Write-Host $_.Exception.Message -ForegroundColor Red}
 finally{Read-Host 'اضغط Enter للإغلاق' | Out-Null}
