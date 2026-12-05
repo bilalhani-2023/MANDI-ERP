@@ -2,6 +2,8 @@ param([Parameter(Mandatory)][string]$Work)
 $ErrorActionPreference='Stop'
 if($env:GITHUB_ACTIONS -ne 'true'){throw 'CI only'}
 $release=Test-Path -LiteralPath 'internal-release-request.json'
+# The existing integrated build is not an isolated signer. Fail before reading any owner secrets.
+if($release){throw 'SEC-06 BLOCKED: owner-key release requires a separately isolated signing stage; integrated builder may use test keys only'}
 $pem=$env:MANDI_DEV_SIGNING_KEY
 $pfx64=$env:MANDI_DEV_WINDOWS_PFX
 $password=$env:MANDI_DEV_WINDOWS_PFX_PASSWORD

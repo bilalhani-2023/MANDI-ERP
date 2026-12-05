@@ -39,6 +39,8 @@ jobs:
           $age=[DateTime]::UtcNow-[DateTime]::Parse($r.budgetCheckedUtc).ToUniversalTime()
           if($r.purpose -ne 'internal-development-only' -or $r.zeroAdditionalSpend -ne $true -or $r.freeQuotaConfirmed -ne $true -or $age.TotalHours -lt 0 -or $age.TotalHours -gt 24 -or $r.reviewerKeySha256 -notmatch '^[a-f0-9]{64}$'){throw 'Owner quota / review authorization incomplete'}
           ./scripts/security/defender-preflight.ps1
+          # Avoid expensive builds until the owner-key signing stage has been separated from dependencies.
+          if(Test-Path internal-release-request.json){throw 'SEC-06 BLOCKED: isolated owner-key signing stage not yet implemented'}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -72,9 +74,6 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          MANDI_DEV_SIGNING_KEY: ${{ secrets.MANDI_DEV_SIGNING_KEY }}
-          MANDI_DEV_WINDOWS_PFX: ${{ secrets.MANDI_DEV_WINDOWS_PFX }}
-          MANDI_DEV_WINDOWS_PFX_PASSWORD: ${{ secrets.MANDI_DEV_WINDOWS_PFX_PASSWORD }}
         run: ./scripts/test-first-internal-delivery.ps1
       - name: Produce initial security decision
         if: always()
