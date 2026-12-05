@@ -85,7 +85,7 @@ jobs:
             throw 'Security prerequisites incomplete'
           }
           node scripts/security/release-gate.cjs (Join-Path (Get-Location) 'internal-development-candidate') (Join-Path (Get-Location) 'first-update-evidence') (Join-Path (Get-Location) 'internal-release-request.json')
-          if($LASTEXITCODE -ne 0){Write-Host 'Candidate not authorized. No delivery artifact will be uploaded.'}
+          if($LASTEXITCODE -ne 0){throw 'Mandatory security evidence incomplete or failed; candidate blocked. No delivery artifact will be uploaded.'}
       - name: Retain exact candidate locally for independent review
         if: always()
         shell: pwsh
