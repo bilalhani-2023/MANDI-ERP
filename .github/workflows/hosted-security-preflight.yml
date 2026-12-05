@@ -21,6 +21,14 @@ jobs:
           New-Item -ItemType Directory -Force evidence | Out-Null
           $result=@{runner=$env:RUNNER_OS;utc=[DateTime]::UtcNow.ToString('o');status='BLOCKED';scanPerformed=$false;releaseAuthorized=$false}
           try {
+            # Only strengthen protection on this disposable hosted VM, before private checkout.
+            # Never weaken Defender or send private samples. No restart or paid runner.
+            $result.initialProtection=Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,AMServiceEnabled
+            Set-MpPreference -SubmitSamplesConsent 2 -ErrorAction Stop
+            if([int](Get-MpPreference).SubmitSamplesConsent -ne 2){throw 'Cannot enforce NeverSend before private checkout'}
+            $service=Get-Service -Name WinDefend -ErrorAction Stop
+            if($service.Status -ne 'Running'){Start-Service -Name WinDefend -ErrorAction Stop}
+            Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop
             $s=Get-MpComputerStatus
             $p=Get-MpPreference
             $result.antivirus=$s.AntivirusEnabled
@@ -30,6 +38,10 @@ jobs:
             if(!$s.AntivirusEnabled -or !$s.RealTimeProtectionEnabled -or !$s.AMServiceEnabled){throw 'Defender protection unavailable'}
             if([int]$p.SubmitSamplesConsent -ne 2){throw 'Private sample submission is not NeverSend; no checkout'}
             if(@($p.ExclusionPath | Where-Object {$_}).Count -or @($p.ExclusionProcess | Where-Object {$_}).Count -or @($p.ExclusionExtension | Where-Object {$_}).Count){throw 'Defender exclusions require review'}
+            Update-MpSignature -ErrorAction Stop
+            $s=Get-MpComputerStatus
+            if(!$s.AntivirusEnabled -or !$s.RealTimeProtectionEnabled -or !$s.AMServiceEnabled -or !$s.AntivirusSignatureVersion -or $s.AntivirusSignatureAge -gt 1 -or [int](Get-MpPreference).SubmitSamplesConsent -ne 2){throw 'Protection or definitions failed final verification'}
+            $result.signature=$s.AntivirusSignatureVersion
             $result.status='PREFLIGHT_ONLY'
           } catch {
             $result.reason=$_.Exception.Message
