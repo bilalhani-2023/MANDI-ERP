@@ -6,7 +6,6 @@ const http = require('http');
 const path = require('path');
 const { app } = require('electron');
 const { loadConfig } = require('./config-manager');
-const preview=require('./mandi-preview');
 
 /**
  * Helper function to resolve paths differently for development vs packaged app
@@ -101,7 +100,6 @@ function defaultDataPath() {
   return path.join(process.env.LOCALAPPDATA || app.getPath('appData'),'MANDI ERP Data','Data');
 }
 function dataPath() {
-  if(preview.enabled)return preview.data();
   const configured=loadConfig().dataPath;
   const data=path.resolve(configured || defaultDataPath());
   const forbidden=[path.join(app.getPath('documents'),'Manager.io'),path.join(process.env.LOCALAPPDATA || app.getPath('appData'),'Manager'),path.dirname(process.execPath)];
