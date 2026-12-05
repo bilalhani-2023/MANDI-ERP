@@ -1,0 +1,52 @@
+name: Portable 0.6.11 preview
+on:
+  push:
+    branches: ['p0/first-update-internal']
+    paths: ['.github/workflows/first-preview.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mandi-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      MANDI_DEV_MODE: '0'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Source/ManagerDesktop/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow
+      - name: Package previously accepted executable and verify isolated preview
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/build-isolated-preview.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Preview-acceptance-evidence
+          path: preview-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: MANDI-ERP-0.6.11-Preview
+          path: MANDI-ERP-0.6.11-Preview/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 1

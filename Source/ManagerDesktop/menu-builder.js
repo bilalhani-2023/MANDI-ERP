@@ -2,6 +2,7 @@
 const { Menu, dialog, app, shell, BrowserWindow } = require('electron');
 const { loadConfig, saveConfig } = require('./config-manager');
 const state = require('./window-state');
+const preview=require('./mandi-preview');
 const { configureExternalLinkHandling, createWindow } = require('./window-utils');
 const PrintPreview = require('./print-preview');
 const fs = require('fs');
@@ -46,6 +47,7 @@ function createApplicationMenu(win, port) {
       submenu: [
         {
           label: 'Change Data Folder...',
+          enabled: !preview.enabled,
           click: async () => {
             const focusedWindow = BrowserWindow.getFocusedWindow();
             const result = await dialog.showOpenDialog(focusedWindow, {
@@ -81,6 +83,7 @@ function createApplicationMenu(win, port) {
         },
         {
           label: 'Reset Data Folder',
+          enabled: !preview.enabled,
           click: async () => {
             const focusedWindow = BrowserWindow.getFocusedWindow();
             const config = loadConfig();

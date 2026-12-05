@@ -1,5 +1,7 @@
 // main-new.js - Main process entry point with multi-window tab support
 const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
+const preview=require('./mandi-preview');
+if(preview.enabled){app.setName('MANDI ERP');app.setPath('userData',preview.profile());}
 const state = require('./window-state');
 const WindowManager = require('./window-manager');
 const { createApplicationMenu, createContextMenu, updateNavigationMenu } = require('./menu-builder');
@@ -14,10 +16,10 @@ const accounting=require('./mandi-accounting-probe');
 const {resolvePath} = require('./backend-manager');
 const path = require('path');
 app.setName('MANDI ERP');
-const profile=path.join(app.getPath('appData'),'MANDI ERP');
+const profile=preview.enabled?preview.profile():path.join(app.getPath('appData'),'MANDI ERP');
 fs.mkdirSync(profile,{recursive:true});
 app.setPath('userData',profile);
-app.setAppUserModelId('com.mandiyemen.erp');
+app.setAppUserModelId(preview.enabled?'com.mandiyemen.erp.preview':'com.mandiyemen.erp');
 const PrintPreview = require('./print-preview');
 const updateRoot=path.join(profile,'Updates');
 const initialVersion=app.getVersion();
@@ -52,6 +54,7 @@ async function checkOnline(channel,automatic=false){
  finally{onlineBusy=false;for(const w of BrowserWindow.getAllWindows())w.setProgressBar(-1);}
 }
 global.openMandiUpdates=async()=>{
+ if(preview.enabled){await dialog.showMessageBox({title:'مركز التحديثات — نسخة تجريبية',message:'نسخة معاينة مستقلة 0.6.11. نزّل الإصدار التجريبي التالي من المستودع الخاص. لا يوجد مفتاح تحديث دائم في هذه النسخة.'});return;}
  if(updating||onlineBusy)return;
  const s=updater.readState(updateRoot,initialVersion);
  const identity=await currentIdentity();
@@ -605,7 +608,7 @@ if (!app.requestSingleInstanceLock()) {
           if(!wc.isLoadingMainFrame())void observe();
         }
       }
-      if(!process.argv.includes('--mandi-ci-probe'))setTimeout(()=>checkOnline('stable',true),15000).unref();
+      if(!preview.enabled&&!process.argv.includes('--mandi-ci-probe'))setTimeout(()=>checkOnline('stable',true),15000).unref();
       if (process.argv.includes('--mandi-ci-probe') && process.env.MANDI_CI_PROBE_FILE) {
         fs.writeFileSync(process.env.MANDI_CI_PROBE_FILE,JSON.stringify({version:updater.readState(updateRoot,initialVersion).version,buildIdentity:await currentIdentity(),shellVersion:app.getVersion(),electronVersion:process.versions.electron,backendDir:boot.dir,dataPath:dataPath(),profile,port,windowCreated:!!firstWindow}));
         app.quit();
