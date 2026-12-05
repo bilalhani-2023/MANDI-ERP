@@ -538,7 +538,7 @@ if (!app.requestSingleInstanceLock()) {
       Menu.setApplicationMenu(updatedMenu);
       bootReady=true;
       if (process.argv.includes('--mandi-ci-probe') && process.env.MANDI_CI_PROBE_FILE) {
-        fs.writeFileSync(process.env.MANDI_CI_PROBE_FILE,JSON.stringify({version:updater.readState(updateRoot,initialVersion).version,dataPath:dataPath(),profile,port,windowCreated:!!firstWindow}));
+        fs.writeFileSync(process.env.MANDI_CI_PROBE_FILE,JSON.stringify({version:updater.readState(updateRoot,initialVersion).version,shellVersion:app.getVersion(),electronVersion:process.versions.electron,backendDir:boot.dir,dataPath:dataPath(),profile,port,windowCreated:!!firstWindow}));
         app.quit();
       }
       

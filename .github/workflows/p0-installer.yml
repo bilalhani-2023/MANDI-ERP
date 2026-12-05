@@ -13,7 +13,7 @@ concurrency:
 jobs:
   installer:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       MANDI_DEV_MODE: '0'
@@ -130,6 +130,9 @@ jobs:
         run: |
           node Tests/mandi-full-app-package.test.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Full application package staging test failed' }
+      - name: Three real NSIS versions and two in-place upgrades
+        shell: pwsh
+        run: ./scripts/test-nsis-upgrades.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: P0-unsigned-installer-candidate-NOT-RELEASE

@@ -1,7 +1,7 @@
 'use strict';
 // This policy describes a narrowly supported transition, not arbitrary backward compatibility.
 // Actual SQLite schema and accounting outputs must also match when running both engines.
-const MATRIX=Object.freeze({shell:'0.6.9',electron:'44.5.1',backendProtocol:1,snapshotProtocol:1,schemaProfile:'manager-sqlite-protobuf-v1'});
+const MATRIX=Object.freeze({shell:require('./package.json').version,electron:'44.5.1',backendProtocol:1,snapshotProtocol:1,schemaProfile:'manager-sqlite-protobuf-v1'});
 function validate(c){if(!c||Object.keys(MATRIX).some(k=>c[k]!==MATRIX[k]))throw Error('Unsupported shell/backend/database compatibility contract');}
 function validateRuntime(shell,electron){if(shell!==MATRIX.shell||electron!==MATRIX.electron)throw Error('Unsupported Electron shell/runtime');}
 function compare(before,after){

@@ -7,3 +7,8 @@ Base: d71f79f, successful Windows run 47553359381. P0.3 acceptance gaps remain.
 - Pin Electron and electron-builder to existing lockfile versions. Preserve NSIS config, paths, and shortcuts.
 - Public key build path retained; key rotation, offline signing operations, Windows certificate, actual isolated offline operation, distinct versions, full recovery and long-duration performance remain open.
 - Permanent risks: ENGINEERING-RISKS.md. No production authorization.
+
+## P0.4 second batch
+- Standard NSIS in-place upgrade acceptance added: actual 0.6.9 / 0.6.10 / 0.6.11 shell builds and distinct backend assembly versions, native accounting snapshots on copies of real synthetic businesses, real config and both shortcuts. This direct CI invocation is NOT signed in-app activation. The existing update state may still report the old backend version; explicitly recorded as unresolved migration risk.
+- Guarded journal repair integrated at exclusive startup. Ambiguous divergent replicas and missing guard still fail closed.
+- ADR-004 records standard NSIS approach. No extra runtime, no production authorization, no main merge.

@@ -106,7 +106,13 @@ async function cleanup(root,s){
 async function recover(root,initial,{exclusive=false}={}){
  if(!exclusive)throw Error('Recovery requires exclusive desktop ownership');
  await fsp.mkdir(root,{recursive:true});
- const s=readState(root,initial);
+ let s;
+ try{s=readState(root,initial);}catch(original){
+  // Only repair a missing/corrupt replica against the independent guard under the app singleton.
+  // Valid divergent replicas and missing guards remain blocked.
+  try{journal.repair(root,{exclusive});}catch(repairError){throw Error(original.message+'; '+repairError.message);}
+  s=readState(root,initial);
+ }
  if(!journal.read(root))writeState(root,s);
  const p=s.pending;
  if(p?.phase===PHASE.HealthCheck){transition(root,s,PHASE.RecoveryRequired,{error:'Interrupted after live startup began; do not downgrade or restore old accounting data'});}
