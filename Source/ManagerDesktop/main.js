@@ -21,6 +21,13 @@ app.setAppUserModelId('com.mandiyemen.erp');
 const PrintPreview = require('./print-preview');
 const updateRoot=path.join(profile,'Updates');
 const initialVersion=app.getVersion();
+ // CI-only observation of lifecycle; never changes startup, authorization or activation.
+ const lifecycleFile=process.env.GITHUB_ACTIONS==='true'&&process.env.MANDI_CI_LIFECYCLE_FILE;
+ function lifecycle(event,details={}){
+   if(!lifecycleFile)return;
+   try{fs.appendFileSync(lifecycleFile,JSON.stringify({event,pid:process.pid,at:new Date().toISOString(),...details})+'\n');}catch(e){console.error('CI lifecycle observation failed:',e.message);}
+ }
+ lifecycle('process-start',{exe:process.execPath,shell:initialVersion});
 const bundled=resolvePath('ManagerServer');
 let updating=false,onlineBusy=false;
 const downloadCache=path.join(profile,'UpdateDownloads');
@@ -91,7 +98,7 @@ async function installMandiUpdate(file){
    return {elapsedMs:Date.now()-started,unchangedCopy:true,baseline,accounting:before};
   }finally{if(child)await stopBackend(child);await fs.promises.rm(temp,{recursive:true,force:true});}
  },
- restart:async()=>{liveAttempt=true;app.relaunch();app.quit();}
+ restart:async()=>{liveAttempt=true;lifecycle('relaunch-requested');app.relaunch();app.quit();}
  });
  }catch(err){
   dialog.showErrorBox('مركز التحديثات',err.message);
@@ -166,10 +173,12 @@ global.reopenLastClosedTab = () => {
 
 // Ensure only one instance of the app runs at a time
 if (!app.requestSingleInstanceLock()) {
+  lifecycle('singleton-rejected');
   app.quit();
 } else {
   // Handle when user tries to open a second instance
   let bootReady=false;
+  lifecycle('singleton-acquired');
   app.on('second-instance', () => {
     if(!bootReady||updating)return;
     const windows = BrowserWindow.getAllWindows();
@@ -540,9 +549,11 @@ if (!app.requestSingleInstanceLock()) {
     if(boot.pending){const pending=updater.readState(updateRoot,initialVersion).pending;
       if(!pending.preflight?.unchangedCopy||JSON.stringify(pending.preflight.baseline)!==JSON.stringify(await updater.fingerprint(dataPath())))throw Error('Live data changed since preflight; recovery required');}
     backend = startBackend(port,{application:boot.dir});
+    lifecycle('backend-spawned',{backendPid:backend.pid,pending:boot.pending});
 
     // Monitor backend process for crashes/exits
     backend.on('exit', (code, signal) => {
+      lifecycle('backend-exited',{code,signal});
       console.error('ManagerServer process exited unexpectedly');
       console.error(`Exit code: ${code}, Signal: ${signal}`);
     });
@@ -554,6 +565,7 @@ if (!app.requestSingleInstanceLock()) {
     try {
       // Wait for backend server to be ready
       await waitForPort(port, backend);
+      lifecycle('backend-http-ready',{backendPid:backend.pid});
       
       if(boot.pending){
         const hidden=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
@@ -565,7 +577,8 @@ if (!app.requestSingleInstanceLock()) {
           const unchanged=JSON.stringify(pending.preflight.baseline)===JSON.stringify(await updater.fingerprint(dataPath()));
           if(!unchanged)throw Error('Live data bytes changed; automatic downgrade blocked');
           await updater.commitActivation(updateRoot,initialVersion,{backend:true,renderer:true,database:true,method:'conservative-byte-equality; not a full accounting audit'});
-        }finally{hidden.destroy();}
+          lifecycle('activation-committed',{version:updater.readState(updateRoot,initialVersion).version});
+        }finally{lifecycle('health-window-destroy-start');hidden.destroy();lifecycle('health-window-destroy-end');}
       }
       // Create the first window (winState already loaded above)
       const firstWindow = windowManager.createWindow({
@@ -577,6 +590,21 @@ if (!app.requestSingleInstanceLock()) {
       const updatedMenu = createApplicationMenu(firstWindow, port);
       Menu.setApplicationMenu(updatedMenu);
       bootReady=true;
+      lifecycle('user-window-created',{windowId:firstWindow.id});
+      if(lifecycleFile){
+        const wd=windowManager.windows.get(firstWindow.id);
+        const wc=wd?.tabs.find(t=>t.id===wd.activeTabId)?.webContents;
+        if(wc){
+          const observe=async()=>{
+            try{
+              const ready=await wc.executeJavaScript('document.readyState === "complete" && !!document.body && document.body.innerText.trim().length > 0');
+              if(ready&&firstWindow.isVisible()&&!firstWindow.isDestroyed()&&wc.getURL().startsWith('http://127.0.0.1:'+port+'/'))lifecycle('user-window-rendered',{windowId:firstWindow.id,backendPid:backend.pid});
+            }catch(e){lifecycle('user-window-observation-error');}
+          };
+          wc.on('did-finish-load',observe);
+          if(!wc.isLoadingMainFrame())void observe();
+        }
+      }
       if(!process.argv.includes('--mandi-ci-probe'))setTimeout(()=>checkOnline('stable',true),15000).unref();
       if (process.argv.includes('--mandi-ci-probe') && process.env.MANDI_CI_PROBE_FILE) {
         fs.writeFileSync(process.env.MANDI_CI_PROBE_FILE,JSON.stringify({version:updater.readState(updateRoot,initialVersion).version,buildIdentity:await currentIdentity(),shellVersion:app.getVersion(),electronVersion:process.versions.electron,backendDir:boot.dir,dataPath:dataPath(),profile,port,windowCreated:!!firstWindow}));
@@ -600,6 +628,7 @@ if (!app.requestSingleInstanceLock()) {
   // Preserve accounting data: request a graceful host shutdown and never kill a live writer.
   let quitting=false, stopped=false;
   app.on('before-quit',event=>{
+    lifecycle('before-quit',{bootReady,updating,stopped});
     if(stopped)return;
     event.preventDefault();
     if(quitting)return;
@@ -621,6 +650,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {
     // The hidden activation-health window is destroyed before the first user window.
     // Do not quit during startup; explicit error/decline paths still quit normally.
+    lifecycle('window-all-closed',{bootReady,updating,quitSuppressed:!bootReady});
     if (!bootReady) return;
     if (process.platform !== 'darwin') {
       app.quit();

@@ -110,6 +110,7 @@ try {
  if($server.HasExited){throw 'HTTPS server failed'}
  Setup $bootstrap $true
  Links
+ $env:MANDI_CI_LIFECYCLE_FILE=Join-Path $evidence 'electron-lifecycle.jsonl'
  python Tests/first-update-ci-ui.py $target $profile $evidence
  Check 'Actual Update Center delivery failed'
  $journal=Get-Content (Join-Path $profile 'Updates/state.json') -Raw | ConvertFrom-Json
@@ -117,22 +118,38 @@ try {
  $requests=@(Get-Content (Join-Path $work 'https-requests.jsonl') | ForEach-Object {$_ | ConvertFrom-Json})
  if(!($requests | Where-Object {$_.path -eq '/stable/index.json'}) -or !($requests | Where-Object {$_.path -like '*.mandiupdate' -and $_.bytes -gt 0})){throw 'No actual HTTPS package transfer'}
  Copy-Item (Join-Path $work 'https-requests.jsonl') $evidence
- # A committed journal is not yet a ready interactive window; require both within a bounded deadline.
+ # Verify actual restart, visible rendered window and ownership of the live accounting listener.
  $windows=@()
  $deadline=[DateTime]::UtcNow.AddSeconds(90)
+ $active=Join-Path $profile 'Updates/versions/0.6.11'
+ $expectedBackend=Join-Path $active 'ManagerServer.exe'
+ $expectedHash=(Get-FileHash (Join-Path $candidate 'ManagerServer.exe')).Hash
+ $ready=$false
+ $lastReason='No readiness evidence yet'
  while([DateTime]::UtcNow -lt $deadline){
-   $windows=@(Get-Process -Name 'MANDI ERP' -ErrorAction SilentlyContinue | Where-Object {$_.Path -eq $target -and $_.MainWindowHandle -ne 0})
-   if($windows.Count){
-     try {
-       $http=Invoke-WebRequest -Uri 'http://127.0.0.1:15986/' -TimeoutSec 3
-       if($http.StatusCode -eq 200 -and $http.Content.Length -gt 0){break}
-     }catch{}
-     $windows=@()
-   }
+   try {
+     $events=@(Get-Content $env:MANDI_CI_LIFECYCLE_FILE | ForEach-Object {$_ | ConvertFrom-Json})
+     $restart=$events | Where-Object {$_.event -eq 'relaunch-requested'} | Select-Object -Last 1
+     $committed=$events | Where-Object {$_.event -eq 'activation-committed' -and $_.version -eq '0.6.11'} | Select-Object -Last 1
+     if(!$restart -or !$committed -or $restart.pid -eq $committed.pid){throw 'No distinct restarted Electron process'}
+     if(Get-Process -Id $restart.pid -ErrorAction SilentlyContinue){throw 'Old Electron main process still running'}
+     $render=$events | Where-Object {$_.event -eq 'user-window-rendered' -and $_.pid -eq $committed.pid} | Select-Object -Last 1
+     if(!$render){throw 'No visible rendered application page in restarted process'}
+     $windows=@(Get-Process -Id $committed.pid -ErrorAction Stop | Where-Object {$_.Path -eq $target -and $_.MainWindowHandle -ne 0})
+     if(!$windows.Count){throw 'Restarted installed process has no main window'}
+     $listeners=@(Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort 15986 -State Listen -ErrorAction Stop | Select-Object -ExpandProperty OwningProcess -Unique)
+     if($listeners.Count -ne 1 -or $listeners[0] -ne $render.backendPid){throw 'Unexpected HTTP listener identity'}
+     $backendProcess=Get-CimInstance Win32_Process -Filter ("ProcessId="+$listeners[0])
+     if(!$backendProcess -or $backendProcess.ParentProcessId -ne $committed.pid -or $backendProcess.ExecutablePath -ne $expectedBackend){throw 'Listener is not the restarted application child in signed slot'}
+     if((Get-FileHash $backendProcess.ExecutablePath).Hash -ne $expectedHash){throw 'Running backend hash mismatch'}
+     $http=Invoke-WebRequest -Uri 'http://127.0.0.1:15986/' -TimeoutSec 3
+     if($http.StatusCode -ne 200 -or !$http.Content.Length){throw 'HTTP not ready'}
+     $ready=$true;break
+   }catch{$lastReason=$_.Exception.Message}
    Start-Sleep -Milliseconds 500
  }
- if(!$windows.Count){throw 'Activated application window missing or actual backend HTTP not ready'}
- @{version=$journal.version;windowHandles=@($windows | ForEach-Object {$_.MainWindowHandle.ToInt64()});httpStatus=$http.StatusCode;path=$target} | ConvertTo-Json | Set-Content (Join-Path $evidence 'activated-window-readiness.json')
+ if(!$ready){throw "Activated application not ready: $lastReason"}
+ @{version=$journal.version;previousPid=$restart.pid;restartedPid=$committed.pid;backendPid=$render.backendPid;backendPath=$backendProcess.ExecutablePath;backendSha256=$expectedHash;windowHandles=@($windows | ForEach-Object {$_.MainWindowHandle.ToInt64()});httpStatus=$http.StatusCode;path=$target;rendered=$true;restartAt=$restart.at;commitAt=$committed.at;renderAt=$render.at} | ConvertTo-Json | Set-Content (Join-Path $evidence 'activated-window-readiness.json')
  python -c "from PIL import ImageGrab; import sys; ImageGrab.grab().save(sys.argv[1])" (Join-Path $evidence 'activated-window.png')
  Check 'Activated window screenshot failed'
  foreach($p in $windows){[void]$p.CloseMainWindow()}
@@ -149,4 +166,5 @@ try {
 }finally{
  if(!$server.HasExited){Stop-Process -Id $server.Id}
  Remove-Item Env:NODE_EXTRA_CA_CERTS -ErrorAction SilentlyContinue
+ Remove-Item Env:MANDI_CI_LIFECYCLE_FILE -ErrorAction SilentlyContinue
 }
