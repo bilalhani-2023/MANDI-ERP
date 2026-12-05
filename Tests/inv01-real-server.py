@@ -1,5 +1,6 @@
 # Actual HTTP/browser comparison against two separately published executables.
-import hashlib,json,os,shutil,statistics,subprocess,time,urllib.request
+import hashlib,json,os,shutil,statistics,subprocess,time,urllib.request,base64
+import psutil
 from pathlib import Path
 from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
@@ -48,22 +49,37 @@ with sync_playwright() as p:
                     start=time.perf_counter()
                     page.goto(visual,wait_until='domcontentloaded',timeout=90000)
                     page.locator('#mandi-catalog').wait_for(timeout=60000)
-                    page.wait_for_function("document.getElementById('mandi-catalog').dataset.presentationReady==='true'")
+                    # Common functional readiness on both builds, independent of private marker.
+                    page.wait_for_function("""() => typeof mandiCatalogFilter==='function' && typeof mandiCatalogSetLayout==='function' && !!document.querySelector('#mandi-card-search') && !!document.querySelector('#mandi-card-count') && !!document.querySelector('.mc-grid[data-layout]')""")
+                    if version=='after':page.wait_for_function("document.getElementById('mandi-catalog').dataset.presentationReady==='true'")
                     elapsed=(time.perf_counter()-start)*1000
                     if rep:times.append(elapsed)
                 expected=min(50,total)
                 assert page.locator('[data-mandi-card]').count()==expected,(version,total,lang)
                 assert int(page.locator('#mandi-card-count').inner_text())==expected
                 if version=='after':assert page.locator('#mandi-catalog').get_attribute('dir')==('rtl' if lang=='ar' else 'ltr')
+                image_bytes=None
                 if total:
                     page.locator('#mandi-card-search').fill('SKU-00000')
                     assert page.locator('[data-mandi-card]:visible').count()==1
                     page.locator('#mandi-card-search').fill('')
                     card=page.locator('[data-mandi-card]').filter(has_text='SKU-00000')
                     assert card.locator('.mc-available b').inner_text().strip()=='10'
+                    assert card.locator('.mc-stock b').all_inner_texts()==['10','10']
+                    photo=urljoin(base,card.locator('img').get_attribute('src'))
+                    response=ctx.request.get(photo)
+                    assert response.ok and response.headers['content-type'].startswith('image/')
+                    image_bytes=len(response.body())
+                    assert image_bytes>0
+                    if version=='after':
+                        original=ctx.request.get(photo.replace('&MandiThumbnail=1',''))
+                        assert original.ok and image_bytes<len(original.body()),(image_bytes,len(original.body()))
+                    else:assert 'MandiThumbnail' not in photo
                     page.locator('[data-category-filter="Oil"]').click()
                     assert page.locator('[data-mandi-card]:visible').count()==expected//2
                     page.evaluate('mandiCatalogReset()')
+                filter_times=page.evaluate("""()=>{const a=[];for(let i=0;i<100;i++){document.querySelector('#mandi-card-search').value=i%2?'ارز':'';const t=performance.now();mandiCatalogFilter();a.push(performance.now()-t);}mandiCatalogReset();return a}""")
+                backend_rss=psutil.Process(proc.pid).memory_info().rss
                 page.locator('[data-layout-option="list"]').click()
                 assert page.locator('[data-mandi-card]:visible').count()==expected
                 if total==404:
@@ -72,14 +88,28 @@ with sync_playwright() as p:
                     page.screenshot(path=str(out/(version+'-'+lang+'-real-cards.png')))
                 if total>50:
                     page.goto(visual,wait_until='domcontentloaded')
+                    first_codes=page.locator('[data-mandi-card]').evaluate_all("(cards)=>cards.map(c=>c.dataset.search)")
+                    next_page=page.locator('a:has(i.fa-forward)').first
+                    page.goto(urljoin(base,next_page.get_attribute('href')),wait_until='domcontentloaded')
+                    page.locator('#mandi-catalog').wait_for()
+                    second_codes=page.locator('[data-mandi-card]').evaluate_all("(cards)=>cards.map(c=>c.dataset.search)")
+                    assert len(second_codes)==min(50,total-50) and not set(first_codes).intersection(second_codes)
+                    page.goto(visual,wait_until='domcontentloaded')
                     next_link=page.locator('a:has(i.fa-step-forward)').first
                     next_url=urljoin(base,next_link.get_attribute('href'))
                     page.goto(next_url,wait_until='domcontentloaded')
                     assert page.locator('[data-mandi-card]').count()==(total%50 or 50)
                 page.goto(table,wait_until='domcontentloaded')
                 assert page.locator('#mandi-catalog').count()==0
+                export=page.locator('#export-textarea')
+                assert export.count()==1
+                exported=export.input_value()
+                if total:assert 'SKU-00000' in page.locator('body').inner_text()
+                # Export TSV must match across equivalent native views, not just button presence.
+                (out/(version+'-'+lang+'-'+str(total)+'-native-export.tsv')).write_text(exported,encoding='utf-8')
+                if version=='after':assert exported==(out/('before-'+lang+'-'+str(total)+'-native-export.tsv')).read_text(encoding='utf-8')
                 if total==404:page.screenshot(path=str(out/(version+'-'+lang+'-real-accounting-table.png')))
-                results.append(dict(version=version,total=total,lang=lang,medianNavigationMs=statistics.median(times),samplesMs=times))
+                results.append(dict(version=version,total=total,lang=lang,medianNavigationMs=statistics.median(times),samplesMs=times,filterMedianMs=statistics.median(filter_times),filterP95Ms=sorted(filter_times)[94],backendRssBytes=backend_rss,primaryImagePayloadBytes=image_bytes))
                 (out/'real-server-performance.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
                 ctx.close()
         finally:
@@ -90,4 +120,4 @@ with sync_playwright() as p:
         assert logical_files(data)==initial,'Business file bytes changed during read-only browsing'
     browser.close()
 print(json.dumps(results))
-print('PASS real server browser comparison; synthetic business files byte-identical. Admin desktop only; no restricted-user or report/export acceptance.')
+print('PASS real server browser comparison; synthetic business files byte-identical, native TSV compared. Restricted-user HTTP suite is separate; printing and batch mutation acceptance still pending.')

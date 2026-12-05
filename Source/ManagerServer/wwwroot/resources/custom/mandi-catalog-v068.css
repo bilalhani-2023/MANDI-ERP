@@ -102,3 +102,5 @@
  #mandi-catalog .mc-grid[data-layout=list] .mc-actions{grid-column:1/-1}
 }
 @media(max-width:600px){#mandi-catalog .mc-grid[data-layout=list] .mc-body{grid-template-columns:minmax(0,1fr)}}
+
+#mandi-catalog .mc-category-links{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px}

@@ -39,6 +39,18 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
 
         protected override void InnerGet4(Context context)
         {
+            // ContentOnly requests bypass BusinessTemplate's visual authorization gate.
+            // Enforce the same native business/namespace permission before any listing or image data is read.
+            if (!ApplicationData.Businesses.Exists(Business) || !GetCurrentUserPermissions(Business).CanView(GetType().Namespace))
+            {
+                Response.StatusCode = 403;
+                return;
+            }
+            if (Request.Query.ContainsKey("Image") && Request.Query.ContainsKey("MandiThumbnail"))
+            {
+                WriteMandiThumbnail();
+                return;
+            }
             if (Request.Query.ContainsKey("MandiCards") && !Request.Query.ContainsKey("Image")) MandiVisualCatalog = true;
             if (IsMandiVisual)
             {
@@ -94,6 +106,38 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             }
         }
 
+        // The existing primary image remains authoritative. No new table or persisted thumbnail.
+        private void WriteMandiThumbnail()
+        {
+            if (!Guid.TryParse(Request.Query["Image"].ToString(), out var key) || ApplicationData.Businesses.Get(Business)?.SingleOrDefault<InventoryItem>(key) == null)
+            {
+                Response.StatusCode = 404;
+                return;
+            }
+            var image = ApplicationData.Businesses.GetImage(Business, key);
+            if (image == null) { Response.StatusCode = 404; return; }
+            var type = MandiGalleryStorage.ImageType(image.Item1);
+            if (type == null) { Response.StatusCode = 415; return; }
+            var bytes = image.Item1;
+            var thumbnail = MandiImageValidation.Thumbnail(bytes);
+            // Unsupported formats (including JPEG) or images already small use the validated original.
+            if (thumbnail != null && thumbnail.Length < bytes.Length) { bytes = thumbnail; type = "image/png"; }
+            Response.Headers["Cache-Control"] = "private, no-store";
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.ContentType = type;
+            Response.Body.WriteAsync(bytes, 0, bytes.Length).GetAwaiter().GetResult();
+        }
+
+        internal static string MandiStockStatus(bool inactive, decimal physical, decimal owned, decimal available, decimal? desired)
+        {
+            // One exclusive health classification; image/inactive flags are separate facets.
+            if (physical < 0 || owned < 0 || available < 0) return "negative";
+            if (inactive) return "inactive";
+            if (available <= 0) return "out";
+            if (desired.HasValue && available < desired.Value) return "low";
+            return "sellable";
+        }
+
         private void RenderMandiCards(InventoryItem[] rows, int total)
         {
             var rtl = Languages.IsRightToLeft();
@@ -120,11 +164,10 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             }
             var categories = rows.Select(Category).ToArray();
             var timestamps = rows.Select(x => database.GetImage(x.Key)).ToArray();
-            var statuses = rows.Select((x, i) =>
-                (x.Inactive ? "inactive " : available[i] <= 0 ? "out " : "sellable ") +
-                (!x.Inactive && x.GetQtyDesired().HasValue && available[i] > 0 && available[i] < x.GetQtyDesired().Value ? "low " : "") +
-                (physical[i].Item1 < 0 || owned[i].Item1 < 0 || available[i] < 0 ? "negative " : "") +
-                (!timestamps[i].HasValue ? "missing" : "")).ToArray();
+            var health = rows.Select((x, i) => MandiStockStatus(x.Inactive, physical[i].Item1, owned[i].Item1, available[i], x.GetQtyDesired())).ToArray();
+            var statuses = rows.Select((x, i) => health[i] +
+                (x.Inactive && health[i] != "inactive" ? " inactive" : "") +
+                (!timestamps[i].HasValue ? " missing" : "")).ToArray();
             var imageHandler = (InventoryItems)MemberwiseClone(); imageHandler.ContentOnly = true;
             var imageUrl = imageHandler.ToUrl();
             var table = (InventoryItems)MemberwiseClone(); table.MandiVisualCatalog = false;
@@ -143,6 +186,11 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             Write("<div class='mc-categories' role='group' aria-label='" + T("تصنيفات الصفحة", "Page categories") + "'><button type='button' data-category-filter='' aria-pressed='true' onclick='mandiCatalogCategory(this)'>" + T("كل التصنيفات", "All categories") + "</button>");
             foreach (var group in categories.GroupBy(x => x).OrderBy(x => x.Key))
                 Write("<button type='button' data-category-filter='" + E(group.Key) + "' aria-pressed='false' onclick='mandiCatalogCategory(this)'><bdi>" + E(group.Key) + "</bdi> <small>" + group.Count() + "</small></button>");
+            Write("</div><div class='mc-category-links'>");
+            if (permissions.CanView(typeof(Settings.MandiInventoryCategories.MandiInventoryCategories).Namespace))
+                Write("<a class='mc-settings' data-mandi-category-management href='" + E(new Settings.MandiInventoryCategories.MandiInventoryCategories() { Business = Business, Referrer = this.ToUrl() }.ToUrl()) + "'>" + T("إدارة تصنيفات المخزون", "Manage inventory categories") + "</a>");
+            if (permissions.CanView(typeof(Settings.CustomFields.CustomFields).Namespace))
+                Write("<a class='mc-settings' data-mandi-category-fields href='" + E(new Settings.CustomFields.CustomFields() { Business = Business }.ToUrl()) + "'>" + T("إعدادات حقول التصنيف", "Category field settings") + "</a>");
             Write("</div><div class='mc-count'><span>" + T("نتائج التصفية:", "Filtered results:") + " <b id='mandi-card-count'>" + rows.Length + "</b> / " + rows.Length + "</span><span>" + T("عرض", "Showing") + " " + start + "–" + end + " / " + total + " · " + T("البحث العام بالأعلى يبحث في الشركة ويفتح الجدول.", "The native search above searches the company and opens the table.") + "</span></div>");
             Write("<div class='mc-grid' data-layout='grid'>");
             for (int i = 0; i < rows.Length; i++)
@@ -150,11 +198,20 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
                 var item = rows[i]; var name = item.ItemName ?? item.GetName(); var status = statuses[i];
                 Write("<article data-mandi-card data-search='" + E(name + " " + item.ItemCode) + "' data-category='" + E(categories[i]) + "' data-status='" + status + "' class='mc-card'>");
                 if (timestamps[i].HasValue)
-                    Write("<div class='mc-photo'><img loading='lazy' decoding='async' width='160' height='96' alt='" + E(name) + "' src='" + E(imageUrl + "&Image=" + item.Key + "&Timestamp=" + timestamps[i].Value) + "'><small class='mc-image-fallback' hidden>" + T("الصورة غير متاحة", "Image unavailable") + "</small></div>");
+                    Write("<div class='mc-photo'><img loading='lazy' decoding='async' width='160' height='96' alt='" + E(name) + "' src='" + E(imageUrl + "&Image=" + item.Key + "&Timestamp=" + timestamps[i].Value + "&MandiThumbnail=1") + "'><small class='mc-image-fallback' hidden>" + T("الصورة غير متاحة", "Image unavailable") + "</small></div>");
                 else Write("<div class='mc-photo mc-placeholder'><span aria-hidden='true'>—</span><small>" + T("بدون صورة", "No image") + "</small></div>");
                 Write("<div class='mc-body'><strong dir='auto' class='mc-name'>" + E(name) + "</strong><div class='mc-meta'><bdi>" + E(item.ItemCode ?? "—") + "</bdi><bdi>" + E(item.UnitName ?? "—") + "</bdi><bdi>" + E(categories[i]) + "</bdi></div>");
-                var state = item.Inactive ? T("غير نشط", "Inactive") : status.Split(' ').Contains("negative") ? T("رصيد سالب", "Negative stock") : available[i] <= 0 ? T("غير متاح للبيع", "Unavailable") : status.Split(' ').Contains("low") ? T("أقل من حد الطلب", "Below reorder level") : T("متاح للبيع", "Available");
-                Write("<span class='mc-state observer:blur-sm observer:hover:blur-none " + (item.Inactive ? "mc-inactive" : status.Split(' ').Contains("negative") ? "mc-negative" : available[i] <= 0 ? "mc-out" : "mc-ok") + "'>" + state + "</span>");
+                var state = health[i] switch
+                {
+                    "negative" => T("رصيد سالب", "Negative stock"),
+                    "inactive" => T("غير نشط", "Inactive"),
+                    "out" => T("غير متاح للبيع", "Unavailable"),
+                    "low" => T("أقل من حد الطلب", "Below reorder level"),
+                    _ => T("متاح للبيع", "Available")
+                };
+                if (item.Inactive && health[i] == "negative") state += T(" · غير نشط", " · Inactive");
+                var stateClass = health[i] switch { "negative" => "mc-negative", "inactive" => "mc-inactive", "out" => "mc-out", _ => "mc-ok" };
+                Write("<span class='mc-state observer:blur-sm observer:hover:blur-none " + stateClass + "'>" + state + "</span>");
                 Write("<div class='mc-available observer:blur-sm observer:hover:blur-none'><small>" + T("المتاح للبيع", "Available to sell") + "</small><b dir='ltr'" + (available[i] < 0 ? " class='mc-negative-value'" : "") + ">" + Q(available[i]) + "</b></div>");
                 Write("<div class='mc-stock observer:blur-sm observer:hover:blur-none'><a href='" + E(physical[i].Item2.ToUrl()) + "'>" + T("الموجود فعلياً", "Physical on hand") + "</a><b dir='ltr'" + (physical[i].Item1 < 0 ? " class='mc-negative-value'" : "") + ">" + Q(physical[i].Item1) + "</b></div>");
                 Write("<div class='mc-stock observer:blur-sm observer:hover:blur-none'><a href='" + E(owned[i].Item2.ToUrl()) + "'>" + T("المملوك محاسبياً", "Accounting owned") + "</a><b dir='ltr'" + (owned[i].Item1 < 0 ? " class='mc-negative-value'" : "") + ">" + Q(owned[i].Item1) + "</b></div>");
