@@ -1,44 +1,12 @@
-name: First update delivery - isolated CI
+# Retired; original workflow in Git history. Mandatory SEC path only.
+name: Retired first-update-delivery - SEC gate required
 on:
-  push:
-    branches: ['p0/first-update-delivery-ci']
+  workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  first-update:
-    runs-on: windows-latest
-    timeout-minutes: 60
-    env:
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      MANDI_DEV_MODE: '0'
+  retired:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
     steps:
-      - run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Preserve P0 baseline audit
-        run: python scripts/audit-p0.py
-      - name: Install CI-only automation and TLS tools
-        run: python -m pip install pillow pywinauto cryptography
-      - name: Exact original to bootstrap to actual HTTPS INV-01 update
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/test-first-update-delivery.ps1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: First-update-acceptance-evidence-NOT-RELEASE
-          path: first-update-evidence/
-          if-no-files-found: ignore
-          retention-days: 30
+      - run: echo "Use the authorized isolated security pipeline."
