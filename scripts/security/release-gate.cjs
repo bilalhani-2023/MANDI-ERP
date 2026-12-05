@@ -1,0 +1,66 @@
+'use strict';
+const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const {evaluateGate}=require('./gate-engine.cjs'),policy=require('./required-gates.json');
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+function safeFile(root,name){
+ if(typeof name!=='string'||!name||name.includes('\\')||name.split('/').some(s=>!s||s==='.'||s==='..')||path.isAbsolute(name))throw Error('Unsafe evidence path');
+ const p=path.join(root,...name.split('/')),base=fs.realpathSync(root),real=fs.realpathSync(p);
+ if(!real.startsWith(base+path.sep)||!fs.lstatSync(p).isFile()||fs.lstatSync(p).isSymbolicLink())throw Error('Unsafe file');
+ return p;
+}
+function hashFile(p){const fd=fs.openSync(p,'r'),h=crypto.createHash('sha256'),buf=Buffer.allocUnsafe(1024*1024);try{let n;while((n=fs.readSync(fd,buf,0,buf.length,null)))h.update(buf.subarray(0,n));return h.digest('hex');}finally{fs.closeSync(fd);}}
+function inventory(dir){
+ const files=[];
+ function walk(d){for(const ent of fs.readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+  const p=path.join(d,ent.name);if(ent.isSymbolicLink())throw Error('Linked payload forbidden');
+  if(ent.isDirectory())walk(p);else if(ent.isFile()){const name=path.relative(dir,p).split(path.sep).join('/');if(name==='SECURITY-REPORT.json'||name==='SECURITY-REPORT.md')continue;files.push({name,sha256:hashFile(p),bytes:fs.statSync(p).size});}else throw Error('Unsupported payload entry');
+ }}
+ walk(dir);return files.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+}
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
+const [candidate,evidence,requestFile]=process.argv.slice(2);
+if(!candidate||!evidence||!requestFile)throw Error('Usage: release-gate candidate-dir evidence-dir approved-request');
+fs.mkdirSync(evidence,{recursive:true});
+let report={format:1,releaseScope:policy.releaseScope,version:'0.6.11',bootstrap:'0.6.10',commit:process.env.GITHUB_SHA||null,run:process.env.GITHUB_RUN_ID||null,checkedUtc:new Date().toISOString(),decision:'BLOCKED',gates:policy.required.map(id=>({id,status:'incomplete',reasons:['No verified evidence']})),files:[]};
+try{
+ if(!/^[a-f0-9]{40}$/.test(report.commit||'')||!/^\d+$/.test(report.run||''))throw Error('Missing CI provenance');
+ report.actionsUrl='https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/'+report.run;
+ const request=read(requestFile);
+ if(request.purpose!=='internal-development-only'||request.zeroAdditionalSpend!==true||!request.reviewerKeySha256||!request.updateKeySha256||!request.certificateSha256)throw Error('Owner approval or trust incomplete');
+ const files=inventory(candidate);report.files=files;
+ for(const name of ['MANDI-ERP-0.6.10-INTERNAL-Setup.exe','MANDI-ERP-0.6.11-INV-01.mandiupdate','development-publisher.cer','mandi-update-public.pem','release-receipt.json','acceptance.json'])if(!files.some(f=>f.name===name))throw Error('Missing final payload '+name);
+ const candidateSha256=sha(Buffer.from(JSON.stringify(files)));report.candidateSha256=candidateSha256;
+ const ctx={commit:report.commit,run:report.run,candidateSha256,version:report.version,now:Date.now(),receiptHashes:{}};
+ const receipt=read(path.join(candidate,'release-receipt.json'));
+ if(receipt.mode!=='internal-development-only'||receipt.commit!==ctx.commit||String(receipt.run)!==ctx.run||receipt.updateKeySha256!==request.updateKeySha256||receipt.certificateSha256!==request.certificateSha256)throw Error('Release receipt trust/provenance mismatch');
+ for(const f of receipt.files){const p=safeFile(candidate,f.name);if(hashFile(p)!==f.sha256.toLowerCase()||fs.statSync(p).size!==f.bytes)throw Error('Release receipt file mismatch');}
+ const key=crypto.createPublicKey(fs.readFileSync(path.join(candidate,'mandi-update-public.pem')));
+ if(key.asymmetricKeyType!=='ed25519'||sha(key.export({type:'spki',format:'der'}))!==request.updateKeySha256)throw Error('Wrong update trust');
+ const receipts={};for(const [id,rule] of Object.entries(policy.automated)){
+  const p=path.join(evidence,rule.receipt);
+  if(fs.existsSync(p)){try{receipts[id]=read(p);ctx.receiptHashes[id]=hashFile(p);}catch{}}
+ }
+ let review=null;
+ // Reviewer trust must be separately approved by owner; private reviewer key never enters the build.
+ try{
+  const pub=crypto.createPublicKey(fs.readFileSync(path.join(evidence,'independent-review-public.pem')));
+  if(pub.asymmetricKeyType!=='ed25519'||sha(pub.export({type:'spki',format:'der'}))!==request.reviewerKeySha256||request.reviewerKeySha256===request.updateKeySha256)throw Error('Independent reviewer identity mismatch');
+  const e=read(path.join(evidence,'independent-review.signed.json')),raw=Buffer.from(e.manifest,'base64');
+  if(!crypto.verify(null,raw,pub,Buffer.from(e.signature,'base64')))throw Error('Untrusted independent review');
+  const r=JSON.parse(raw),t=Date.parse(r.completedUtc);
+  if(r.commit!==ctx.commit||r.run!==ctx.run||r.candidateSha256!==ctx.candidateSha256||r.version!==ctx.version||!Number.isFinite(t)||t>ctx.now+60000||ctx.now-t>policy.maxEvidenceAgeHours*3600000||r.decision!=='approved')throw Error('Stale or different independent review');
+  review=r;report.reviewerKeySha256=request.reviewerKeySha256;
+ }catch(e){report.reviewBlocker=e.message;}
+ function evidenceOK(e){try{return !!e&&typeof e.sha256==='string'&&/^[a-f0-9]{64}$/.test(e.sha256)&&fs.statSync(safeFile(evidence,e.name)).size>0&&hashFile(safeFile(evidence,e.name))===e.sha256;}catch{return false;}}
+ const result=evaluateGate(policy,ctx,receipts,review,evidenceOK);
+ report.gates=result.results;report.decision=result.allowed?'ALLOWED_INTERNAL_ONLY':'BLOCKED';
+ report.evidenceReceiptSha256=ctx.receiptHashes;
+ // Never move, upload or release candidate files from here; workflow must independently require exit 0.
+}catch(e){report.blocker=e.message;}
+const json=JSON.stringify(report,null,2);
+fs.writeFileSync(path.join(evidence,'SECURITY-REPORT.json'),json);
+const lines=['# MANDI ERP — Security release report','Decision: '+report.decision,'UTC: '+report.checkedUtc,'Commit: '+report.commit,'Run: '+(report.actionsUrl||report.run),'Candidate SHA-256: '+(report.candidateSha256||'not built'),'',...report.gates.map(g=>g.id+' — '+g.status+' '+g.reasons.join('; ')),'',...report.files.map(f=>f.sha256+'  '+f.name),report.blocker||'',report.reviewBlocker||''];
+fs.writeFileSync(path.join(evidence,'SECURITY-REPORT.md'),lines.join('\n'));
+console.log('Security decision: '+report.decision);
+if(report.decision!=='ALLOWED_INTERNAL_ONLY')process.exitCode=1;
+else{fs.copyFileSync(path.join(evidence,'SECURITY-REPORT.json'),path.join(candidate,'SECURITY-REPORT.json'));fs.copyFileSync(path.join(evidence,'SECURITY-REPORT.md'),path.join(candidate,'SECURITY-REPORT.md'));}
