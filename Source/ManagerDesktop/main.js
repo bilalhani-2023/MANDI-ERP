@@ -5,6 +5,8 @@ const WindowManager = require('./window-manager');
 const { createApplicationMenu, createContextMenu, updateNavigationMenu } = require('./menu-builder');
 const { requirePort, startBackend, waitForPort, stopBackend, dataPath } = require('./backend-manager');
 const fs = require('fs');
+const updater = require('./mandi-updater');
+const {resolvePath} = require('./backend-manager');
 const path = require('path');
 app.setName('MANDI ERP');
 const profile=path.join(app.getPath('appData'),'MANDI ERP');
@@ -12,6 +14,45 @@ fs.mkdirSync(profile,{recursive:true});
 app.setPath('userData',profile);
 app.setAppUserModelId('com.mandiyemen.erp');
 const PrintPreview = require('./print-preview');
+const updateRoot=path.join(profile,'Updates');
+const initialVersion=app.getVersion();
+const bundled=resolvePath('ManagerServer');
+let updating=false;
+global.openMandiUpdates=async()=>{
+  const s=updater.readState(updateRoot,initialVersion);
+  const last=s.history.at(-1);
+  const result=await dialog.showMessageBox({title:'مركز التحديثات',message:'الإصدار الحالي: '+s.version,detail:'آخر عملية: '+(last?last.date+' — '+last.status:'لا توجد')+'\nالتوزيع الحالي: استيراد حزمة محلية موقعة.\n'+s.history.map(h=>h.version+' — '+h.status+' — '+h.date).join('\n'),buttons:['استيراد حزمة تحديث محلية','إغلاق'],cancelId:1});
+  if(result.response!==0||updating)return;
+  const selected=await dialog.showOpenDialog({properties:['openFile'],filters:[{name:'MANDI Update',extensions:['mandiupdate']}]});
+  if(selected.canceled)return;
+  await installMandiUpdate(selected.filePaths[0]);
+};
+async function installMandiUpdate(file){
+ if(updating)return;
+ updating=true;
+ let stopped=false,liveAttempt=false;
+ try{
+ const info=updater.inspect(file,updater.readState(updateRoot,initialVersion).version);
+ const confirm=await dialog.showMessageBox({type:'question',title:'تثبيت تحديث',message:'تحديث إلى '+info.m.version,detail:'احفظ جميع أعمالك أولاً. سيتم إغلاق المحرك واختبار نسخة معزولة من البيانات.',buttons:['تثبيت','إلغاء'],cancelId:1});
+ if(confirm.response!==0)return;
+ await updater.apply({file,root:updateRoot,initial:initialVersion,
+ stop:async()=>{windowManager.cleanup();await stopBackend(backend);stopped=true;},
+ preflight:async(dir)=>{
+  const temp=fs.mkdtempSync(path.join(updateRoot,'preflight-'));
+  let child;
+  try{
+   fs.cpSync(dataPath(),path.join(temp,'data'),{recursive:true,errorOnExist:true,force:false});
+   child=startBackend(await requirePort(15986),{application:dir,data:path.join(temp,'data')});
+   await waitForPort(15986,child);
+  }finally{if(child)await stopBackend(child);fs.rmSync(temp,{recursive:true,force:true});}
+ },
+ restart:async()=>{liveAttempt=true;app.relaunch();app.quit();}
+ });
+ }catch(err){
+  dialog.showErrorBox('مركز التحديثات',err.message);
+  if(stopped&&!liveAttempt){app.relaunch();app.quit();}
+ }finally{updating=false;}
+}
 
 // Global variables
 let backend, port = 0;
@@ -425,7 +466,7 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     // Start the backend server
-    backend = startBackend(port);
+    backend = startBackend(port,{application:updater.active(updateRoot,initialVersion,bundled)});
 
     // Monitor backend process for crashes/exits
     backend.on('exit', (code, signal) => {
@@ -451,7 +492,7 @@ if (!app.requestSingleInstanceLock()) {
       const updatedMenu = createApplicationMenu(firstWindow, port);
       Menu.setApplicationMenu(updatedMenu);
       if (process.argv.includes('--mandi-ci-probe') && process.env.MANDI_CI_PROBE_FILE) {
-        fs.writeFileSync(process.env.MANDI_CI_PROBE_FILE,JSON.stringify({version:app.getVersion(),dataPath:dataPath(),profile,port,windowCreated:!!firstWindow}));
+        fs.writeFileSync(process.env.MANDI_CI_PROBE_FILE,JSON.stringify({version:updater.readState(updateRoot,initialVersion).version,dataPath:dataPath(),profile,port,windowCreated:!!firstWindow}));
         app.quit();
       }
       

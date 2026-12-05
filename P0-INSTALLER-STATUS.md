@@ -1,7 +1,5 @@
-# P0 Windows installation and updates — work in progress
-This is a development branch, not a production release. Main remains unchanged.
-- Preserve existing Electron shell and locally built modified .NET server.
-- Separate data: %LOCALAPPDATA%/MANDI ERP Data/Data; separate configuration: %APPDATA%/MANDI ERP. No automatic migration; no original Manager.io data path by default.
-- Stable desktop/Start shortcuts; NSIS per-user installation; uninstall keeps user data.
-- Installer output is unsigned until an authorized Windows signing certificate is configured.
-- Acceptance gates still required: executable signed updates, trusted release distribution, update and interruption recovery, full accounting UI acceptance. Existing Python updater modifies source only.
+# P0 status — installer baseline verified, updater development
+Baseline run 47550413941 passed installation, startup, shortcut and marker preservation on uninstall.
+This commit adds local signed backend-only full packages, versioned slots, preflight against copied data, atomic active state, and an Arabic desktop settings entry. It does not update Electron itself.
+Production public key is deliberately absent; packages fail closed until a trusted key is embedded. CI fixture keys are ephemeral.
+Not yet accepted: actual installed three-version accounting scenario, safe recovery after live activation, crash recovery, backup retention, UI progress, authenticated release distribution, production signing, full shell updates. The fixture tests do not substitute for real accounting data tests. No production release.

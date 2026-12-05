@@ -39,6 +39,7 @@ function createApplicationMenu(win, port) {
   const isMac = process.platform === 'darwin';
   
   const template = [
+    { label: 'الإعدادات', submenu: [{label:'مركز التحديثات',click:()=>global.openMandiUpdates().catch(e=>dialog.showErrorBox('مركز التحديثات',e.message))}] },
     // File menu
     {
       label: 'File',
