@@ -28,6 +28,7 @@ jobs:
           if(!$s.AntivirusEnabled -or !$s.RealTimeProtectionEnabled -or [int]$p.SubmitSamplesConsent -ne 2){throw 'Privacy or Defender prerequisite failed'}
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
+        id: checkout
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -78,16 +79,18 @@ jobs:
       - name: Produce initial security decision
         if: always()
         shell: pwsh
+        env:
+          MANDI_CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
         run: |
           New-Item -ItemType Directory -Force first-update-evidence | Out-Null
-          if(!(Test-Path scripts/security/release-gate.cjs)){
+          if($env:MANDI_CHECKOUT_OUTCOME -ne 'success' -or !(Test-Path scripts/security/release-gate.cjs)){
             @{decision='BLOCKED';reason='Pre-checkout security prerequisite failed';run=$env:GITHUB_RUN_ID;commit=$env:GITHUB_SHA;gates=@(1..12 | ForEach-Object {@{id=('SEC-{0:00}' -f $_);status='incomplete'}})} | ConvertTo-Json -Depth 5 | Set-Content first-update-evidence/SECURITY-REPORT.json
             throw 'Security prerequisites incomplete'
           }
           node scripts/security/release-gate.cjs (Join-Path (Get-Location) 'internal-development-candidate') (Join-Path (Get-Location) 'first-update-evidence') (Join-Path (Get-Location) 'internal-release-request.json')
           if($LASTEXITCODE -ne 0){throw 'Mandatory security evidence incomplete or failed; candidate blocked. No delivery artifact will be uploaded.'}
       - name: Retain exact candidate locally for independent review
-        if: always()
+        if: always() && steps.checkout.outcome == 'success'
         shell: pwsh
         run: |
           if(Test-Path scripts/security/retain-candidate.ps1){./scripts/security/retain-candidate.ps1}
