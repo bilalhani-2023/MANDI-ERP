@@ -94,9 +94,18 @@ try{
  report.evidenceReceiptSha256=ctx.receiptHashes;
  // Never move, upload or release candidate files from here; workflow must independently require exit 0.
 }catch(e){report.blocker=e.message;}
+// Keep internal legacy receipt IDs stable, while exposing the exact owner-approved numbering.
+const ownerIds=Array.from({length:12},(_,i)=>'SEC-'+String(i+1).padStart(2,'0'));
+const ownerMap={'SEC-08':'SEC-10','SEC-10':'SEC-08'};
+report.ownerPolicyGates=ownerIds.map(id=>{
+ const internalId=ownerMap[id]||id;
+ const g=report.gates.find(x=>x.id===internalId);
+ return g?{...g,id,internalGateId:internalId}:{id,internalGateId:internalId,status:'incomplete',reasons:['Missing mandatory gate']};
+});
+if(report.ownerPolicyGates.some(g=>g.status!=='passed'))report.decision='BLOCKED';
 const json=JSON.stringify(report,null,2);
 fs.writeFileSync(path.join(evidence,'SECURITY-REPORT.json'),json);
-const lines=['# MANDI ERP — Security release report','Decision: '+report.decision,'UTC: '+report.checkedUtc,'Commit: '+report.commit,'Run: '+(report.actionsUrl||report.run),'Candidate SHA-256: '+(report.candidateSha256||'not built'),'',...report.gates.map(g=>g.id+' — '+g.status+' '+g.reasons.join('; ')),'',...report.files.map(f=>f.sha256+'  '+f.name),report.blocker||'',report.reviewBlocker||''];
+const lines=['# MANDI ERP — Security release report','Decision: '+report.decision,'UTC: '+report.checkedUtc,'Commit: '+report.commit,'Run: '+(report.actionsUrl||report.run),'Candidate SHA-256: '+(report.candidateSha256||'not built'),'',...report.ownerPolicyGates.map(g=>g.id+' — '+g.status+' '+g.reasons.join('; ')),'',...report.files.map(f=>f.sha256+'  '+f.name),report.blocker||'',report.reviewBlocker||''];
 fs.writeFileSync(path.join(evidence,'SECURITY-REPORT.md'),lines.join('\n'));
 console.log('Security decision: '+report.decision);
 if(report.decision!=='ALLOWED_INTERNAL_ONLY')process.exitCode=1;
