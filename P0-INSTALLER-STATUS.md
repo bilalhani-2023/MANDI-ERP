@@ -1,5 +1,8 @@
-# P0 status — installer baseline verified, updater development
-Baseline run 47550413941 passed installation, startup, shortcut and marker preservation on uninstall.
-This commit adds local signed backend-only full packages, versioned slots, preflight against copied data, atomic active state, and an Arabic desktop settings entry. It does not update Electron itself.
-Production public key is deliberately absent; packages fail closed until a trusted key is embedded. CI fixture keys are ephemeral.
-Not yet accepted: actual installed three-version accounting scenario, safe recovery after live activation, crash recovery, backup retention, UI progress, authenticated release distribution, production signing, full shell updates. The fixture tests do not substitute for real accounting data tests. No production release.
+# P0.2 — safety transaction hardening
+Development only. Baseline installer run 47550413941 remains the reference; NSIS, shortcut, paths unchanged.
+- Eight named phases; committed pointer changes only after health evidence; interrupted pre-live operations abort or resume pending activation; interrupted live health blocks automatic downgrade. No accounting data rollback.
+- Signed manifests retained and verified before updated slot startup; original bundled executable still needs signed baseline manifest.
+- Async data copy/hash and slot retention, disk estimate includes package/stage/two logical data copies/reserve. Existing slots already consume free space. Actual allocation, junction handling, backup retention, physical crash durability need further work.
+- Compatibility is deliberately conservative byte equality of isolated copy before/after clean candidate shutdown and live read during startup. This is NOT a schema or accounting semantic proof; normal housekeeping may reject a valid update. No production approval.
+- Renderer probe checks hidden local page content; no semantic UI assertion yet. Real installed accounting tests, interrupted/live failure tests, production keys/rotation, distinct shell/backend/schema contract, shell updater, signed baseline, secure distribution and measured performance remain gates.
+- Production signing key absent: signed package import fails closed. No final release.

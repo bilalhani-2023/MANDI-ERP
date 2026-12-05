@@ -21,7 +21,7 @@ let updating=false;
 global.openMandiUpdates=async()=>{
   const s=updater.readState(updateRoot,initialVersion);
   const last=s.history.at(-1);
-  const result=await dialog.showMessageBox({title:'مركز التحديثات',message:'الإصدار الحالي: '+s.version,detail:'آخر عملية: '+(last?last.date+' — '+last.status:'لا توجد')+'\nالتوزيع الحالي: استيراد حزمة محلية موقعة.\n'+s.history.map(h=>h.version+' — '+h.status+' — '+h.date).join('\n'),buttons:['استيراد حزمة تحديث محلية','إغلاق'],cancelId:1});
+  const result=await dialog.showMessageBox({title:'مركز التحديثات',message:'الإصدار الحالي: '+s.version,detail:'حالة التحديث: '+(s.pending?s.pending.phase:'لا توجد عملية معلقة')+'\nآخر عملية: '+(last?last.date+' — '+last.status:'لا توجد')+'\nالتوزيع الحالي: استيراد حزمة محلية موقعة.\n'+s.history.map(h=>h.version+' — '+h.status+' — '+h.date).join('\n'),buttons:['استيراد حزمة تحديث محلية','إغلاق'],cancelId:1});
   if(result.response!==0||updating)return;
   const selected=await dialog.showOpenDialog({properties:['openFile'],filters:[{name:'MANDI Update',extensions:['mandiupdate']}]});
   if(selected.canceled)return;
@@ -35,16 +35,23 @@ async function installMandiUpdate(file){
  const info=updater.inspect(file,updater.readState(updateRoot,initialVersion).version);
  const confirm=await dialog.showMessageBox({type:'question',title:'تثبيت تحديث',message:'تحديث إلى '+info.m.version,detail:'احفظ جميع أعمالك أولاً. سيتم إغلاق المحرك واختبار نسخة معزولة من البيانات.',buttons:['تثبيت','إلغاء'],cancelId:1});
  if(confirm.response!==0)return;
- await updater.apply({file,root:updateRoot,initial:initialVersion,
+ await updater.apply({file,root:updateRoot,initial:initialVersion,data:dataPath(),
  stop:async()=>{windowManager.cleanup();await stopBackend(backend);stopped=true;},
  preflight:async(dir)=>{
-  const temp=fs.mkdtempSync(path.join(updateRoot,'preflight-'));
+  const temp=await fs.promises.mkdtemp(path.join(updateRoot,'preflight-'));
+  const started=Date.now();
   let child;
   try{
-   fs.cpSync(dataPath(),path.join(temp,'data'),{recursive:true,errorOnExist:true,force:false});
+   const baseline=await updater.fingerprint(dataPath());
+   await fs.promises.cp(dataPath(),path.join(temp,'data'),{recursive:true,errorOnExist:true,force:false});
+   if(JSON.stringify(baseline)!==JSON.stringify(await updater.fingerprint(path.join(temp,'data'))))throw Error('Isolated copy integrity failed');
    child=startBackend(await requirePort(15986),{application:dir,data:path.join(temp,'data')});
    await waitForPort(15986,child);
-  }finally{if(child)await stopBackend(child);fs.rmSync(temp,{recursive:true,force:true});}
+   await stopBackend(child);child=null;
+   const after=await updater.fingerprint(path.join(temp,'data'));
+   if(JSON.stringify(baseline)!==JSON.stringify(after))throw Error('Candidate changed isolated data; schema compatibility not proven');
+   return {elapsedMs:Date.now()-started,unchangedCopy:true,baseline};
+  }finally{if(child)await stopBackend(child);await fs.promises.rm(temp,{recursive:true,force:true});}
  },
  restart:async()=>{liveAttempt=true;app.relaunch();app.quit();}
  });
@@ -124,7 +131,9 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   // Handle when user tries to open a second instance
+  let bootReady=false;
   app.on('second-instance', () => {
+    if(!bootReady||updating)return;
     const windows = BrowserWindow.getAllWindows();
     if (windows.length > 0) {
       // Focus the first window and add a new tab
@@ -146,7 +155,8 @@ if (!app.requestSingleInstanceLock()) {
 
   // Main app initialization
   app.whenReady().then(async () => {
-    // Find a port (prefer 55667, fallback to random)
+    // Recover transaction only after obtaining the Electron single-instance lock.
+    await updater.recover(updateRoot,initialVersion,{exclusive:true});
     port = await requirePort(15986);
     windowManager.setPort(port);
     global.backendPort = port;
@@ -466,7 +476,11 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     // Start the backend server
-    backend = startBackend(port,{application:updater.active(updateRoot,initialVersion,bundled)});
+    const boot=await updater.beginActivation(updateRoot,initialVersion,bundled);
+    // Pending activation must not expose an interactive accounting window until health gates pass.
+    if(boot.pending){const pending=updater.readState(updateRoot,initialVersion).pending;
+      if(!pending.preflight?.unchangedCopy||JSON.stringify(pending.preflight.baseline)!==JSON.stringify(await updater.fingerprint(dataPath())))throw Error('Live data changed since preflight; recovery required');}
+    backend = startBackend(port,{application:boot.dir});
 
     // Monitor backend process for crashes/exits
     backend.on('exit', (code, signal) => {
@@ -482,6 +496,18 @@ if (!app.requestSingleInstanceLock()) {
       // Wait for backend server to be ready
       await waitForPort(port, backend);
       
+      if(boot.pending){
+        const hidden=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
+        try{
+          await Promise.race([hidden.loadURL('http://127.0.0.1:'+port+'/'),new Promise((_,reject)=>setTimeout(()=>reject(Error('Renderer startup timeout')),30000))]);
+          const rendered=await hidden.webContents.executeJavaScript('document.readyState === "complete" && document.body && document.body.innerText.trim().length > 0');
+          if(!rendered||backend.exitCode!==null)throw Error('Renderer or backend health check failed');
+          const pending=updater.readState(updateRoot,initialVersion).pending;
+          const unchanged=JSON.stringify(pending.preflight.baseline)===JSON.stringify(await updater.fingerprint(dataPath()));
+          if(!unchanged)throw Error('Live data bytes changed; automatic downgrade blocked');
+          await updater.commitActivation(updateRoot,initialVersion,{backend:true,renderer:true,database:true,method:'conservative-byte-equality; not a full accounting audit'});
+        }finally{hidden.destroy();}
+      }
       // Create the first window (winState already loaded above)
       const firstWindow = windowManager.createWindow({
         url: `http://127.0.0.1:${port}`,
@@ -491,12 +517,14 @@ if (!app.requestSingleInstanceLock()) {
       // Update menu with actual window reference
       const updatedMenu = createApplicationMenu(firstWindow, port);
       Menu.setApplicationMenu(updatedMenu);
+      bootReady=true;
       if (process.argv.includes('--mandi-ci-probe') && process.env.MANDI_CI_PROBE_FILE) {
         fs.writeFileSync(process.env.MANDI_CI_PROBE_FILE,JSON.stringify({version:updater.readState(updateRoot,initialVersion).version,dataPath:dataPath(),profile,port,windowCreated:!!firstWindow}));
         app.quit();
       }
       
     } catch (err) {
+      if(boot.pending){updater.failActivation(updateRoot,initialVersion,err.message);await stopBackend(backend);dialog.showErrorBox('Recovery Required',err.message);app.quit();return;}
       // Show error if backend fails to start
       const winState = state.load();
       const errorWindow = windowManager.createWindow({
@@ -504,6 +532,9 @@ if (!app.requestSingleInstanceLock()) {
         state: winState
       });
     }
+  }).catch(async err=>{
+    try{updater.failActivation(updateRoot,initialVersion,err.message);await stopBackend(backend);}catch(stopError){console.error(stopError);}
+    dialog.showErrorBox('MANDI ERP — Recovery',err.message);app.quit();
   });
 
   // Preserve accounting data: request a graceful host shutdown and never kill a live writer.
