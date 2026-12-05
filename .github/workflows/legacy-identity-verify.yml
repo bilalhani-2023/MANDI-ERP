@@ -1,25 +1,12 @@
-name: Exact historical MANDI ERP identity comparison
+# Retired; original workflow in Git history. Mandatory SEC path only.
+name: Retired legacy-identity-verify - SEC gate required
 on:
-  push:
-    branches: ['p0/legacy-identity-verification']
+  workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  compare:
-    runs-on: windows-latest
-    timeout-minutes: 15
+  retired:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Compare three exact installed file hashes
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/compare-historical-installed-identity.ps1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: MANDI-original-identity-comparison
-          path: legacy-identity-evidence/
-          if-no-files-found: ignore
-          retention-days: 30
+      - run: echo "Use the authorized isolated security pipeline."
