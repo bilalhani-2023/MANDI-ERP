@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --x64"
+    "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "electron": "44.5.1",
@@ -25,7 +25,8 @@
       "package.json",
       "!ManagerServer/**",
       "mandi-update-public.pem",
-      "mandi-update-channel.json"
+      "mandi-update-channel.json",
+      "mandi-build-identity.json"
     ],
     "extraResources": [
       {

@@ -65,6 +65,8 @@ function Build-Release([string]$version) {
   try{
     npm version $version --no-git-tag-version --allow-same-version | Out-Host
     if($LASTEXITCODE -ne 0){throw 'CI version configuration failed'}
+    node ../../scripts/stamp-build-identity.cjs | Out-Host
+    if($LASTEXITCODE -ne 0){throw 'Build identity failed'}
     npm run dist -- "--config.directories.output=dist-$version" | Out-Host
     if($LASTEXITCODE -ne 0){throw 'Distinct Electron/NSIS build failed'}
     $setup=(Resolve-Path "dist-$version\MANDI-ERP-Setup.exe").Path
@@ -109,6 +111,7 @@ try {
     if(!$binaryVersion.StartsWith($version)){throw "Unexpected backend binary version: $binaryVersion"}
     $actual=Invoke-Probe $target $version $version
     if($actual.probe.backendDir -ne $backendDir){throw 'Unexpected backend selected after upgrade'}
+    if($actual.probe.buildIdentity.activeBackend -ne $version -or !$actual.probe.buildIdentity.updateBlocked){throw 'Stale state must be detected without unsafe reset'}
     if((Get-FileHash $config -Algorithm SHA256).Hash -ne $settingsHash){throw 'Actual desktop config changed'}
     if((Get-Content (Join-Path $expectedData 'ci-data-marker.txt') -Raw).Trim() -ne 'synthetic data'){throw 'Data marker lost'}
     if((Get-Content (Join-Path $expectedProfile 'ci-settings-marker.txt') -Raw).Trim() -ne 'synthetic settings'){throw 'Profile marker lost'}

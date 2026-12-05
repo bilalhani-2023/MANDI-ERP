@@ -28,3 +28,6 @@ Status: open unless evidence and independent review explicitly close a row. No p
 - No accounting-data restoration over live records as routine rollback.
 - No deletion or weakening of existing tests; every acceptance claim linked to run and artifact.
 - No ERP feature work before operational acceptance; no main merge or production release until gates close.
+
+## Identity and bootstrap gate
+R10/R16 remain open: actual bundled identity is now measured, and stale journal blocks local/online activation without a reset. Build identity metadata is not a production signature. Signed, accounting-validated bootstrap migration still required.

@@ -31,6 +31,11 @@ const {MATRIX}=require('../Source/ManagerDesktop/mandi-compatibility');
  await assert.rejects(online.download({...dl,request:async()=>new Response(bytes.subarray(cut),{status:206,headers:{'Content-Range':'bytes 0-1/2'}})}),/resume range/);
  await fsp.rm(part);const damaged=Buffer.from(bytes);damaged[damaged.length-1]^=1;
  await assert.rejects(online.download({...dl,request:async()=>new Response(damaged)}),/SHA256/);
+ const out=path.join(temp,'publication');
+ execFileSync(process.execPath,[path.join(__dirname,'../scripts/prepare-online-release.cjs'),file,key,out,'stable','0.6.9','a'.repeat(40),'1',feed.expires]);
+ const published=await fsp.readFile(path.join(out,'stable','index.json'));
+ assert.deepEqual(online.verifyFeed(published,opts)[0],{...release,notes:require('../Source/ManagerDesktop/mandi-updater').inspect(file,'0.6.9',pair.publicKey).m.notes});
+ assert.deepEqual(await fsp.readFile(path.join(out,'stable',sha256+'.mandiupdate')),bytes);
  console.log('PASS signed feed, expiry, channel and key checks, incomplete download, Range resume, invalid range and corrupted package. Mock transport; not real HTTPS or installed activation.');
  }finally{await fsp.rm(temp,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

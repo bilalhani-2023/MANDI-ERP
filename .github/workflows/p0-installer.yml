@@ -66,6 +66,8 @@ jobs:
           }
           python -m unittest discover -s Tests -p 'test_*.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'Source updater regressions failed' }
+      - name: Installed identity and stale state regressions
+        run: node Tests/mandi-build-identity.test.cjs
       - name: Signed online distribution transport regressions
         run: node Tests/mandi-online-updates.test.cjs
       - name: Signed executable update engine fixture tests
@@ -95,6 +97,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Logo preparation failed' }
           npm ci
           if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
+          node ../../scripts/stamp-build-identity.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Build identity failed' }
           npm run dist
           if ($LASTEXITCODE -ne 0 -or !(Test-Path dist/MANDI-ERP-Setup.exe)) { throw 'Installer build failed' }
       - name: Inventory actual Electron win-unpacked distribution
