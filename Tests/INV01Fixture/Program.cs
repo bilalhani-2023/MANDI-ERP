@@ -58,10 +58,16 @@ foreach(var total in new[]{0,50,404,1000,10000})
     if(total>0)changePhotos.Invoke(businesses,[id,items[0].Key,"add",Guid.Empty,new[]{image},"inv01-ci"]);
     if(total==50)
     {
-        Save(id,[
-            new UserPermissions{Key=Guid.NewGuid(),Username="inv-reader",AccessType=ManagerServer.Model.Enums.UserPermissionsAccessType.CustomAccess,Namespaces=new(){["InventoryItems"]=true},Namespaces2=new(){["InventoryItems"]=UserPermissions.PermittedActions.View}},
-            new UserPermissions{Key=Guid.NewGuid(),Username="inv-denied",AccessType=ManagerServer.Model.Enums.UserPermissionsAccessType.CustomAccess,Namespaces=new(){["InventoryItems"]=false},Namespaces2=new(){["InventoryItems"]=null}}
-        ]);
+        var reader = new UserPermissions{Key=Guid.NewGuid(),Username="inv-reader",AccessType=ManagerServer.Model.Enums.UserPermissionsAccessType.CustomAccess,Namespaces=new(){["InventoryItems"]=true},Namespaces2=new(){["InventoryItems"]=PermittedActions.View}};
+        var denied = new UserPermissions{Key=Guid.NewGuid(),Username="inv-denied",AccessType=ManagerServer.Model.Enums.UserPermissionsAccessType.CustomAccess,Namespaces=new(){["InventoryItems"]=false},Namespaces2=new(){["InventoryItems"]=null}};
+        Save(id,[reader,denied]);
+        const string inventoryNamespace = "ManagerServer.HttpHandlers.Businesses.Business.InventoryItems";
+        var persisted = db.OfType<UserPermissions>();
+        var savedReader = persisted.Single(x=>x.Username=="inv-reader");
+        var savedDenied = persisted.Single(x=>x.Username=="inv-denied");
+        if(!savedReader.CanView(inventoryNamespace)||savedReader.CanCreate(inventoryNamespace)||savedReader.CanUpdate(inventoryNamespace)||savedReader.CanDelete(inventoryNamespace)||savedDenied.CanView(inventoryNamespace))
+            throw new Exception("Persisted fixture permission semantics mismatch");
+        Console.WriteLine("PASS persisted native reader and denied permission model.");
     }
     if(db.OfType<InventoryItem>().Length!=total)throw new Exception("Fixture count mismatch "+id);
     Console.WriteLine("Native fixture "+id+" created.");

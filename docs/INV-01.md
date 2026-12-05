@@ -19,3 +19,6 @@ Added actual server-mode HTTP tests with persisted synthetic administrator, read
 
 ## Pagination follow-up
 Run 47558499050 failed looking for native last-page icon; no DOM evidence, so root cause not proven. Restore baseline explicit WritePagination call (native base OnBeforeFooter is called in table form, not visual cards). Test all four native links using icon class or SVG data-icon, exact row identities and counts, save live HTML/screenshots on failure. Verify original and thumbnail authorization separately. Repeat 20 identical requests, record backend CPU time/RSS delta and median request latency. These are diagnostic, not a claim of improvement. No schema or P0 changes.
+
+## Fixture compiler correction
+Run 47559690136 failed CS0117: PermittedActions is a top-level enum in ManagerServer.Model, not a nested UserPermissions type. Correct only Tests/INV01Fixture/Program.cs. Assert persisted native CanView/CanCreate/CanUpdate/CanDelete semantics before HTTP tests. Production permission model unchanged. Full rerun required.
