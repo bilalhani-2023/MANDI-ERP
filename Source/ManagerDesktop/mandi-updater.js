@@ -6,13 +6,15 @@ const {pipeline}=require('stream/promises');
 const {Transform}=require('stream');
 const MAX=1024*1024*1024;
 const fsp=fs.promises;
+const journal=require('./mandi-state-journal');
+const compatibility=require('./mandi-compatibility');
 const PHASE=Object.freeze({Downloaded:'Downloaded',Verified:'Verified',Staged:'Staged',PendingActivation:'Pending Activation',HealthCheck:'Health Check',Committed:'Committed',Failed:'Failed',RecoveryRequired:'Recovery Required'});
 const safeVersion=v=>version(v).join('.')===v;
 const version=v=>{if(typeof v!=='string'||!/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(v))throw Error('Invalid version');return v.split('.').map(Number);};
 const greater=(a,b)=>{a=version(a);b=version(b);for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i];return false;};
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
-function readState(root,initial){const file=path.join(root,'state.json');if(!fs.existsSync(file))return {version:initial,slot:null,history:[]};const s=JSON.parse(fs.readFileSync(file,'utf8'));version(s.version);if(!safeVersion(s.version)||s.slot!==null&&s.slot!==s.version)throw Error('Invalid active slot');if(s.pending&&(!safeVersion(s.pending.version)||!greater(s.pending.version,s.version)||!Object.values(PHASE).includes(s.pending.phase)))throw Error('Invalid pending state');return s;}
-function writeState(root,s){const file=path.join(root,'state.json'),tmp=file+'.tmp';const fd=fs.openSync(tmp,'w');try{fs.writeFileSync(fd,JSON.stringify(s));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}fs.renameSync(tmp,file);}
+function readState(root,initial){const record=journal.read(root);const s=record?record.state:{version:initial,slot:null,history:[]};version(s.version);if(!safeVersion(s.version)||s.slot!==null&&s.slot!==s.version||!Array.isArray(s.history))throw Error('Invalid active slot');if(s.pending&&(!safeVersion(s.pending.version)||!greater(s.pending.version,s.version)||!Object.values(PHASE).includes(s.pending.phase)))throw Error('Invalid pending state');return s;}
+function writeState(root,s){journal.write(root,s);}
 function active(root,initial,bundled){const s=readState(root,initial);return s.slot?path.join(root,'versions',s.slot):bundled;}
 function key(){const f=path.join(__dirname,'mandi-update-public.pem');if(!fs.existsSync(f))throw Error('No trusted update signing key configured');return fs.readFileSync(f);}
 function inspect(file,current,publicKey=key()){
@@ -25,6 +27,7 @@ function inspect(file,current,publicKey=key()){
  if(!crypto.verify(null,raw,publicKey,sig))throw Error('Untrusted signature');
  const m=JSON.parse(raw.toString('utf8'));
  if(m.format!==1||m.product!=='MANDI ERP'||m.platform!=='win-x64'||m.kind!=='backend-full'||m.base!==current||!safeVersion(m.version)||!greater(m.version,current)||m.schemaCompatibility!=='unchanged')throw Error('Incompatible release');
+ compatibility.validate(m.compatibility);
  if(!Array.isArray(m.files)||m.files.length<1||m.files.length>5000)throw Error('Invalid files');
  let offset=12+n;const seen=new Set();
  for(const f of m.files){
@@ -79,6 +82,7 @@ async function verifySlot(dir,expected,publicKey=key()){
  if(!crypto.verify(null,raw,publicKey,sig))throw Error('Active slot signature invalid');
  const m=JSON.parse(raw.toString('utf8'));
  if(m.format!==1||m.product!=='MANDI ERP'||m.platform!=='win-x64'||m.kind!=='backend-full'||m.version!==expected||!Array.isArray(m.files))throw Error('Active slot identity invalid');
+ compatibility.validate(m.compatibility);
  const actual=await fingerprint(dir);delete actual['.mandi-signed-manifest.json'];
  if(Object.keys(actual).length!==m.files.length)throw Error('Active slot file set changed');
  for(const f of m.files)if(!Object.hasOwn(actual,f.name)||actual[f.name].size!==f.size||actual[f.name].sha256!==f.sha256)throw Error('Active slot integrity failed: '+f.name);
@@ -98,6 +102,7 @@ async function recover(root,initial,{exclusive=false}={}){
  if(!exclusive)throw Error('Recovery requires exclusive desktop ownership');
  await fsp.mkdir(root,{recursive:true});
  const s=readState(root,initial);
+ if(!journal.read(root))writeState(root,s);
  const p=s.pending;
  if(p?.phase===PHASE.HealthCheck){transition(root,s,PHASE.RecoveryRequired,{error:'Interrupted after live startup began; do not downgrade or restore old accounting data'});}
  else if(p&&[PHASE.Downloaded,PHASE.Verified,PHASE.Staged].includes(p.phase)){
@@ -123,7 +128,7 @@ async function apply({file,root,initial,publicKey,stop,preflight,restart,data}){
  await checkSpace(root,info,data);
  transition(root,s,PHASE.Verified);
  candidate=await stage(file,root,s.version,publicKey);
- await verifySlot(candidate.dir,candidate.manifest.version,publicKey);
+ // stage already streams and validates every payload file; boot revalidates the full signed slot.
  transition(root,s,PHASE.Staged);
  await stop();
  const metrics=await preflight(candidate.dir);
@@ -155,4 +160,18 @@ async function commitActivation(root,initial,health){
  return s;
 }
 function failActivation(root,initial,error){const s=readState(root,initial);if(s.pending?.phase===PHASE.HealthCheck)transition(root,s,PHASE.RecoveryRequired,{error:String(error)});return s;}
-module.exports={readState,active,inspect,stage,apply,greater,PHASE,recover,beginActivation,commitActivation,failActivation,verifySlot,fingerprint,checkSpace};
+// Recovery never copies an old backup over live data. The prior executable must prove
+// it can read an isolated copy of CURRENT data and produce the recorded preflight outputs.
+async function recoverPrevious({root,initial,bundled,publicKey,checkCurrent}){
+ const s=readState(root,initial);
+ if(s.pending?.phase!==PHASE.RecoveryRequired||!s.pending.preflight?.accounting)throw Error('Recovery proof unavailable; manual review required');
+ const dir=active(root,initial,bundled);
+ if(s.slot)await verifySlot(dir,s.version,publicKey);
+ const proof=await checkCurrent(dir);
+ compatibility.compare(s.pending.preflight.accounting,proof);
+ const failed=s.pending.version;
+ finish(root,s,'Recovered previous executable','Accounting outputs verified; original data not restored');
+ try{await cleanup(root,s);}catch(e){console.error(e);}
+ return {version:s.version,failed};
+}
+module.exports={readState,active,inspect,stage,apply,greater,PHASE,recover,beginActivation,commitActivation,failActivation,verifySlot,fingerprint,checkSpace,recoverPrevious};
