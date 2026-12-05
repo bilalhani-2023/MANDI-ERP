@@ -1,0 +1,136 @@
+name: INV-01 isolated verification
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/inv-01-inventory-list']
+    paths:
+      - 'Source/**'
+      - 'Tests/**'
+      - 'UpdateEngine/**'
+      - '.github/workflows/windows-verify.yml'
+permissions:
+  contents: read
+concurrency:
+  group: inv01-inventory-list
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      MANDI_DEV_MODE: '0'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - name: Preserve imported source bytes on Windows
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'Git configuration failed' }
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Source baseline audit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python scripts/audit-inv01.py
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline or approved patch integrity check failed.' }
+      - name: Restore and build accounting engine
+        shell: pwsh
+        run: |
+          dotnet --info
+          dotnet restore Source/ManagerServer/ManagerServer.csproj
+          if ($LASTEXITCODE -ne 0) { throw 'Restore failed' }
+          dotnet build Source/ManagerServer/ManagerServer.csproj -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+      - name: C sharp regression suites
+        shell: pwsh
+        run: |
+          $failed = @()
+          $projects = @(Get-ChildItem Source/MandiTests -Recurse -Filter *.csproj)
+          if ($projects.Count -ne 6) { throw 'Unexpected number of test projects' }
+          foreach ($p in $projects) {
+            Write-Host "Running $($p.Name)"
+            dotnet run --project $p.FullName -c Release
+            if ($LASTEXITCODE -ne 0) { $failed += $p.Name }
+          }
+          if ($failed.Count -gt 0) { throw "Failed suites: $($failed -join ', ')" }
+      - name: JavaScript regression suites
+        shell: pwsh
+        run: |
+          $tests = @(Get-ChildItem Source/MandiTests -Filter '*.test.cjs')
+          if ($tests.Count -ne 5) { throw 'Unexpected number of JavaScript test files' }
+          foreach ($test in $tests) {
+            node $test.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Failed: $($test.Name)" }
+          }
+      - name: Source update engine tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s Tests -p 'test_*.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source update engine tests failed' }
+      - name: Browser comparison and scale fixtures
+        shell: pwsh
+        run: |
+          python -m pip install playwright
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright install failed' }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Chromium install failed' }
+          python Tests/inv01-browser.py
+          if ($LASTEXITCODE -ne 0) { throw 'INV-01 browser regressions failed' }
+      - name: Publish self-contained Windows x64 candidate
+        shell: pwsh
+        run: |
+          dotnet publish Source/ManagerServer/ManagerServer.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o candidate
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path candidate/ManagerServer.exe)) { throw 'Publish failed' }
+      - name: Smoke test with isolated temporary data
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP 'mandi-smoke-data'
+          New-Item -ItemType Directory -Path $data -Force | Out-Null
+          $stdout = Join-Path $env:RUNNER_TEMP 'mandi-smoke-stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'mandi-smoke-stderr.log'
+          $exe = (Resolve-Path candidate/ManagerServer.exe).Path
+          $proc = Start-Process -FilePath $exe -ArgumentList "--path `"$data`" --urls http://127.0.0.1:15986" -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+            $ok = $false
+            for ($i=0; $i -lt 60; $i++) {
+              $proc.Refresh()
+              if ($proc.HasExited) { throw "Backend exited: $($proc.ExitCode)" }
+              try {
+                $r = Invoke-WebRequest -Uri 'http://127.0.0.1:15986/' -TimeoutSec 3
+                if ($r.StatusCode -eq 200 -and $r.Content.Length -gt 0) { $ok=$true; break }
+              } catch {}
+              Start-Sleep -Seconds 2
+            }
+            if (!$ok) { throw 'Local HTTP smoke test failed' }
+            Write-Host 'Windows backend smoke test passed; accounting integration and installer remain unverified'
+          } finally {
+            $proc.Refresh()
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            Get-Content $stdout -ErrorAction SilentlyContinue
+            Get-Content $stderr -ErrorAction SilentlyContinue
+          }
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: INV-01-browser-evidence
+          path: inv01-evidence/
+          if-no-files-found: ignore
+      - name: Upload verified backend candidate only (not installer)
+        uses: actions/upload-artifact@v4
+        with:
+          name: INV-01-development-backend-NOT-RELEASE
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
