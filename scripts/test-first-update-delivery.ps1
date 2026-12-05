@@ -49,14 +49,14 @@ $legacy=Join-Path $work 'legacy'
 Copy-Item (Join-Path $root 'resources\ManagerServer') $legacy -Recurse
 $initial=Probe 'legacy'
 if($initial.version -ne '0.6.9'){throw 'Original version mismatch'}
-dotnet publish Source/ManagerServer/ManagerServer.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:Version=0.6.10 -o $backend
-Check 'Bootstrap backend publish failed'
-$env:MANDI_CI_FIXTURE_EXPORT=Join-Path $work 'accounting-fixture'
-$fixtureProject=@(Get-ChildItem Source/MandiTests/InventoryPersistence -Filter '*.csproj')
-if($fixtureProject.Count -ne 1){throw 'Fixture project missing'}
-dotnet run --project $fixtureProject[0].FullName -c Release
-Check 'Native accounting fixture failed'
-Remove-Item Env:MANDI_CI_FIXTURE_EXPORT
+# Reuse only immutable unsigned build outputs produced in this exact run.
+foreach($kind in @('bootstrap','inv01')){
+ python scripts/first-update-build-manifest.py verify $kind (Join-Path (Get-Location) "delivery-build/$kind")
+ Check 'Build artifact verification failed'
+}
+if(Test-Path $backend){throw 'Unexpected pre-existing backend output'}
+Copy-Item (Resolve-Path 'delivery-build/bootstrap/backend').Path $backend -Recurse
+Copy-Item (Resolve-Path 'delivery-build/bootstrap/fixture').Path (Join-Path $work 'accounting-fixture') -Recurse
 $businesses=Join-Path $data 'Businesses'
 if((Test-Path $businesses) -and @(Get-ChildItem $businesses -Force).Count -ne 0){throw 'Unexpected business data'}
 New-Item -ItemType Directory -Force $businesses | Out-Null
@@ -78,21 +78,7 @@ try{
 }finally{Pop-Location}
 $bootstrap=(Resolve-Path (Join-Path $desktop 'dist-first-bootstrap/MANDI-ERP-Setup.exe')).Path
 $inv='050f031660664f166320598606468c39f276990b'
-$paths=@('Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs','Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css','Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js')
-git checkout $inv -- @paths
-Check 'Accepted INV-01 files unavailable'
-foreach($file in $paths){if((git rev-parse "$($inv):$file") -ne (git hash-object $file)){throw "INV-01 source mismatch: $file"}}
-$projects=@(Get-ChildItem Source/MandiTests -Recurse -Filter '*.csproj')
-if($projects.Count -ne 6){throw 'Expected six regression projects'}
-foreach($project in $projects){dotnet run --project $project.FullName -c Release;Check "Regression failed: $($project.Name)"}
-$js=@(Get-ChildItem Source/MandiTests -Filter '*.test.cjs')
-if($js.Count -ne 5){throw 'Expected five JS regression suites'}
-foreach($test in $js){node $test.FullName;Check "Regression failed: $($test.Name)"}
-python -m unittest discover -s Tests -p 'test_*.py' -v
-Check 'Source regressions failed'
-$candidate=Join-Path $work 'inv01-backend'
-dotnet publish Source/ManagerServer/ManagerServer.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:Version=0.6.11 -o $candidate
-Check 'INV-01 publish failed'
+$candidate=(Resolve-Path 'delivery-build/inv01/backend').Path
 $key=Join-Path $work 'private.pem'
 $package=Join-Path $work 'inv01.mandiupdate'
 node scripts/make-mandiupdate.cjs $candidate 0.6.10 0.6.11 $key $package
