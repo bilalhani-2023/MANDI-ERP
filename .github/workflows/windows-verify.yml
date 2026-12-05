@@ -21,6 +21,11 @@ jobs:
       MANDI_DEV_MODE: '0'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
     steps:
+      - name: Preserve imported source bytes on Windows
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'Git configuration failed' }
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
