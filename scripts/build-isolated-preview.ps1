@@ -14,7 +14,7 @@ function Get-VerifiedArtifact($id,$digest,$kind){
  $sha=$env:GITHUB_SHA;$run=$env:GITHUB_RUN_ID
  try{
    $env:GITHUB_SHA='0898aefea9e7b2ff81244477525c25ac6cbf9b9d';$env:GITHUB_RUN_ID='47567181901'
-   python scripts/first-update-build-manifest.py verify $kind $dir
+   python scripts/first-update-build-manifest.py verify $kind $dir | Out-Host
    Check 'Immutable artifact verification failed'
  }finally{$env:GITHUB_SHA=$sha;$env:GITHUB_RUN_ID=$run}
  return $dir
@@ -47,7 +47,7 @@ New-Item -ItemType Directory -Force $originalProfile,$originalData | Out-Null
 Set-Content -LiteralPath (Join-Path $originalProfile 'config.json') -Value '{"dataPath":"C:\\DO-NOT-READ-PREVIEW"}'
 Set-Content -LiteralPath (Join-Path $originalData 'ORIGINAL-DO-NOT-TOUCH.txt') -Value 'original accounting path canary'
 function TreeHashes($d){@((Get-ChildItem $d -Recurse -File | Sort-Object FullName | ForEach-Object {"$($_.FullName)|$((Get-FileHash $_.FullName).Hash)"}))}
-$before=@((TreeHashes $originalProfile)+(TreeHashes $originalData))
+$before=@(@(TreeHashes $originalProfile)+@(TreeHashes $originalData))
 $evidence=Join-Path (Get-Location) 'preview-evidence'
 New-Item -ItemType Directory $evidence | Out-Null
 $env:MANDI_CI_LIFECYCLE_FILE=Join-Path $evidence 'electron-lifecycle.jsonl'
@@ -79,7 +79,7 @@ $q=Start-Process -FilePath $target -ArgumentList '--mandi-ci-probe' -PassThru
 if(!$q.WaitForExit(120000) -or $q.ExitCode -ne 0){throw 'Reopen failed'}
 $r=Get-Content $env:MANDI_CI_PROBE_FILE -Raw | ConvertFrom-Json
 if($r.version -ne '0.6.11' -or $r.buildIdentity.activeBackend -ne '0.6.11' -or $r.profile -ne (Join-Path $trial 'Profile') -or $r.dataPath -ne (Join-Path $trial 'Data') -or !$r.windowCreated){throw 'Preview runtime identity failed'}
-$after=@((TreeHashes $originalProfile)+(TreeHashes $originalData))
+$after=@(@(TreeHashes $originalProfile)+@(TreeHashes $originalData))
 if(($before -join '|') -ne ($after -join '|')){throw 'Original paths changed'}
 node Tests/mandi-installed-accounting.test.cjs (Join-Path $portable 'resources/ManagerServer') (Join-Path $trial 'Data') (Join-Path $evidence 'accounting.json')
 Check 'Native fixture accounting failed'
