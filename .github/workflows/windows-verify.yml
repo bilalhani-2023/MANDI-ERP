@@ -1,13 +1,6 @@
 name: MANDI Windows build and verification
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'Source/**'
-      - 'Tests/**'
-      - 'UpdateEngine/**'
-      - '.github/workflows/windows-verify.yml'
 permissions:
   contents: read
 concurrency:
@@ -15,6 +8,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    # Legacy verification retained for history; release path requires isolated lab and SEC-01..12.
+    if: ${{ false }}
     runs-on: windows-latest
     timeout-minutes: 40
     env:
