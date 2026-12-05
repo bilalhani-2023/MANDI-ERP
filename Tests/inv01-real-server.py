@@ -108,7 +108,31 @@ with sync_playwright() as p:
                 # Export TSV must match across equivalent native views, not just button presence.
                 (out/(version+'-'+lang+'-'+str(total)+'-native-export.tsv')).write_text(exported,encoding='utf-8')
                 if version=='after':assert exported==(out/('before-'+lang+'-'+str(total)+'-native-export.tsv')).read_text(encoding='utf-8')
-                if total==404:page.screenshot(path=str(out/(version+'-'+lang+'-real-accounting-table.png')))
+                if total==404:
+                    page.screenshot(path=str(out/(version+'-'+lang+'-real-accounting-table.png')))
+                    if lang=='en':
+                        # Real native printing: PDF via Chromium print rendering, with catalog absent.
+                        page.emulate_media(media='print')
+                        assert page.locator('table.card-table').count()>0
+                        pdf=page.pdf(path=str(out/(version+'-native-table-print.pdf')))
+                        assert pdf.startswith(b'%PDF') and len(pdf)>1000
+                        page.emulate_media(media='screen')
+                        # Native batch-view navigation without mutating business records.
+                        batch=page.get_by_text('Batch Operations',exact=True)
+                        batch.click()
+                        batch_view=page.get_by_role('link',name='Batch View',exact=True)
+                        batch_view.click()
+                        assert page.locator('#mandi-catalog').count()==0
+                        assert page.get_by_text('Batch View',exact=True).count()>0
+                        page.goto(table)
+                        # Category management must remain reachable from actual catalog.
+                        page.goto(visual)
+                        category=page.locator('a.mc-settings').filter(has_text='Manage inventory categories' if version=='after' else 'إدارة تصنيفات المخزون')
+                        assert category.count()==1
+                        category.click()
+                        assert page.locator('#mandi-catalog').count()==0
+                        assert 'Oil' in page.locator('body').inner_text()
+                        page.goto(table)
                 results.append(dict(version=version,total=total,lang=lang,medianNavigationMs=statistics.median(times),samplesMs=times,filterMedianMs=statistics.median(filter_times),filterP95Ms=sorted(filter_times)[94],backendRssBytes=backend_rss,primaryImagePayloadBytes=image_bytes))
                 (out/'real-server-performance.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
                 ctx.close()

@@ -139,6 +139,11 @@ jobs:
         run: |
           python Tests/inv01-real-server.py
           if ($LASTEXITCODE -ne 0) { throw 'Real server acceptance failed' }
+      - name: Restricted users and business isolation over actual HTTP
+        shell: pwsh
+        run: |
+          python Tests/inv01-restricted-server.py
+          if ($LASTEXITCODE -ne 0) { throw 'Restricted-user server acceptance failed' }
       - name: Preserve browser evidence
         if: always()
         uses: actions/upload-artifact@v4
