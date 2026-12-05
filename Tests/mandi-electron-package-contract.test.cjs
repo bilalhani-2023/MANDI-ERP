@@ -11,5 +11,8 @@ try{
  const valid=pack('valid.mandiupdate');assert.equal(u.inspect(valid,'0.6.9',pair.publicKey,'app-full').m.files.length,required.length);
  fs.unlinkSync(path.join(payload,'resources.pak'));
  const incomplete=pack('incomplete.mandiupdate');assert.throws(()=>u.inspect(incomplete,'0.6.9',pair.publicKey,'app-full'),/missing resources\.pak/);
+ const truncated=path.join(root,'truncated.mandiupdate');const bytes=fs.readFileSync(valid);
+ fs.writeFileSync(truncated,bytes.subarray(0,bytes.length-1));assert.throws(()=>u.inspect(truncated,'0.6.9',pair.publicKey,'app-full'),/manifest byte count/);
+ const extra=path.join(root,'extra.mandiupdate');fs.writeFileSync(extra,Buffer.concat([bytes,Buffer.from([0])]));assert.throws(()=>u.inspect(extra,'0.6.9',pair.publicKey,'app-full'),/manifest byte count/);
  console.log('PASS: Electron 44 required-file contract; no obsolete chrome_elf.dll assumption; missing runtime resource rejected. Fixture only.');
 }finally{fs.rmSync(root,{recursive:true,force:true});}

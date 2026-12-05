@@ -91,6 +91,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
           npm run dist
           if ($LASTEXITCODE -ne 0 -or !(Test-Path dist/MANDI-ERP-Setup.exe)) { throw 'Installer build failed' }
+      - name: Inventory actual Electron win-unpacked distribution
+        run: node scripts/diagnose-full-package.cjs Source/ManagerDesktop/dist/win-unpacked evidence/win-unpacked-inventory.json
       - name: Install and launch actual installed Electron app
         shell: pwsh
         run: |
@@ -135,6 +137,16 @@ jobs:
       - name: Three real NSIS versions and two in-place upgrades
         shell: pwsh
         run: ./scripts/test-nsis-upgrades.ps1
+      - name: Preserve packaging diagnostic evidence even if acceptance fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: P0-package-diagnostics
+          path: |
+            evidence/win-unpacked-inventory.json
+            evidence/full-package-inventory.json
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: P0-unsigned-installer-candidate-NOT-RELEASE

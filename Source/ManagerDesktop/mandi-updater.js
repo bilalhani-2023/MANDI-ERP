@@ -187,4 +187,4 @@ async function recoverPrevious({root,initial,bundled,publicKey,checkCurrent}){
  try{await cleanup(root,s);}catch(e){console.error(e);}
  return {version:s.version,failed};
 }
-module.exports={readState,active,inspect,stage,apply,greater,PHASE,recover,beginActivation,commitActivation,failActivation,verifySlot,fingerprint,checkSpace,recoverPrevious};
+module.exports={requiredFiles,readState,active,inspect,stage,apply,greater,PHASE,recover,beginActivation,commitActivation,failActivation,verifySlot,fingerprint,checkSpace,recoverPrevious};
