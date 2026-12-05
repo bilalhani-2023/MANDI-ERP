@@ -619,6 +619,9 @@ if (!app.requestSingleInstanceLock()) {
   
   // Quit app when all windows are closed (except on macOS)
   app.on('window-all-closed', () => {
+    // The hidden activation-health window is destroyed before the first user window.
+    // Do not quit during startup; explicit error/decline paths still quit normally.
+    if (!bootReady) return;
     if (process.platform !== 'darwin') {
       app.quit();
     }

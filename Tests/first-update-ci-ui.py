@@ -36,6 +36,6 @@ try:
     assert s['slot']=='0.6.11'
     assert any(x['status']=='Bootstrap committed' for x in s['history'])
     assert any(x['version']=='0.6.11' and x['status']=='Committed' for x in s['history'])
-    capture('activated-desktop.png')
+    capture('committed-journal-desktop.png') # Final interactive-window evidence is captured by the PowerShell readiness gate.
 finally:
     (evidence/'dialog-actions.json').write_text(json.dumps(actions,ensure_ascii=False,indent=2),encoding='utf8')

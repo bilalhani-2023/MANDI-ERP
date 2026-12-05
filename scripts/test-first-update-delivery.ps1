@@ -117,8 +117,24 @@ try {
  $requests=@(Get-Content (Join-Path $work 'https-requests.jsonl') | ForEach-Object {$_ | ConvertFrom-Json})
  if(!($requests | Where-Object {$_.path -eq '/stable/index.json'}) -or !($requests | Where-Object {$_.path -like '*.mandiupdate' -and $_.bytes -gt 0})){throw 'No actual HTTPS package transfer'}
  Copy-Item (Join-Path $work 'https-requests.jsonl') $evidence
- $windows=@(Get-Process | Where-Object {$_.ProcessName -eq 'MANDI ERP' -and $_.MainWindowHandle -ne 0})
- if(!$windows.Count){throw 'Activated application window missing'}
+ # A committed journal is not yet a ready interactive window; require both within a bounded deadline.
+ $windows=@()
+ $deadline=[DateTime]::UtcNow.AddSeconds(90)
+ while([DateTime]::UtcNow -lt $deadline){
+   $windows=@(Get-Process -Name 'MANDI ERP' -ErrorAction SilentlyContinue | Where-Object {$_.Path -eq $target -and $_.MainWindowHandle -ne 0})
+   if($windows.Count){
+     try {
+       $http=Invoke-WebRequest -Uri 'http://127.0.0.1:15986/' -TimeoutSec 3
+       if($http.StatusCode -eq 200 -and $http.Content.Length -gt 0){break}
+     }catch{}
+     $windows=@()
+   }
+   Start-Sleep -Milliseconds 500
+ }
+ if(!$windows.Count){throw 'Activated application window missing or actual backend HTTP not ready'}
+ @{version=$journal.version;windowHandles=@($windows | ForEach-Object {$_.MainWindowHandle.ToInt64()});httpStatus=$http.StatusCode;path=$target} | ConvertTo-Json | Set-Content (Join-Path $evidence 'activated-window-readiness.json')
+ python -c "from PIL import ImageGrab; import sys; ImageGrab.grab().save(sys.argv[1])" (Join-Path $evidence 'activated-window.png')
+ Check 'Activated window screenshot failed'
  foreach($p in $windows){[void]$p.CloseMainWindow()}
  foreach($p in $windows){if(!$p.WaitForExit(90000)){throw 'Graceful exit failed'}}
  $final=Probe 'after-online'
