@@ -1,0 +1,62 @@
+name: Import verified MANDI source
+on:
+  push:
+    branches: [main]
+    paths: [MANDI-ERP-UPDATE-FOUNDATION.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mandi-initial-source-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract exact source snapshot
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, stat, zipfile
+          archive = pathlib.Path('MANDI-ERP-UPDATE-FOUNDATION.zip')
+          expected = 'f70a42dca11c5e0462fcb53cb0fa888a748a0b7f00ed5670084ee11a6874fb16'
+          if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
+              raise SystemExit('Missing archive or incorrect SHA-256; no files imported')
+          if pathlib.Path('Source').exists() or pathlib.Path('SOURCE-IMPORT.json').exists():
+              raise SystemExit('Source already exists; initial import must not overwrite it')
+          allowed = {'Source', 'Evidence', 'Updates', 'UpdateEngine', 'Tests', 'README-UPDATE-AR.txt'}
+          with zipfile.ZipFile(archive) as z:
+              if z.testzip() is not None:
+                  raise SystemExit('Archive CRC check failed')
+              entries = [i for i in z.infolist() if not i.is_dir()]
+              paths = [i.filename for i in entries]
+              if len(entries) != 4006 or sum(p.startswith('Source/') for p in paths) != 3993 or len(set(paths)) != len(paths):
+                  raise SystemExit('Unexpected file inventory')
+              if sum(i.file_size for i in entries) > 25000000 or 'Source/LICENSE.md' not in paths:
+                  raise SystemExit('Unexpected size or missing original license')
+              for i in entries:
+                  p = pathlib.PurePosixPath(i.filename)
+                  if p.is_absolute() or '..' in p.parts or p.parts[0] not in allowed or '\\' in i.filename or stat.S_ISLNK(i.external_attr >> 16):
+                      raise SystemExit(f'Unsafe path: {i.filename}')
+                  if p.suffix.lower() in {'.db','.sqlite','.sqlite3','.manager','.pfx','.pem','.key','.env'}:
+                      raise SystemExit(f'Data or credential file rejected: {p}')
+                  if pathlib.Path(p).exists():
+                      raise SystemExit(f'Existing file must not be overwritten: {p}')
+              for i in entries:
+                  p = pathlib.Path(i.filename)
+                  p.parent.mkdir(parents=True, exist_ok=True)
+                  p.write_bytes(z.read(i))
+              manifest = {'archive_sha256': expected, 'source_files': 3993, 'total_files': 4006, 'upstream_commit': '9d7dee5a3843bca190356ddfe519cec826f6f7fc', 'files': {p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in sorted(paths)}, 'build_verified': False}
+              pathlib.Path('SOURCE-IMPORT.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          PY
+      - name: Commit imported files
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- Source Evidence Updates UpdateEngine Tests README-UPDATE-AR.txt SOURCE-IMPORT.json
+          git rm -- MANDI-ERP-UPDATE-FOUNDATION.zip
+          git commit -m 'Import verified MANDI ERP source snapshot (4006 files)'
+          git push origin HEAD:main
