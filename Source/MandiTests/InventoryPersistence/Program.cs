@@ -169,6 +169,64 @@ try {
     Eq(Physical(concurrent,item,a),4m,"concurrent physical"); Eq(Owned(concurrent,item),4m,"concurrent ownership"); Balanced(concurrent); Pass("two same-process concurrent sales of 6 from 10");
     var persisted=Fingerprint(concurrent); var journal=LedgerFingerprint(concurrent);
     Reopen(); Eq(Physical(concurrent,item,a),4m,"reopen physical"); Eq(Owned(concurrent,item),4m,"reopen ownership"); Check(Fingerprint(concurrent)==persisted,"reopen changed persisted records"); Check(LedgerFingerprint(concurrent)==journal,"reopen changed ledger"); Balanced(concurrent); Pass("restart/reopen SQLite and reconcile native ledger");
+    // Opt-in synthetic preview catalog; never runs in ordinary release fixture generation.
+    if (Environment.GetEnvironmentVariable("MANDI_PREVIEW_CATALOG") == "1") {
+        const string catalog = "MANDI-DEMO-100";
+        ((Task)Call(create,catalog)!).GetAwaiter().GetResult(); Db(catalog);
+        var groups = new[] {
+            ("الأرز والحبوب", "كغم", new[]{"رز بسمتي 1121","رز بسمتي 1718","رز عنبر","رز مصري","رز قصير الحبة","برغل","عدس أحمر","عدس بني","حمص حب","فاصوليا بيضاء"}),
+            ("اللحوم والدواجن", "كغم", new[]{"دجاج كامل","صدر دجاج","فخذ دجاج","جناح دجاج","لحم غنم","ضلع غنم","زند غنم","لحم عجل","سمك كارب","سمك بلطي"}),
+            ("الزيوت والدهون", "لتر", new[]{"زيت دوار الشمس","زيت ذرة","زيت صويا","زيت زيتون","زيت قلاية","زيت كانولا","زيت سمسم","زيت نخيل","زيت خليط","زيت نباتي"}),
+            ("الخضروات", "كغم", new[]{"طماطم","خيار","بصل أبيض","بصل أحمر","بطاطا","جزر","باذنجان","فلفل أخضر","ثوم","ليمون"}),
+            ("البهارات", "كغم", new[]{"كمون","كركم","كزبرة","هيل","قرفة","فلفل أسود","بابريكا","بهارات مندي","بهارات مظبي","ملح"}),
+            ("الصوصات", "كغم", new[]{"ثومية","رانش","ثاوزند آيلاند","سويت تشيلي","تكساس","باربيكيو","صوص ألماني","صوص هولندي","كاتشب","مايونيز"}),
+            ("المشروبات", "قطعة", new[]{"ماء صغير","ماء كبير","كولا","مشروب ليمون","عصير برتقال","عصير تفاح","لبن","شاي بارد","مشروب رمان","مشروب شعير"}),
+            ("التعبئة والتغليف", "قطعة", new[]{"علبة رز","علبة لحم","علبة دجاج","كاسة مقبلات","غطاء كاسة","ملعقة","شوكة","كيس سفري","صحن ورقي","علبة صوص"}),
+            ("مواد التنظيف", "قطعة", new[]{"سائل جلي","منظف أرضيات","معقم","إسفنجة","قفازات","مناديل","أكياس نفايات","فرشاة","مساحة","منظف زجاج"}),
+            ("المقبلات", "كغم", new[]{"حمص","بابا غنوج","تفاحية","باذنجانية","سلطة خضراء","طرشي","لبن خيار","متبل","تبولة","سلطة ملفوف"})
+        };
+        var demoSupplier = new Supplier { Key=Guid.NewGuid(), Name="مورد تجريبي" };
+        var demoLocation = new CustomInventoryLocation { Key=Guid.NewGuid(), Name="مخزن تجريبي" };
+        Save(catalog,demoSupplier,demoLocation);
+        var imageWriter=businessType.GetMethod("InsertOrReplaceImage",instance)!;
+        var imageReader=businessType.GetMethod("GetImage",instance)!;
+        var pngType=typeof(ApplicationData).Assembly.GetType("ManagerServer.MandiImageValidation",true)!;
+        var encode=pngType.GetMethod("EncodePng",BindingFlags.Static|BindingFlags.NonPublic)!;
+        var validate=pngType.GetMethod("Validate",BindingFlags.Static|BindingFlags.NonPublic)!;
+        int index=0;
+        foreach(var group in groups) {
+            var cat=new MandiInventoryCategory { Key=Guid.NewGuid(),Name=group.Item1 };
+            Save(catalog,cat);
+            foreach(var name in group.Item3) {
+                index++;
+                var entry=new InventoryItem { Key=Guid.NewGuid(),ItemName=name,ItemCode=$"DEMO-{index:D3}",UnitName=group.Item2,MandiCategory=cat.Key,MandiPreferredSupplier=demoSupplier.Key,ReorderPoint=true,QtyDesired=20m };
+                Save(catalog,entry);
+                decimal qty=index%10==0?0m:index%10==1?5m:30m+index*2m;
+                if(qty>0m) Save(catalog,new PurchaseInvoice { Key=Guid.NewGuid(),IssueDate=day,Supplier=demoSupplier.Key,AlsoActsAsGoodsReceipt=true,PurchaseInventoryLocation=demoLocation.Key,Lines=[new(){Item=entry.Key,Qty=qty,PurchaseUnitPrice=100m+index}] });
+                Eq(Owned(catalog,entry),qty,"demo ownership");
+                Eq(Physical(catalog,entry,demoLocation),qty,"demo physical");
+                // Locally generated abstract category thumbnails; not product photographs.
+                if(index%10!=0) {
+                    const int w=96,h=96;
+                    var pixels=new byte[w*h*3];
+                    for(int y=0;y<h;y++) for(int x=0;x<w;x++) {
+                        int k=(y*w+x)*3;
+                        bool tile=x>=16&&x<80&&y>=16&&y<80;
+                        bool band=tile&&y>=40&&y<56;
+                        pixels[k]=(byte)(band?245:tile?45+index%10*13:240);
+                        pixels[k+1]=(byte)(band?245:tile?90+index/10*10:244);
+                        pixels[k+2]=(byte)(band?245:tile?100+index%7*11:246);
+                    }
+                    var png=(byte[])encode.Invoke(null,[pixels,w,h,3])!;
+                    Check((string?)validate.Invoke(null,[png])=="image/png","demo image validation");
+                    Call(imageWriter,catalog,entry.Key,png,"image/png");
+                    Check(Call(imageReader,catalog,entry.Key)!=null,"demo image persisted");
+                }
+            }
+        }
+        Check(index==100,"demo count"); Balanced(catalog);
+        Pass("100 synthetic items, 10 categories, 90 generated thumbnails, native purchase balances");
+    }
     var exportDir = Environment.GetEnvironmentVariable("MANDI_CI_FIXTURE_EXPORT");
     if (!string.IsNullOrWhiteSpace(exportDir)) {
         Directory.CreateDirectory(Path.Combine(exportDir,"Businesses"));
