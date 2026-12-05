@@ -24,7 +24,8 @@
       "*.html",
       "package.json",
       "!ManagerServer/**",
-      "mandi-update-public.pem"
+      "mandi-update-public.pem",
+      "mandi-update-channel.json"
     ],
     "extraResources": [
       {

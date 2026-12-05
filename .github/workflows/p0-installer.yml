@@ -66,6 +66,8 @@ jobs:
           }
           python -m unittest discover -s Tests -p 'test_*.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'Source updater regressions failed' }
+      - name: Signed online distribution transport regressions
+        run: node Tests/mandi-online-updates.test.cjs
       - name: Signed executable update engine fixture tests
         run: node Tests/mandi-executable-update.test.cjs
       - name: Real executable offline accounting comparison
@@ -79,6 +81,10 @@ jobs:
         env:
           MANDI_UPDATE_PUBLIC_KEY: ${{ vars.MANDI_UPDATE_PUBLIC_KEY }}
         run: node scripts/embed-update-public-key.cjs
+      - name: Embed optional HTTPS distribution root
+        env:
+          MANDI_UPDATE_DISTRIBUTION_ROOT: ${{ vars.MANDI_UPDATE_DISTRIBUTION_ROOT }}
+        run: node scripts/embed-update-channel.cjs
       - name: Build logo and NSIS installer from our own backend
         working-directory: Source/ManagerDesktop
         shell: pwsh

@@ -19,6 +19,8 @@ Status: open unless evidence and independent review explicitly close a row. No p
 | R14 | Protobuf PBN0013 subtype declarations | High | Run 47554999258 flags generic GetObjectEndpoint inheritance for Payments, Receipts, JournalEntries, InventoryItems, InventoryTransfers, ProductionOrders, PurchaseInvoices and reports. Review actual wire contracts and persisted Protobuf compatibility; add round-trip and historical fixture tests before any ProtoInclude/tag changes. Do not silence warnings or blindly change tags. |
 | R15 | Electron runtime payload completeness | High | Run 47554999258 failed generic Incomplete package. e380ec5 revised runtime list; chrome_elf.dll absence is a hypothesis until actual inventory proves it. Compare original and current required lists, manifest vs source and exact package length; retain diagnostics even on failure. |
 
+| R16 | Online release distribution | Critical | Signed channel index and resumable transport added; real HTTPS host, authentication/entitlements, trusted production key, release publication, bootstrap and installed activation not proven. |
+
 ## Permanent decisions
 - Existing NSIS app identity, shortcuts, and data/config paths stay fixed.
 - Keep local loopback operation independent of GitHub, ChatGPT and cloud subscriptions. No required online check on boot.

@@ -6,6 +6,7 @@ const { createApplicationMenu, createContextMenu, updateNavigationMenu } = requi
 const { requirePort, startBackend, waitForPort, stopBackend, dataPath } = require('./backend-manager');
 const fs = require('fs');
 const updater = require('./mandi-updater');
+const online=require('./mandi-online-updates');
 const compatibility=require('./mandi-compatibility');
 const accounting=require('./mandi-accounting-probe');
 const {resolvePath} = require('./backend-manager');
@@ -19,15 +20,39 @@ const PrintPreview = require('./print-preview');
 const updateRoot=path.join(profile,'Updates');
 const initialVersion=app.getVersion();
 const bundled=resolvePath('ManagerServer');
-let updating=false;
+let updating=false,onlineBusy=false;
+const downloadCache=path.join(profile,'UpdateDownloads');
+let selectedChannel='stable';
+async function checkOnline(channel,automatic=false){
+ if(onlineBusy||updating)return;
+ onlineBusy=true;
+ try{
+  const cfg=online.config();
+  if(!cfg){if(!automatic)await dialog.showMessageBox({title:'مركز التحديثات',message:'قناة التوزيع الإلكترونية غير مهيأة. الاستيراد المحلي متاح عند وجود مفتاح موثوق.'});return;}
+  const s=updater.readState(updateRoot,initialVersion);if(s.pending)throw Error('توجد عملية تحديث معلقة');
+  const release=await online.check({root:cfg.root,channel,current:s.version});
+  if(!release){if(!automatic)await dialog.showMessageBox({title:'مركز التحديثات',message:'لا يوجد تحديث متوافق مع الإصدار الحالي.'});return;}
+  const answer=await dialog.showMessageBox({title:'تحديث متوفر',message:s.version+' ← '+release.version,detail:'القناة: '+channel+'\nالبناء: '+release.build+'\nCommit: '+release.commit+'\nالحجم: '+(release.bytes/1048576).toFixed(1)+' MB\nنوع التحديث: المحرك الخلفي فقط\n'+release.notes,buttons:['تحميل التحديث','لاحقاً'],cancelId:1});
+  if(answer.response!==0)return;
+  const file=await online.download({root:cfg.root,channel,release,current:s.version,cacheDir:downloadCache,progress:(done,total)=>{for(const w of BrowserWindow.getAllWindows())w.setProgressBar(done/total);}});
+  // Reuse the existing signed-package confirmation and activation path.
+  await installMandiUpdate(file);
+ }catch(e){if(!automatic)dialog.showErrorBox('مركز التحديثات',e.message);else console.error('Optional online update check:',e.message);}
+ finally{onlineBusy=false;for(const w of BrowserWindow.getAllWindows())w.setProgressBar(-1);}
+}
 global.openMandiUpdates=async()=>{
-  const s=updater.readState(updateRoot,initialVersion);
-  const last=s.history.at(-1);
-  const result=await dialog.showMessageBox({title:'مركز التحديثات',message:'الإصدار الحالي: '+s.version,detail:'حالة التحديث: '+(s.pending?s.pending.phase:'لا توجد عملية معلقة')+'\nآخر عملية: '+(last?last.date+' — '+last.status:'لا توجد')+'\nالتوزيع الحالي: استيراد حزمة محلية موقعة.\n'+s.history.map(h=>h.version+' — '+h.status+' — '+h.date).join('\n'),buttons:['استيراد حزمة تحديث محلية','إغلاق'],cancelId:1});
-  if(result.response!==0||updating)return;
-  const selected=await dialog.showOpenDialog({properties:['openFile'],filters:[{name:'MANDI Update',extensions:['mandiupdate']}]});
-  if(selected.canceled)return;
-  await installMandiUpdate(selected.filePaths[0]);
+ if(updating||onlineBusy)return;
+ const s=updater.readState(updateRoot,initialVersion);
+ const result=await dialog.showMessageBox({title:'مركز التحديثات',message:'الإصدار الحالي: '+s.version,detail:'القناة: '+selectedChannel+'\nحالة التحديث: '+(s.pending?s.pending.phase:'لا توجد عملية معلقة')+'\n'+s.history.map(h=>h.version+' — '+h.status+' — '+h.date).join('\n'),buttons:['التحقق من تحديث','استيراد حزمة محلية','اختيار القناة','إغلاق'],cancelId:3});
+ if(result.response===0)return checkOnline(selectedChannel);
+ if(result.response===2){
+  const pick=await dialog.showMessageBox({title:'قناة التحديث',message:'اختر قناة لهذه الجلسة. القنوات التجريبية ليست للاستخدام الإنتاجي.',buttons:['مستقرة','اختبار','تطوير','إلغاء'],cancelId:3});
+  if(pick.response<3)selectedChannel=online.CHANNELS[pick.response];
+  return;
+ }
+ if(result.response!==1)return;
+ const selected=await dialog.showOpenDialog({properties:['openFile'],filters:[{name:'MANDI Update',extensions:['mandiupdate']}]});
+ if(!selected.canceled)await installMandiUpdate(selected.filePaths[0]);
 };
 async function installMandiUpdate(file){
  if(updating)return;
@@ -165,6 +190,7 @@ if (!app.requestSingleInstanceLock()) {
     // Recover transaction only after obtaining the Electron single-instance lock.
     compatibility.validateRuntime(initialVersion,process.versions.electron);
     const recovered=await updater.recover(updateRoot,initialVersion,{exclusive:true});
+    await online.recoverDownloads(downloadCache);
     if(recovered.pending?.phase===updater.PHASE.RecoveryRequired){
       const choice=await dialog.showMessageBox({type:'warning',title:'استرداد MANDI ERP',message:'التحقق من إمكانية تشغيل الإصدار السابق دون استعادة البيانات القديمة',buttons:['فحص الاسترداد الآمن','إغلاق'],cancelId:1});
       if(choice.response!==0){app.quit();return;}
@@ -537,6 +563,7 @@ if (!app.requestSingleInstanceLock()) {
       const updatedMenu = createApplicationMenu(firstWindow, port);
       Menu.setApplicationMenu(updatedMenu);
       bootReady=true;
+      if(!process.argv.includes('--mandi-ci-probe'))setTimeout(()=>checkOnline('stable',true),15000).unref();
       if (process.argv.includes('--mandi-ci-probe') && process.env.MANDI_CI_PROBE_FILE) {
         fs.writeFileSync(process.env.MANDI_CI_PROBE_FILE,JSON.stringify({version:updater.readState(updateRoot,initialVersion).version,shellVersion:app.getVersion(),electronVersion:process.versions.electron,backendDir:boot.dir,dataPath:dataPath(),profile,port,windowCreated:!!firstWindow}));
         app.quit();
