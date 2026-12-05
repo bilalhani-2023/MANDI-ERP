@@ -1,0 +1,119 @@
+name: P0 Windows installer acceptance
+on:
+  push:
+    branches: ['p0/installer-update-engine']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: p0-installer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      MANDI_DEV_MODE: '0'
+    steps:
+      - name: Preserve bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit immutable baseline and authorized P0 changes
+        run: python scripts/audit-p0.py
+      - name: Build modified accounting engine
+        shell: pwsh
+        run: |
+          dotnet publish Source/ManagerServer/ManagerServer.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o Source/ManagerDesktop/ManagerServer
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path Source/ManagerDesktop/ManagerServer/ManagerServer.exe)) { throw 'Backend publish failed' }
+      - name: Run all six accounting regression suites
+        shell: pwsh
+        run: |
+          $projects = @(Get-ChildItem Source/MandiTests -Recurse -Filter *.csproj)
+          if ($projects.Count -ne 6) { throw 'Expected six test projects' }
+          foreach ($p in $projects) {
+            dotnet run --project $p.FullName -c Release
+            if ($LASTEXITCODE -ne 0) { throw "Failed: $($p.Name)" }
+          }
+      - name: Run JS and source-updater regressions
+        shell: pwsh
+        run: |
+          $tests = @(Get-ChildItem Source/MandiTests -Filter '*.test.cjs')
+          if ($tests.Count -ne 5) { throw 'Expected five JS tests' }
+          foreach ($t in $tests) {
+            node $t.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Failed: $($t.Name)" }
+          }
+          python -m unittest discover -s Tests -p 'test_*.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source updater regressions failed' }
+      - name: Signed executable update engine fixture tests
+        run: node Tests/mandi-executable-update.test.cjs
+      - name: Build logo and NSIS installer from our own backend
+        working-directory: Source/ManagerDesktop
+        shell: pwsh
+        run: |
+          python -m pip install Pillow
+          if ($LASTEXITCODE -ne 0) { throw 'Logo preparation failed' }
+          python -c "from PIL import Image; Image.open('build/mandi-logo.png').convert('RGBA').resize((256,256),Image.Resampling.LANCZOS).save('build/mandi-icon.png')"
+          if ($LASTEXITCODE -ne 0) { throw 'Logo preparation failed' }
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
+          npm run dist
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path dist/MANDI-ERP-Setup.exe)) { throw 'Installer build failed' }
+      - name: Install and launch actual installed Electron app
+        shell: pwsh
+        run: |
+          $setup=(Resolve-Path Source/ManagerDesktop/dist/MANDI-ERP-Setup.exe).Path
+          $p=Start-Process $setup -ArgumentList '/S' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
+          $desktop=[Environment]::GetFolderPath('Desktop')
+          $link=Join-Path $desktop 'MANDI ERP.lnk'
+          if (!(Test-Path $link)) { throw 'Desktop shortcut missing' }
+          $start=Join-Path ([Environment]::GetFolderPath('Programs')) 'MANDI ERP.lnk'
+          if (!(Test-Path $start)) { throw 'Start menu shortcut missing' }
+          $shell=New-Object -ComObject WScript.Shell
+          $target=$shell.CreateShortcut($link).TargetPath
+          if (!(Test-Path $target)) { throw 'Shortcut target missing' }
+          $env:MANDI_CI_PROBE_FILE=Join-Path $env:RUNNER_TEMP 'mandi-probe.json'
+          $p=Start-Process $target -ArgumentList '--mandi-ci-probe' -PassThru
+          if (!$p.WaitForExit(180000)) { throw 'Installed application did not close normally' }
+          if ($p.ExitCode -ne 0 -or !(Test-Path $env:MANDI_CI_PROBE_FILE)) { throw 'Installed application failed startup probe' }
+          $probe=Get-Content $env:MANDI_CI_PROBE_FILE -Raw | ConvertFrom-Json
+          if (!$probe.windowCreated -or $probe.port -ne 15986 -or $probe.version -ne '0.6.9') { throw 'Installed application identity mismatch' }
+          if ($probe.dataPath -ne (Join-Path $env:LOCALAPPDATA 'MANDI ERP Data\Data')) { throw 'Unsafe data path' }
+          $probe | ConvertTo-Json
+          Set-Content (Join-Path $probe.dataPath 'ci-data-marker.txt') 'synthetic data'
+          Set-Content (Join-Path $probe.profile 'ci-settings-marker.txt') 'synthetic settings'
+          $p=Start-Process $target -ArgumentList '--mandi-ci-probe' -PassThru
+          if (!$p.WaitForExit(180000) -or $p.ExitCode -ne 0) { throw 'Second startup failed' }
+          if ((Get-Content (Join-Path $probe.dataPath 'ci-data-marker.txt')) -ne 'synthetic data' -or (Get-Content (Join-Path $probe.profile 'ci-settings-marker.txt')) -ne 'synthetic settings') { throw 'Persistence failed' }
+          $uninstall=Get-ChildItem (Split-Path $target) -Filter 'Uninstall*.exe' | Select-Object -First 1
+          if (!$uninstall) { throw 'Uninstaller missing' }
+          $u=Start-Process $uninstall.FullName -ArgumentList '/S' -PassThru -Wait
+          if ($u.ExitCode -ne 0 -or !(Test-Path (Join-Path $probe.dataPath 'ci-data-marker.txt')) -or !(Test-Path (Join-Path $probe.profile 'ci-settings-marker.txt'))) { throw 'Uninstall data preservation failed' }
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          Copy-Item $env:MANDI_CI_PROBE_FILE evidence/installed-probe.json
+          $hash=(Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          Set-Content evidence/SHA256SUMS.txt "$hash  MANDI-ERP-Setup.exe"
+          Set-Content evidence/STATUS.txt 'Installer smoke and uninstall persistence only. Unsigned. No executable update acceptance; not approved for production.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: P0-unsigned-installer-candidate-NOT-RELEASE
+          path: |
+            Source/ManagerDesktop/dist/MANDI-ERP-Setup.exe
+            evidence/
+          if-no-files-found: error
+          retention-days: 7

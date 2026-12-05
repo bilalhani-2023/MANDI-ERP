@@ -304,7 +304,20 @@ namespace ManagerServer
         public static async Task Run(string[] args)
         {
             var app = await Build(args);
-            app.Run();
+            // Only the MANDI desktop host opts into redirected stdin shutdown.
+            if (Environment.GetEnvironmentVariable("MANDI_MANAGED_BACKEND") == "1")
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var line = await Console.In.ReadLineAsync();
+                        if (line == null || line == "shutdown") app.Lifetime.StopApplication();
+                    }
+                    catch (IOException) { app.Lifetime.StopApplication(); }
+                });
+            }
+            await app.RunAsync();
         }
 
         private static async Task PublishOpenApiDocumentsAsync(WebApplication app, string url, string outputDir)
