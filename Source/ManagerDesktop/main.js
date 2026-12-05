@@ -24,7 +24,6 @@ const bundled=resolvePath('ManagerServer');
 let updating=false,onlineBusy=false;
 const downloadCache=path.join(profile,'UpdateDownloads');
 let selectedChannel='stable';
-let installedIdentity=null;
 async function currentIdentity(){return buildIdentity.inspect({shell:initialVersion,bundled,state:updater.readState(updateRoot,initialVersion)});}
 async function checkOnline(channel,automatic=false){
  if(onlineBusy||updating)return;
@@ -48,7 +47,7 @@ global.openMandiUpdates=async()=>{
  if(updating||onlineBusy)return;
  const s=updater.readState(updateRoot,initialVersion);
  const identity=await currentIdentity();
- const result=await dialog.showMessageBox({title:'مركز التحديثات',message:'الواجهة: '+identity.shell+' | المحرك: '+identity.activeBackend,detail:'Build: '+identity.build+'\nCommit: '+identity.commit+'\nSHA256: '+identity.backendSha256+'\nسجل الإصدار: '+identity.journalVersion+'\n'+(identity.updateBlocked?'يلزم ترحيل موثوق لحالة الإصدار قبل التحديث.\n':'')+'القناة: '+selectedChannel+'\nحالة التحديث: '+(s.pending?s.pending.phase:'لا توجد عملية معلقة')+'\n'+s.history.map(h=>h.version+' — '+h.status+' — '+h.date).join('\n'),buttons:['التحقق من تحديث','استيراد حزمة محلية','اختيار القناة','إغلاق'],cancelId:3});
+ const result=await dialog.showMessageBox({title:'مركز التحديثات',message:'الواجهة: '+identity.shell+' | المحرك: '+identity.activeBackend,detail:'Build: '+identity.build+'\nCommit: '+identity.commit+'\nSHA256 (bundled): '+identity.backendSha256+'\nسجل الإصدار: '+identity.journalVersion+'\n'+(identity.updateBlocked?'يلزم ترحيل موثوق لحالة الإصدار قبل التحديث.\n':'')+'القناة: '+selectedChannel+'\nحالة التحديث: '+(s.pending?s.pending.phase:'لا توجد عملية معلقة')+'\n'+s.history.map(h=>h.version+' — '+h.status+' — '+h.date).join('\n'),buttons:['التحقق من تحديث','استيراد حزمة محلية','اختيار القناة','إغلاق'],cancelId:3});
  if(result.response===0)return checkOnline(selectedChannel);
  if(result.response===2){
   const pick=await dialog.showMessageBox({title:'قناة التحديث',message:'اختر قناة لهذه الجلسة. القنوات التجريبية ليست للاستخدام الإنتاجي.',buttons:['مستقرة','اختبار','تطوير','إلغاء'],cancelId:3});
@@ -197,7 +196,7 @@ if (!app.requestSingleInstanceLock()) {
     compatibility.validateRuntime(initialVersion,process.versions.electron);
     const recovered=await updater.recover(updateRoot,initialVersion,{exclusive:true});
     await online.recoverDownloads(downloadCache);
-    installedIdentity=await currentIdentity();
+    await currentIdentity();
     if(recovered.pending?.phase===updater.PHASE.RecoveryRequired){
       const choice=await dialog.showMessageBox({type:'warning',title:'استرداد MANDI ERP',message:'التحقق من إمكانية تشغيل الإصدار السابق دون استعادة البيانات القديمة',buttons:['فحص الاسترداد الآمن','إغلاق'],cancelId:1});
       if(choice.response!==0){app.quit();return;}

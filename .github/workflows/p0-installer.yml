@@ -41,7 +41,8 @@ jobs:
       - name: Build modified accounting engine
         shell: pwsh
         run: |
-          dotnet publish Source/ManagerServer/ManagerServer.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o Source/ManagerDesktop/ManagerServer
+          $shellVersion=(Get-Content Source/ManagerDesktop/package.json -Raw | ConvertFrom-Json).version
+          dotnet publish Source/ManagerServer/ManagerServer.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true "/p:Version=$shellVersion" -o Source/ManagerDesktop/ManagerServer
           if ($LASTEXITCODE -ne 0 -or !(Test-Path Source/ManagerDesktop/ManagerServer/ManagerServer.exe)) { throw 'Backend publish failed' }
       - name: Run all six accounting regression suites
         shell: pwsh

@@ -3,3 +3,5 @@ Approved private release publishing must happen outside the desktop. A build emb
 
 ## Build identity and offline release preparation
 Build metadata records shell, bundled backend version, SHA256, build and commit. Stale journal with bundled backend is detected and blocks update selection; local accounting boot is not reset. The metadata itself is not a signing trust root. A verified migration for exact installed legacy builds remains required. Offline release preparation produces signed index and immutable hash-named package, using external Ed25519 private-key path only; no publishing. No production key or host supplied. CI publishing disabled explicitly with --publish never.
+
+Build stamp now checks Windows executable ProductVersion against the intended shell version, rather than assigning a backend version merely from package.json. The displayed SHA256 identifies the bundled backend, not a separately activated slot. Exact installed 0.6.9 provenance still requires read-only identification.
