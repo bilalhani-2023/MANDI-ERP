@@ -1,13 +1,6 @@
 name: INV-01 isolated verification
 on:
   workflow_dispatch:
-  push:
-    branches: ['feature/inv-01-inventory-list']
-    paths:
-      - 'Source/**'
-      - 'Tests/**'
-      - 'UpdateEngine/**'
-      - '.github/workflows/windows-verify.yml'
 permissions:
   contents: read
 concurrency:
@@ -15,6 +8,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    # Retired: no executable candidates or keys outside the approved isolated delivery path.
+    if: ${{ false }}
     runs-on: windows-latest
     timeout-minutes: 75
     env:
