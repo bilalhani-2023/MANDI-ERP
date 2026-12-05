@@ -36,6 +36,8 @@ jobs:
         run: python scripts/audit-p0.py
       - name: Journal guarded repair regressions
         run: node Tests/mandi-journal-repair.test.cjs
+      - name: Electron runtime package contract regressions
+        run: node Tests/mandi-electron-package-contract.test.cjs
       - name: Build modified accounting engine
         shell: pwsh
         run: |

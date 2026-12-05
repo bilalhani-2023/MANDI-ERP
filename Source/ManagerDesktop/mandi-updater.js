@@ -5,7 +5,7 @@ const fs=require('fs'), path=require('path'), crypto=require('crypto');
 const {pipeline}=require('stream/promises');
 const {Transform}=require('stream');
 const MAX=1024*1024*1024;
-const FULL_FILES=['mandi erp.exe','resources/app.asar','resources/managerserver/managerserver.exe','chrome_elf.dll','icudtl.dat'];
+const FULL_FILES=['mandi erp.exe','resources/app.asar','resources/managerserver/managerserver.exe','resources.pak','icudtl.dat','ffmpeg.dll'];
 function requiredFiles(kind){if(kind==='backend-full')return ['managerserver.exe'];if(kind==='app-full')return FULL_FILES;throw Error('Unsupported package kind');}
 const fsp=fs.promises;
 const journal=require('./mandi-state-journal');
@@ -37,7 +37,8 @@ function inspect(file,current,publicKey=key(),kind='backend-full'){
  if(typeof f.name!=='string'||!f.name.split('/').every(x=>(kind==='app-full'?/^[a-zA-Z0-9_. -]+$/:/^[a-zA-Z0-9_.-]+$/).test(x)&&x!=='.'&&x!=='..'&&!x.endsWith('.')&&!x.endsWith(' ')&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(x))||f.name.toLowerCase()==='.mandi-signed-manifest.json'||seen.has(f.name.toLowerCase())||!Number.isSafeInteger(f.size)||f.size<0||!/^[a-f0-9]{64}$/.test(f.sha256))throw Error('Unsafe file manifest');
  seen.add(f.name.toLowerCase());offset+=f.size;
  }
- if(offset!==size||required.some(f=>!seen.has(f)))throw Error('Incomplete package');
+ if(offset!==size)throw Error('Incomplete package: manifest byte count '+offset+' != actual '+size);
+ const missing=required.filter(f=>!seen.has(f));if(missing.length)throw Error('Incomplete package: missing '+missing.join(', '));
  return {m,offset:12+n,size,envelope};
  }finally{fs.closeSync(fd);}
 }
@@ -88,7 +89,8 @@ async function verifySlot(dir,expected,publicKey=key(),kind='backend-full'){
  if(m.format!==1||m.product!=='MANDI ERP'||m.platform!=='win-x64'||m.kind!==kind||m.version!==expected||!Array.isArray(m.files))throw Error('Active slot identity invalid');
  compatibility.validate(m.compatibility);
  const actual=await fingerprint(dir);delete actual['.mandi-signed-manifest.json'];
- if(required.some(name=>!Object.keys(actual).some(f=>f.toLowerCase()===name)))throw Error('Incomplete active slot');
+ const present=new Set(Object.keys(actual).map(f=>f.toLowerCase()));
+ const missing=required.filter(f=>!present.has(f));if(missing.length)throw Error('Incomplete active slot: missing '+missing.join(', '));
  if(Object.keys(actual).length!==m.files.length)throw Error('Active slot file set changed');
  for(const f of m.files)if(!Object.hasOwn(actual,f.name)||actual[f.name].size!==f.size||actual[f.name].sha256!==f.sha256)throw Error('Active slot integrity failed: '+f.name);
  return m;
