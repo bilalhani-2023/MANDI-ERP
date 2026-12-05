@@ -70,6 +70,11 @@ function mandiCatalogInitPresentation() {
     var root = document.getElementById('mandi-catalog');
     if (!root || root.dataset.presentationReady === 'true') return;
     root.dataset.presentationReady = 'true';
+    root.querySelectorAll('.mc-photo img').forEach(img=>{
+        const fallback=()=>{img.hidden=true;const label=img.parentElement.querySelector('.mc-image-fallback');if(label)label.hidden=false;};
+        img.addEventListener('error',fallback,{once:true});
+        if(img.complete&&!img.naturalWidth)fallback();
+    });
     var count = root.querySelector('#mandi-card-count');
     if (count) { count.setAttribute('role','status'); count.setAttribute('aria-live','polite'); count.setAttribute('aria-atomic','true'); }
     var search = root.querySelector('#mandi-card-search');
@@ -78,9 +83,9 @@ function mandiCatalogInitPresentation() {
     });
     var layout = root.querySelector('.mc-layout');
     if (layout) {
-        var group = document.createElement('div'); group.className='mc-density'; group.setAttribute('role','group'); group.setAttribute('aria-label','كثافة العرض');
-        var label = document.createElement('span'); label.className='mc-density-label'; label.textContent='كثافة العرض'; group.append(label);
-        [['comfortable','مريح'],['compact','مضغوط']].forEach(([value,title]) => {
+        var group = document.createElement('div'); group.className='mc-density'; group.setAttribute('role','group'); group.setAttribute('aria-label',root.dir==='rtl'?'كثافة العرض':'Density');
+        var label = document.createElement('span'); label.className='mc-density-label'; label.textContent=root.dir==='rtl'?'كثافة العرض':'Density'; group.append(label);
+        (root.dir==='rtl'?[['comfortable','مريح'],['compact','مضغوط']]:[['comfortable','Comfortable'],['compact','Compact']]).forEach(([value,title]) => {
             var button = document.createElement('button'); button.type='button'; button.className='mc-link'; button.dataset.densityOption=value; button.textContent=title;
             button.addEventListener('click',() => mandiCatalogSetDensity(value)); group.append(button);
         });

@@ -1,25 +1,25 @@
 /* MANDI Inventory 2050 — scoped catalog design tokens. Native accounting UI is untouched. */
 #mandi-catalog {
-  --mc-primary:#0f766e; --mc-ink:#0f172a; --mc-muted:#475569; --mc-line:#dce3eb;
+  --mc-primary:#17543c; --mc-danger:#9f2424; --mc-ink:#0f172a; --mc-muted:#475569; --mc-line:#dce3eb;
   --mc-surface:#fff; --mc-bg:#f8fafc; --mc-radius:10px;
-  padding:clamp(10px,2vw,22px);background:var(--mc-bg);color:var(--mc-ink);
-  font-family:inherit;text-align:start;line-height:1.55;min-width:0;
+  padding:clamp(8px,1.5vw,16px);background:var(--mc-bg);color:var(--mc-ink);
+  font-family:Tahoma,'Segoe UI',Arial,sans-serif;font-size:14px;text-align:start;line-height:1.45;min-width:0;
 }
 #mandi-catalog *{box-sizing:border-box}
 #mandi-catalog [hidden]{display:none!important}
 #mandi-catalog a{color:var(--mc-primary)}
-#mandi-catalog h2{font-size:20px;font-weight:700;margin:0;line-height:1.4}
+#mandi-catalog h2{font-size:19px;font-weight:700;margin:0;line-height:1.4}
 #mandi-catalog p{margin:4px 0;font-size:12px;color:var(--mc-muted)}
 #mandi-catalog :is(.mc-heading,.mc-tools,.mc-stock,.mc-actions,.mc-layout){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #mandi-catalog .mc-heading{justify-content:space-between;margin-bottom:14px}
-#mandi-catalog :is(.mc-link,.mc-categories button,.mc-counters button,.mc-layout button){background:var(--mc-surface);border:1px solid var(--mc-line);border-radius:8px;color:var(--mc-ink);cursor:pointer;padding:8px 12px;font-size:12px;text-decoration:none;line-height:1.4;min-height:34px}
+#mandi-catalog :is(.mc-link,.mc-categories button,.mc-counters button,.mc-layout button){background:var(--mc-surface);border:1px solid var(--mc-line);border-radius:8px;color:var(--mc-ink);cursor:pointer;padding:8px 12px;font-size:13px;text-decoration:none;line-height:1.4;min-height:34px}
 #mandi-catalog :is(button,a,input):focus-visible{outline:2px solid var(--mc-primary);outline-offset:2px}
 #mandi-catalog :is(.mc-link,.mc-categories button,.mc-counters button,.mc-layout button):hover{border-color:var(--mc-primary)}
 #mandi-catalog .mc-counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;margin:12px 0}
 #mandi-catalog .mc-counters button{text-align:start;min-width:0;padding:10px 12px}
 #mandi-catalog .mc-counters small{display:block;font-size:11px;color:var(--mc-muted)}
-#mandi-catalog .mc-counters b{font-size:22px;font-variant-numeric:tabular-nums;display:block;margin-top:3px}
-#mandi-catalog :is(.mc-counters,.mc-categories,.mc-layout) button[aria-pressed=true]{background:#e7f4f1;border-color:var(--mc-primary);color:#115e59;box-shadow:inset 0 0 0 1px var(--mc-primary)}
+#mandi-catalog .mc-counters b{font-size:18px;font-variant-numeric:tabular-nums;display:block;margin-top:3px}
+#mandi-catalog :is(.mc-counters,.mc-categories,.mc-layout) button[aria-pressed=true]{background:#e7f4f1;border-color:var(--mc-primary);color:#115e59;box-shadow:none}
 #mandi-catalog .mc-tools{margin:14px 0 10px}
 #mandi-catalog .mc-tools input{min-width:0;flex:1;background:var(--mc-surface);color:var(--mc-ink);border:1px solid var(--mc-line);border-radius:8px;padding:10px 12px;min-height:40px}
 #mandi-catalog .mc-categories{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
@@ -32,21 +32,21 @@
 #mandi-catalog .mc-density-label{font-size:12px;color:var(--mc-muted)}
 #mandi-catalog .mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,216px),1fr));gap:12px;align-items:stretch}
 #mandi-catalog .mc-card{background:var(--mc-surface);border:1px solid var(--mc-line);border-radius:var(--mc-radius);min-width:0;overflow:hidden;display:flex;flex-direction:column}
-#mandi-catalog .mc-photo{height:126px;padding:10px;background:var(--mc-surface);border-bottom:1px solid var(--mc-line);min-width:0}
+#mandi-catalog .mc-photo{height:96px;padding:8px;background:var(--mc-surface);border-bottom:1px solid var(--mc-line);min-width:0}
 #mandi-catalog .mc-photo img{width:100%;height:100%;object-fit:contain;display:block}
 #mandi-catalog .mc-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f1f5f9;color:var(--mc-muted)}
 #mandi-catalog .mc-placeholder b{font-size:28px}
 #mandi-catalog .mc-body{padding:12px;min-width:0;flex:1;display:flex;flex-direction:column;align-items:stretch}
-#mandi-catalog .mc-name{font-size:15px;overflow-wrap:anywhere;display:block;font-weight:700}
-#mandi-catalog .mc-meta{font-size:12px;color:var(--mc-muted);overflow-wrap:anywhere}
+#mandi-catalog .mc-name{font-size:14px;overflow-wrap:anywhere;display:block;font-weight:700}
+#mandi-catalog .mc-meta{font-size:13px;color:var(--mc-muted);overflow-wrap:anywhere}
 #mandi-catalog .mc-state{align-self:flex-start;display:inline-block;border-radius:5px;font-size:11px;margin:8px 0 6px;padding:3px 7px;line-height:1.35}
 #mandi-catalog .mc-ok{background:#e7f4ec;color:#166534}
 #mandi-catalog [data-status~='low'] .mc-ok{background:#fff3d6;color:#854d0e}
-#mandi-catalog .mc-out{background:#fce8e6;color:#991b1b}
+#mandi-catalog .mc-out{background:#eef2f5;color:#475569}
 #mandi-catalog .mc-inactive{background:#e9eef3;color:#475569}
 #mandi-catalog .mc-available{background:#f1f5f9;border-radius:8px;padding:8px 10px;margin:2px 0 6px;min-width:0}
 #mandi-catalog .mc-available small{display:block;color:var(--mc-muted);font-size:11px;overflow-wrap:anywhere}
-#mandi-catalog .mc-available b{display:block;font-size:25px;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+#mandi-catalog .mc-available b{display:block;font-size:21px;font-variant-numeric:tabular-nums;text-align:start;overflow-wrap:anywhere}
 #mandi-catalog .mc-stock{padding:6px 0;border-bottom:1px solid #eef2f6;font-size:12px;justify-content:space-between;gap:4px}
 #mandi-catalog .mc-stock a{flex:1;min-width:0;overflow-wrap:anywhere}
 #mandi-catalog .mc-stock b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
@@ -79,3 +79,28 @@
   #mandi-catalog[data-density=compact] .mc-grid:not([data-layout=list]){grid-template-columns:repeat(auto-fill,minmax(min(100%,142px),1fr))}
 }
 @media print{#mandi-catalog{display:none!important}}
+
+/* INV-01: scoped controls, direction-aware metadata and compact stock labels. */
+#mandi-catalog .mc-primary{background:var(--mc-primary);border-color:var(--mc-primary);color:white;font-weight:600}
+#mandi-catalog .mc-count{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#mandi-catalog .mc-meta{display:flex;gap:4px 8px;flex-wrap:wrap;min-height:20px}
+#mandi-catalog .mc-meta bdi{max-width:100%;overflow-wrap:anywhere}
+#mandi-catalog .mc-meta bdi+bdi{border-inline-start:1px solid var(--mc-line);padding-inline-start:8px}
+#mandi-catalog .mc-search-label{font-size:13px;font-weight:600}
+#mandi-catalog .mc-negative{background:#fce8e6;color:var(--mc-danger)}
+#mandi-catalog .mc-negative-value{color:var(--mc-danger)}
+#mandi-catalog .mc-image-fallback{display:block;text-align:center;padding:10px}
+#mandi-catalog .mc-placeholder span{font-size:22px}
+#mandi-catalog .mc-counters{margin:8px 0;gap:6px}
+#mandi-catalog .mc-counters button{padding:7px 9px}
+#mandi-catalog .mc-actions a:hover{border-color:var(--mc-primary)}
+#mandi-catalog .mc-stock{font-size:13px}
+#mandi-catalog .mc-grid[data-layout=list] .mc-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(min-width:1000px){
+ #mandi-catalog .mc-grid[data-layout=list] .mc-body{grid-template-columns:minmax(150px,2fr) minmax(100px,1fr) repeat(3,minmax(85px,1fr));gap:6px 10px}
+ #mandi-catalog .mc-grid[data-layout=list] :is(.mc-name,.mc-meta){grid-column:1/2}
+ #mandi-catalog .mc-grid[data-layout=list] .mc-actions{grid-column:1/-1}
+}
+@media(max-width:600px){#mandi-catalog .mc-grid[data-layout=list] .mc-body{grid-template-columns:minmax(0,1fr)}}
+
+#mandi-catalog .mc-category-links{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px}
