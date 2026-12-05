@@ -22,3 +22,5 @@ Run 47558499050 failed looking for native last-page icon; no DOM evidence, so ro
 
 ## Fixture compiler correction
 Run 47559690136 failed CS0117: PermittedActions is a top-level enum in ManagerServer.Model, not a nested UserPermissions type. Correct only Tests/INV01Fixture/Program.cs. Assert persisted native CanView/CanCreate/CanUpdate/CanDelete semantics before HTTP tests. Production permission model unchanged. Full rerun required.
+
+Run 47560764073 compiled and created all five native fixtures and passed persisted permission and 8 status checks. Actual browser test failed at default table SKU assertion: GetItemCode is optional and GetItemName is default. Require native item names in actual table and TSV; keep catalog SKU assertions and exact TSV comparison. Capture actual DOM/screenshot on any browser failure. Full acceptance remains open.

@@ -133,7 +133,12 @@ with sync_playwright() as p:
                 export=page.locator('#export-textarea')
                 assert export.count()==1
                 exported=export.input_value()
-                if total:assert 'SKU-00000' in page.locator('body').inner_text()
+                # ItemCode is an optional native column (GetItemCode has no [Default]).
+                # The default ItemName column is mandatory; codes were already checked in the catalog.
+                if total:
+                    assert 'أَرُزّ ١٢' in page.locator('body').inner_text(),(version,total,lang,'native item name missing')
+                    assert 'أَرُزّ ١٢' in exported,(version,total,lang,'native export item name missing')
+                    assert 'Rice 12' in exported,(version,total,lang,'native export second item missing')
                 # Export TSV must match across equivalent native views, not just button presence.
                 (out/(version+'-'+lang+'-'+str(total)+'-native-export.tsv')).write_text(exported,encoding='utf-8')
                 if version=='after':assert exported==(out/('before-'+lang+'-'+str(total)+'-native-export.tsv')).read_text(encoding='utf-8')
@@ -165,6 +170,11 @@ with sync_playwright() as p:
                 results.append(dict(version=version,total=total,lang=lang,medianNavigationMs=statistics.median(times),samplesMs=times,filterMedianMs=statistics.median(filter_times),filterP95Ms=sorted(filter_times)[94],backendRssBytes=backend_rss,primaryImagePayloadBytes=image_bytes,image20RequestsCpuMs=image_cpu_ms,image20RequestsRssDeltaBytes=image_rss_delta,imageRequestMedianMs=image_request_ms))
                 (out/'real-server-performance.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
                 ctx.close()
+        except Exception:
+            if 'page' in locals() and not page.is_closed():
+                (out/f'{version}-{total}-{lang}-acceptance-failure.html').write_text(page.content(),encoding='utf-8')
+                page.screenshot(path=str(out/f'{version}-{total}-{lang}-acceptance-failure.png'))
+            raise
         finally:
             proc.terminate()
             try:proc.wait(timeout=20)
