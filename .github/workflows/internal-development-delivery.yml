@@ -1,0 +1,60 @@
+name: Internal development first delivery (local import)
+on:
+  push:
+    branches: ['p0/internal-development-delivery']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  first-update-internal:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      MANDI_DEV_MODE: '0'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preserve P0 baseline audit
+        run: python scripts/audit-p0.py
+      - name: Targeted trust and recovery regressions
+        shell: pwsh
+        run: |
+          foreach($test in @('mandi-journal-repair','mandi-bootstrap-startup','mandi-build-identity','mandi-executable-update')){
+            node "Tests/$test.test.cjs"
+            if($LASTEXITCODE -ne 0){throw "Regression failed: $test"}
+          }
+      - name: Install CI-only native dialog tools
+        run: python -m pip install pillow pywinauto
+      - name: Verify signed internal installer and actual local import
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANDI_INTERNAL_SIGNING_KEY: ${{ secrets.MANDI_INTERNAL_SIGNING_KEY }}
+          MANDI_INTERNAL_PUBLIC_KEY_SHA256: ${{ vars.MANDI_INTERNAL_PUBLIC_KEY_SHA256 }}
+        run: ./scripts/test-internal-delivery.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Internal-local-acceptance-evidence
+          path: first-update-evidence/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: MANDI-ERP-INTERNAL-0.6.10-and-INV-01-0.6.11
+          path: internal-delivery/
+          if-no-files-found: ignore
+          retention-days: 7
