@@ -1,7 +1,7 @@
 name: P0 Windows installer acceptance
 on:
   push:
-    branches: ['p0/installer-update-engine','p0/compatibility-recovery']
+    branches: ['p0/installer-update-engine','p0/compatibility-recovery','p0/full-app-updates']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   installer:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       MANDI_DEV_MODE: '0'
@@ -34,10 +34,15 @@ jobs:
           python-version: '3.12'
       - name: Audit immutable baseline and authorized P0 changes
         run: python scripts/audit-p0.py
+      - name: Journal guarded repair regressions
+        run: node Tests/mandi-journal-repair.test.cjs
+      - name: Electron runtime package contract regressions
+        run: node Tests/mandi-electron-package-contract.test.cjs
       - name: Build modified accounting engine
         shell: pwsh
         run: |
-          dotnet publish Source/ManagerServer/ManagerServer.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o Source/ManagerDesktop/ManagerServer
+          $shellVersion=(Get-Content Source/ManagerDesktop/package.json -Raw | ConvertFrom-Json).version
+          dotnet publish Source/ManagerServer/ManagerServer.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true "/p:Version=$shellVersion" -o Source/ManagerDesktop/ManagerServer
           if ($LASTEXITCODE -ne 0 -or !(Test-Path Source/ManagerDesktop/ManagerServer/ManagerServer.exe)) { throw 'Backend publish failed' }
       - name: Run all six accounting regression suites
         shell: pwsh
@@ -47,8 +52,9 @@ jobs:
           foreach ($p in $projects) {
             if ($p.BaseName -eq 'InventoryPersistence') { $env:MANDI_CI_FIXTURE_EXPORT=Join-Path $env:RUNNER_TEMP 'mandi-accounting-fixture' }
             dotnet run --project $p.FullName -c Release
+            $testExit=$LASTEXITCODE
             Remove-Item Env:MANDI_CI_FIXTURE_EXPORT -ErrorAction SilentlyContinue
-            if ($LASTEXITCODE -ne 0) { throw "Failed: $($p.Name)" }
+            if ($testExit -ne 0) { throw "Failed: $($p.Name)" }
           }
       - name: Run JS and source-updater regressions
         shell: pwsh
@@ -61,6 +67,12 @@ jobs:
           }
           python -m unittest discover -s Tests -p 'test_*.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'Source updater regressions failed' }
+      - name: Bootstrap startup authorization gates
+        run: node Tests/mandi-bootstrap-startup.test.cjs
+      - name: Installed identity and stale state regressions
+        run: node Tests/mandi-build-identity.test.cjs
+      - name: Signed online distribution transport regressions
+        run: node Tests/mandi-online-updates.test.cjs
       - name: Signed executable update engine fixture tests
         run: node Tests/mandi-executable-update.test.cjs
       - name: Real executable offline accounting comparison
@@ -74,6 +86,10 @@ jobs:
         env:
           MANDI_UPDATE_PUBLIC_KEY: ${{ vars.MANDI_UPDATE_PUBLIC_KEY }}
         run: node scripts/embed-update-public-key.cjs
+      - name: Embed optional HTTPS distribution root
+        env:
+          MANDI_UPDATE_DISTRIBUTION_ROOT: ${{ vars.MANDI_UPDATE_DISTRIBUTION_ROOT }}
+        run: node scripts/embed-update-channel.cjs
       - name: Build logo and NSIS installer from our own backend
         working-directory: Source/ManagerDesktop
         shell: pwsh
@@ -84,8 +100,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Logo preparation failed' }
           npm ci
           if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
+          node ../../scripts/stamp-build-identity.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Build identity failed' }
           npm run dist
           if ($LASTEXITCODE -ne 0 -or !(Test-Path dist/MANDI-ERP-Setup.exe)) { throw 'Installer build failed' }
+      - name: Inventory actual Electron win-unpacked distribution
+        run: node scripts/diagnose-full-package.cjs Source/ManagerDesktop/dist/win-unpacked evidence/win-unpacked-inventory.json
       - name: Install and launch actual installed Electron app
         shell: pwsh
         run: |
@@ -122,6 +142,36 @@ jobs:
           $hash=(Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
           Set-Content evidence/SHA256SUMS.txt "$hash  MANDI-ERP-Setup.exe"
           Set-Content evidence/STATUS.txt 'Installer smoke and uninstall persistence only. Unsigned. No executable update acceptance; not approved for production.'
+      - name: Signed full application staging and real packaged launch
+        shell: pwsh
+        run: |
+          node Tests/mandi-full-app-package.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Full application package staging test failed' }
+      - name: Three real NSIS versions and two in-place upgrades
+        shell: pwsh
+        run: ./scripts/test-nsis-upgrades.ps1
+      - name: Stage isolated bootstrap test inputs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force bootstrap-ci-inputs | Out-Null
+          Copy-Item Source/ManagerDesktop/dist-0.6.10/MANDI-ERP-Setup.exe bootstrap-ci-inputs/
+          Copy-Item (Join-Path $env:RUNNER_TEMP 'mandi-accounting-fixture/Businesses') bootstrap-ci-inputs/Businesses -Recurse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: P0-bootstrap-CI-only
+          path: bootstrap-ci-inputs/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve packaging diagnostic evidence even if acceptance fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: P0-package-diagnostics
+          path: |
+            evidence/win-unpacked-inventory.json
+            evidence/full-package-inventory.json
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: P0-unsigned-installer-candidate-NOT-RELEASE
@@ -130,3 +180,34 @@ jobs:
             evidence/
           if-no-files-found: error
           retention-days: 7
+
+  exact-legacy-bootstrap:
+    if: github.ref == 'refs/heads/p0/full-app-updates'
+    needs: installer
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: P0-bootstrap-CI-only
+          path: bootstrap-ci-inputs
+      - name: Verify exact historical artifact and migrate guarded state
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/test-exact-legacy-bootstrap.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P0-exact-legacy-bootstrap-evidence
+          path: bootstrap-evidence/
+          if-no-files-found: ignore
+          retention-days: 30

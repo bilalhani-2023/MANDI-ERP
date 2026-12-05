@@ -28,4 +28,21 @@ function write(root,state){
  atomic(n.primary,bytes);atomic(n.mirror,bytes);
  atomic(n.guard,JSON.stringify({generation:(previous?.generation||0)+1,sha256:digest(bytes)}));
 }
-module.exports={read,write,names};
+// Explicit repair only under exclusive ownership. The independent guard must identify
+// an intact committed replica. Never choose a newer or divergent valid JSON by timestamp.
+function repair(root,{exclusive=false}={}){
+ if(!exclusive)throw Error('Exclusive ownership required for journal repair');
+ const n=names(root);let guard;
+ try{guard=JSON.parse(fs.readFileSync(n.guard,'utf8'));}catch{throw Error('Recovery Required: guard unavailable');}
+ if(!Number.isSafeInteger(guard.generation)||guard.generation<1||!/^([a-f0-9]{64})$/.test(guard.sha256))throw Error('Recovery Required: invalid guard');
+ const records=[n.primary,n.mirror].map(file=>{try{const bytes=fs.readFileSync(file);let valid=false;try{JSON.parse(bytes.toString('utf8'));valid=true;}catch{}return {file,bytes,valid,match:valid&&digest(bytes)===guard.sha256};}catch(e){if(e.code!=='ENOENT')throw e;return {file,valid:false,match:false};}});
+ const good=records.find(r=>r.match);
+ if(!good||records.some(r=>r.valid&&!r.match))throw Error('Recovery Required: no unambiguous guarded replica');
+ const bad=records.find(r=>!r.match);
+ if(bad){
+  if(bad.bytes)fs.writeFileSync(bad.file+'.corrupt-'+crypto.randomUUID(),bad.bytes,{flag:'wx'});
+  atomic(bad.file,good.bytes);
+ }
+ return read(root);
+}
+module.exports={read,write,names,repair};

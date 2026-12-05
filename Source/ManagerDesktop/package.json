@@ -7,11 +7,11 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --x64"
+    "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "latest",
-    "electron-builder": "^26.15.6"
+    "electron": "44.5.1",
+    "electron-builder": "26.17.0"
   },
   "build": {
     "appId": "com.mandiyemen.erp",
@@ -24,7 +24,9 @@
       "*.html",
       "package.json",
       "!ManagerServer/**",
-      "mandi-update-public.pem"
+      "mandi-update-public.pem",
+      "mandi-update-channel.json",
+      "mandi-build-identity.json"
     ],
     "extraResources": [
       {

@@ -5,6 +5,8 @@ const fs=require('fs'), path=require('path'), crypto=require('crypto');
 const {pipeline}=require('stream/promises');
 const {Transform}=require('stream');
 const MAX=1024*1024*1024;
+const FULL_FILES=['mandi erp.exe','resources/app.asar','resources/managerserver/managerserver.exe','resources.pak','icudtl.dat','ffmpeg.dll'];
+function requiredFiles(kind){if(kind==='backend-full')return ['managerserver.exe'];if(kind==='app-full')return FULL_FILES;throw Error('Unsupported package kind');}
 const fsp=fs.promises;
 const journal=require('./mandi-state-journal');
 const compatibility=require('./mandi-compatibility');
@@ -17,29 +19,31 @@ function readState(root,initial){const record=journal.read(root);const s=record?
 function writeState(root,s){journal.write(root,s);}
 function active(root,initial,bundled){const s=readState(root,initial);return s.slot?path.join(root,'versions',s.slot):bundled;}
 function key(){const f=path.join(__dirname,'mandi-update-public.pem');if(!fs.existsSync(f))throw Error('No trusted update signing key configured');return fs.readFileSync(f);}
-function inspect(file,current,publicKey=key()){
+function inspect(file,current,publicKey=key(),kind='backend-full'){
+ const required=requiredFiles(kind);
  const fd=fs.openSync(file,'r');try{
  const size=fs.fstatSync(fd).size;if(size<12||size>MAX)throw Error('Invalid package size');
  const h=Buffer.alloc(12);if(fs.readSync(fd,h,0,12,0)!==12||h.subarray(0,8).toString()!=='MANDIUP1')throw Error('Invalid package header');
- const n=h.readUInt32LE(8);if(n<1||n>65536||12+n>=size)throw Error('Invalid manifest size');
+ const n=h.readUInt32LE(8);if(n<1||n>(kind==='app-full'?2*1024*1024:65536)||12+n>=size)throw Error('Invalid manifest size');
  const bytes=Buffer.alloc(n);if(fs.readSync(fd,bytes,0,n,12)!==n)throw Error('Truncated manifest');
  const envelope=JSON.parse(bytes.toString('utf8')), raw=Buffer.from(envelope.manifest,'base64'),sig=Buffer.from(envelope.signature,'base64');
  if(!crypto.verify(null,raw,publicKey,sig))throw Error('Untrusted signature');
  const m=JSON.parse(raw.toString('utf8'));
- if(m.format!==1||m.product!=='MANDI ERP'||m.platform!=='win-x64'||m.kind!=='backend-full'||m.base!==current||!safeVersion(m.version)||!greater(m.version,current)||m.schemaCompatibility!=='unchanged')throw Error('Incompatible release');
+ if(m.format!==1||m.product!=='MANDI ERP'||m.platform!=='win-x64'||m.kind!==kind||m.base!==current||!safeVersion(m.version)||!greater(m.version,current)||m.schemaCompatibility!=='unchanged')throw Error('Incompatible release');
  compatibility.validate(m.compatibility);
  if(!Array.isArray(m.files)||m.files.length<1||m.files.length>5000)throw Error('Invalid files');
  let offset=12+n;const seen=new Set();
  for(const f of m.files){
- if(typeof f.name!=='string'||!f.name.split('/').every(x=>/^[a-zA-Z0-9_.-]+$/.test(x)&&x!=='.'&&x!=='..'&&!x.endsWith('.')&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(x))||f.name.toLowerCase()==='.mandi-signed-manifest.json'||seen.has(f.name.toLowerCase())||!Number.isSafeInteger(f.size)||f.size<0||!/^[a-f0-9]{64}$/.test(f.sha256))throw Error('Unsafe file manifest');
+ if(typeof f.name!=='string'||!f.name.split('/').every(x=>(kind==='app-full'?/^[a-zA-Z0-9_. -]+$/:/^[a-zA-Z0-9_.-]+$/).test(x)&&x!=='.'&&x!=='..'&&!x.endsWith('.')&&!x.endsWith(' ')&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(x))||f.name.toLowerCase()==='.mandi-signed-manifest.json'||seen.has(f.name.toLowerCase())||!Number.isSafeInteger(f.size)||f.size<0||!/^[a-f0-9]{64}$/.test(f.sha256))throw Error('Unsafe file manifest');
  seen.add(f.name.toLowerCase());offset+=f.size;
  }
- if(offset!==size||!seen.has('managerserver.exe'))throw Error('Incomplete package');
+ if(offset!==size)throw Error('Incomplete package: manifest byte count '+offset+' != actual '+size);
+ const missing=required.filter(f=>!seen.has(f));if(missing.length)throw Error('Incomplete package: missing '+missing.join(', '));
  return {m,offset:12+n,size,envelope};
  }finally{fs.closeSync(fd);}
 }
-async function stage(file,root,current,publicKey=key()){
- const info=inspect(file,current,publicKey);fs.mkdirSync(root,{recursive:true});const stat=fs.statfsSync(root);
+async function stage(file,root,current,publicKey=key(),kind='backend-full'){
+ const info=inspect(file,current,publicKey,kind);fs.mkdirSync(root,{recursive:true});const stat=fs.statfsSync(root);
  if(stat.bavail*stat.bsize<info.size*2+100*1024*1024)throw Error('Insufficient disk space');
  const versions=path.join(root,'versions');fs.mkdirSync(versions,{recursive:true});
  const dest=path.join(versions,info.m.version);if(fs.existsSync(dest))throw Error('Version already staged; review previous attempt');
@@ -51,7 +55,7 @@ async function stage(file,root,current,publicKey=key()){
  }
  await fsp.writeFile(path.join(temp,'.mandi-signed-manifest.json'),JSON.stringify(info.envelope),{flag:'wx'});
  fs.renameSync(temp,dest);return {manifest:info.m,dir:dest};
- }catch(e){fs.rmSync(temp,{recursive:true,force:true});throw e;}
+ }catch(e){await fsp.rm(temp,{recursive:true,force:true});throw e;}
 }
 // Committed state remains the only normal boot target. Pending activation is separate.
 function transition(root,s,phase,extra={}){
@@ -76,14 +80,17 @@ async function fingerprint(dir){const result={};for(const f of await walk(dir))r
 async function measure(dir){let total=0;for(const f of await walk(dir))total+=f.size;return total;}
 async function checkSpace(root,info,data){const disk=await fsp.statfs(root,{bigint:true});const dataBytes=data?await measure(data):0;const stagedBytes=info.m.files.reduce((n,f)=>n+f.size,0);const required=BigInt(info.size+stagedBytes+2*dataBytes+128*1024*1024);if(disk.bavail*disk.bsize<required)throw Error('Insufficient disk space for package, staged binaries, data copy and reserve');return {dataBytes,stagedBytes,required:required.toString()};}
 // Verify every executable slot file against the original signed envelope, not mutable local checksums.
-async function verifySlot(dir,expected,publicKey=key()){
+async function verifySlot(dir,expected,publicKey=key(),kind='backend-full'){
+ const required=requiredFiles(kind);
  const envelope=JSON.parse(await fsp.readFile(path.join(dir,'.mandi-signed-manifest.json'),'utf8'));
  const raw=Buffer.from(envelope.manifest,'base64'),sig=Buffer.from(envelope.signature,'base64');
  if(!crypto.verify(null,raw,publicKey,sig))throw Error('Active slot signature invalid');
  const m=JSON.parse(raw.toString('utf8'));
- if(m.format!==1||m.product!=='MANDI ERP'||m.platform!=='win-x64'||m.kind!=='backend-full'||m.version!==expected||!Array.isArray(m.files))throw Error('Active slot identity invalid');
+ if(m.format!==1||m.product!=='MANDI ERP'||m.platform!=='win-x64'||m.kind!==kind||m.version!==expected||!Array.isArray(m.files))throw Error('Active slot identity invalid');
  compatibility.validate(m.compatibility);
  const actual=await fingerprint(dir);delete actual['.mandi-signed-manifest.json'];
+ const present=new Set(Object.keys(actual).map(f=>f.toLowerCase()));
+ const missing=required.filter(f=>!present.has(f));if(missing.length)throw Error('Incomplete active slot: missing '+missing.join(', '));
  if(Object.keys(actual).length!==m.files.length)throw Error('Active slot file set changed');
  for(const f of m.files)if(!Object.hasOwn(actual,f.name)||actual[f.name].size!==f.size||actual[f.name].sha256!==f.sha256)throw Error('Active slot integrity failed: '+f.name);
  return m;
@@ -101,7 +108,13 @@ async function cleanup(root,s){
 async function recover(root,initial,{exclusive=false}={}){
  if(!exclusive)throw Error('Recovery requires exclusive desktop ownership');
  await fsp.mkdir(root,{recursive:true});
- const s=readState(root,initial);
+ let s;
+ try{s=readState(root,initial);}catch(original){
+  // Only repair a missing/corrupt replica against the independent guard under the app singleton.
+  // Valid divergent replicas and missing guards remain blocked.
+  try{journal.repair(root,{exclusive});}catch(repairError){throw Error(original.message+'; '+repairError.message);}
+  s=readState(root,initial);
+ }
  if(!journal.read(root))writeState(root,s);
  const p=s.pending;
  if(p?.phase===PHASE.HealthCheck){transition(root,s,PHASE.RecoveryRequired,{error:'Interrupted after live startup began; do not downgrade or restore old accounting data'});}
@@ -174,4 +187,4 @@ async function recoverPrevious({root,initial,bundled,publicKey,checkCurrent}){
  try{await cleanup(root,s);}catch(e){console.error(e);}
  return {version:s.version,failed};
 }
-module.exports={readState,active,inspect,stage,apply,greater,PHASE,recover,beginActivation,commitActivation,failActivation,verifySlot,fingerprint,checkSpace,recoverPrevious};
+module.exports={trustedKey:key,requiredFiles,readState,active,inspect,stage,apply,greater,PHASE,recover,beginActivation,commitActivation,failActivation,verifySlot,fingerprint,checkSpace,recoverPrevious};

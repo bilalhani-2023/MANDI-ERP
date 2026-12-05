@@ -1,10 +1,18 @@
 'use strict';
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
-const [dir,base,version,key,out]=process.argv.slice(2);
-if(!out)throw Error('Usage: node make-mandiupdate.cjs dir base version private-key output');
-function walk(d){return fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>{const p=path.join(d,e.name);if(e.isSymbolicLink())throw Error('Symlink');return e.isDirectory()?walk(p):[p];});}
-const files=walk(dir).sort().map(p=>({name:path.relative(dir,p).split(path.sep).join('/'),size:fs.statSync(p).size,sha256:crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')}));
-const manifest=Buffer.from(JSON.stringify({format:1,product:'MANDI ERP',platform:'win-x64',kind:'backend-full',base,version,schemaCompatibility:'unchanged',compatibility:require('../Source/ManagerDesktop/mandi-compatibility').MATRIX,notes:'Tested backend release',files}));
-const envelope=Buffer.from(JSON.stringify({manifest:manifest.toString('base64'),signature:crypto.sign(null,manifest,fs.readFileSync(key)).toString('base64')}));
-const header=Buffer.alloc(12);header.write('MANDIUP1');header.writeUInt32LE(envelope.length,8);
-const fd=fs.openSync(out,'wx');try{fs.writeFileSync(fd,header);fs.writeFileSync(fd,envelope);for(const f of files)fs.writeFileSync(fd,fs.readFileSync(path.join(dir,f.name)));}finally{fs.closeSync(fd);}
+const [dir,base,version,key,out,kind='backend-full']=process.argv.slice(2);
+const {MATRIX}=require('../Source/ManagerDesktop/mandi-compatibility');
+if(!out||!['backend-full','app-full'].includes(kind))throw Error('Usage: node make-mandiupdate.cjs dir base version private-key output [backend-full|app-full]');
+function walk(d){return fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>{const p=path.join(d,e.name);if(e.isSymbolicLink()||(!e.isDirectory()&&!e.isFile()))throw Error('Unsupported payload entry');return e.isDirectory()?walk(p):[p];});}
+async function digest(file){const h=crypto.createHash('sha256');for await(const b of fs.createReadStream(file))h.update(b);return h.digest('hex');}
+function writeAll(fd,buf){let n=0;while(n<buf.length){const wrote=fs.writeSync(fd,buf,n,buf.length-n);if(!wrote)throw Error('Short write');n+=wrote;}}
+(async()=>{
+ const files=[];
+ for(const p of walk(dir).sort())files.push({name:path.relative(dir,p).split(path.sep).join('/'),size:fs.statSync(p).size,sha256:await digest(p)});
+ const manifest=Buffer.from(JSON.stringify({format:1,product:'MANDI ERP',platform:'win-x64',kind,base,version,schemaCompatibility:'unchanged',compatibility:MATRIX,notes:kind==='app-full'?'Full application package — activation not yet authorized':'Backend package',files}));
+ const envelope=Buffer.from(JSON.stringify({manifest:manifest.toString('base64'),signature:crypto.sign(null,manifest,fs.readFileSync(key)).toString('base64')}));
+ const header=Buffer.alloc(12);header.write('MANDIUP1');header.writeUInt32LE(envelope.length,8);
+ const fd=fs.openSync(out,'wx');let ok=false;
+ try{writeAll(fd,header);writeAll(fd,envelope);for(const f of files){const h=crypto.createHash('sha256');let size=0;for await(const chunk of fs.createReadStream(path.join(dir,...f.name.split('/')))){h.update(chunk);size+=chunk.length;writeAll(fd,chunk);}if(size!==f.size||h.digest('hex')!==f.sha256)throw Error('Payload changed during packaging: '+f.name);}fs.fsyncSync(fd);ok=true;}
+ finally{fs.closeSync(fd);if(!ok)fs.rmSync(out,{force:true});}
+})().catch(e=>{console.error(e);process.exitCode=1;});
