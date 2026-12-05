@@ -24,3 +24,5 @@ Run 47556200238 passed; observed missing chrome_elf.dll, zero package byte diffe
 Added build identity, stale-journal activation guard and offline release staging. Production bootstrap migration, actual legacy installed build identification and live HTTPS distribution still open. New regression tests and real NSIS identity assertions pending CI.
 
 Exact artifact bootstrap acceptance job and guarded explicit version migration implemented; CI evidence pending. No production release.
+
+Added read-only installed hash helper and actual Electron first-launch bootstrap gate. No authorized bootstrap resources embedded in current installer, no production activation. Startup tests added; historical acceptance pending.

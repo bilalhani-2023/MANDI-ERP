@@ -8,6 +8,7 @@ const fs = require('fs');
 const updater = require('./mandi-updater');
 const online=require('./mandi-online-updates');
 const buildIdentity=require('./mandi-build-identity');
+const bootstrap=require('./mandi-bootstrap-startup');
 const compatibility=require('./mandi-compatibility');
 const accounting=require('./mandi-accounting-probe');
 const {resolvePath} = require('./backend-manager');
@@ -196,7 +197,14 @@ if (!app.requestSingleInstanceLock()) {
     compatibility.validateRuntime(initialVersion,process.versions.electron);
     const recovered=await updater.recover(updateRoot,initialVersion,{exclusive:true});
     await online.recoverDownloads(downloadCache);
-    await currentIdentity();
+    const identity=await currentIdentity();
+    const bootstrapResult=await bootstrap.prepare({root:updateRoot,data:dataPath(),bundled,initial:initialVersion,identity,resource:resolvePath('MandiBootstrap'),exclusive:true,
+      approve:async m=>{
+        const answer=await dialog.showMessageBox({type:'warning',title:'ترقية MANDI ERP التأسيسية',message:'ترحيل الإصدار '+m.from.version+' إلى '+m.to.version,detail:'سيتم التحقق من التوقيع والبصمات وفحص نسخ معزولة من البيانات. لن تستبدل البيانات المحاسبية أو تستعد بيانات قديمة. يجب أن تكون جميع عمليات المحاسبة مغلقة.',buttons:['التحقق والترحيل','إغلاق'],cancelId:1,defaultId:1});
+        return answer.response===0;
+      }});
+    if(bootstrapResult.status==='declined'){app.quit();return;}
+    if(bootstrapResult.status==='migrated')console.log('Bootstrap accounting proof committed; normal startup still required.');
     if(recovered.pending?.phase===updater.PHASE.RecoveryRequired){
       const choice=await dialog.showMessageBox({type:'warning',title:'استرداد MANDI ERP',message:'التحقق من إمكانية تشغيل الإصدار السابق دون استعادة البيانات القديمة',buttons:['فحص الاسترداد الآمن','إغلاق'],cancelId:1});
       if(choice.response!==0){app.quit();return;}

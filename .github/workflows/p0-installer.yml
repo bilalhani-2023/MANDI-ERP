@@ -67,6 +67,8 @@ jobs:
           }
           python -m unittest discover -s Tests -p 'test_*.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'Source updater regressions failed' }
+      - name: Bootstrap startup authorization gates
+        run: node Tests/mandi-bootstrap-startup.test.cjs
       - name: Installed identity and stale state regressions
         run: node Tests/mandi-build-identity.test.cjs
       - name: Signed online distribution transport regressions
