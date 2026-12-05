@@ -29,6 +29,27 @@ fi
 [[ -f "$data/.mandi-development" && ! -L "$data/.mandi-development" && "$(cat "$data/.mandi-development")" == synthetic-codespace-only ]] || { echo 'Unknown or incomplete data directory; do not import real data.' >&2; exit 1; }
 [[ -z "$(find "$data" -type l -print -quit)" ]] || exit 1
 [[ -z "$(git ls-files -- Data/Development)" ]] || { echo 'Tracked data forbidden.' >&2; exit 1; }
+# Seed only a new, separately named synthetic business, never overwrite existing data.
+if ss -H -ltn 'sport = :15994' | grep -q .; then
+  echo 'Preview already listening on 15994. Stop the existing preview gracefully before restarting.' >&2
+  exit 1
+fi
+if [[ ! -e "$data/Businesses/MANDI-DEMO-100.manager" ]]; then
+  scratch="$(mktemp -d)"
+  trap 'rm -rf -- "$scratch"' EXIT
+  MANDI_PREVIEW_CATALOG=1 MANDI_CI_FIXTURE_EXPORT="$scratch" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c Debug
+  sourceFile="$scratch/Businesses/MANDI-DEMO-100.manager"
+  [[ -f "$sourceFile" && ! -L "$sourceFile" && -s "$sourceFile" ]] || { echo 'Synthetic catalog missing' >&2; exit 1; }
+  mkdir -p "$data/Businesses"
+  [[ ! -L "$data/Businesses" ]] || exit 1
+  # Hard-link publication is exclusive and atomic; cross-device copy is staged locally.
+  staged="$(mktemp "$data/.catalog-XXXXXX")"
+  cp -- "$sourceFile" "$staged"
+  ln -- "$staged" "$data/Businesses/MANDI-DEMO-100.manager" || { rm -f -- "$staged"; exit 1; }
+  rm -f -- "$staged"
+  rm -rf -- "$scratch"
+  trap - EXIT
+fi
 # Keep restore/build caches; only allowlisted CSS/JS assets are live from source.
 dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug
 # Do not inherit telemetry, storage or credential environment variables into the server.
