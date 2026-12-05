@@ -43,7 +43,6 @@ jobs:
       matrix:
         kind: [bootstrap, inv01]
     env:
-      NUGET_PACKAGES: ${{ runner.temp }}/mandi-nuget
       MANDI_DEV_MODE: '0'
     steps:
       - run: git config --global core.autocrlf false
@@ -59,6 +58,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Set isolated dependency cache path
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_ENV -Value "NUGET_PACKAGES=$env:RUNNER_TEMP/mandi-nuget"
       - name: Cache NuGet dependencies only
         uses: actions/cache@v4
         with:
@@ -80,8 +82,6 @@ jobs:
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       MANDI_DEV_MODE: '0'
-      ELECTRON_CACHE: ${{ runner.temp }}/mandi-electron-cache
-      ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/mandi-electron-builder-cache
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
@@ -95,6 +95,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Set isolated Electron dependency cache paths
+        shell: pwsh
+        run: |
+          Add-Content -Path $env:GITHUB_ENV -Value "ELECTRON_CACHE=$env:RUNNER_TEMP/mandi-electron-cache"
+          Add-Content -Path $env:GITHUB_ENV -Value "ELECTRON_BUILDER_CACHE=$env:RUNNER_TEMP/mandi-electron-builder-cache"
       - name: Cache Electron dependency archives only
         uses: actions/cache@v4
         with:
