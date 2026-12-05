@@ -5,6 +5,7 @@ $release=Test-Path -LiteralPath 'internal-release-request.json'
 $pem=$env:MANDI_DEV_SIGNING_KEY
 $pfx64=$env:MANDI_DEV_WINDOWS_PFX
 $password=$env:MANDI_DEV_WINDOWS_PFX_PASSWORD
+if($password){$password=$password.TrimEnd([char]13,[char]10)}
 foreach($n in @('MANDI_DEV_SIGNING_KEY','MANDI_DEV_WINDOWS_PFX','MANDI_DEV_WINDOWS_PFX_PASSWORD')){Remove-Item "Env:$n" -ErrorAction SilentlyContinue}
 $private=Join-Path $Work 'private.pem'
 $publicCert=Join-Path $Work 'development-publisher.cer'
@@ -32,7 +33,11 @@ $keyHash=node -e "const c=require('crypto'),fs=require('fs');const k=c.createPub
 if($LASTEXITCODE -ne 0){throw 'Key verification failed'}
 if($release -and ($certHash -ne $req.certificateSha256 -or $keyHash -ne $req.updateKeySha256)){throw 'Approved fingerprints differ'}
 if($cert.Subject -ne $cert.Issuer -or $cert.NotAfter -le (Get-Date).AddDays(1) -or $cert.NotBefore -gt (Get-Date) -or $cert.Subject -notlike 'CN=MANDI ERP Internal*'){throw 'Invalid internal publisher'}
-$eku=@($cert.EnhancedKeyUsageList | ForEach-Object {$_.ObjectId.Value})
+# Read the DER extension, not PowerShell's version-dependent extended property.
+$extension=@($cert.Extensions | Where-Object {$_.Oid.Value -eq '2.5.29.37'})
+if($extension.Count -ne 1){throw 'Exactly one EKU extension required'}
+$decoded=[Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($extension[0],$extension[0].Critical)
+$eku=@($decoded.EnhancedKeyUsages | ForEach-Object {$_.Value})
 if($eku.Count -ne 1 -or $eku[0] -ne '1.3.6.1.5.5.7.3.3'){throw 'Code signing EKU only required'}
 $basic=$cert.Extensions | Where-Object {$_.Oid.Value -eq '2.5.29.19'}
 if($basic -and ([Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]$basic).CertificateAuthority){throw 'CA certificates forbidden'}

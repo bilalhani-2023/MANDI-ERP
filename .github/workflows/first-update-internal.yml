@@ -2,9 +2,13 @@ name: First internal development delivery
 on:
   push:
     branches: ['p0/first-update-internal']
+    paths: ['internal-release-request.json']
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: mandi-internal-delivery
+  cancel-in-progress: false
 jobs:
   internal-delivery:
     runs-on: windows-latest
