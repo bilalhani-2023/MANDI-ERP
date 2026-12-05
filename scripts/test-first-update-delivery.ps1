@@ -97,6 +97,8 @@ $key=Join-Path $work 'private.pem'
 $package=Join-Path $work 'inv01.mandiupdate'
 node scripts/make-mandiupdate.cjs $candidate 0.6.10 0.6.11 $key $package
 Check 'Signed package failed'
+node Tests/first-update-native-recovery.test.cjs $backend $candidate $data $package $key (Join-Path $evidence 'native-recovery.json')
+Check 'Native interruption and recovery acceptance failed'
 node scripts/prepare-online-release.cjs $package $key (Join-Path $work 'publication') stable 0.6.10 $inv $env:GITHUB_RUN_ID ([DateTime]::UtcNow.AddHours(12).ToString('o'))
 Check 'Signed publication failed'
 python Tests/first-update-ci-tls.py $work
