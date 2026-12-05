@@ -1,8 +1,8 @@
-# P0.2 — safety transaction hardening
-Development only. Baseline installer run 47550413941 remains the reference; NSIS, shortcut, paths unchanged.
-- Eight named phases; committed pointer changes only after health evidence; interrupted pre-live operations abort or resume pending activation; interrupted live health blocks automatic downgrade. No accounting data rollback.
-- Signed manifests retained and verified before updated slot startup; original bundled executable still needs signed baseline manifest.
-- Async data copy/hash and slot retention, disk estimate includes package/stage/two logical data copies/reserve. Existing slots already consume free space. Actual allocation, junction handling, backup retention, physical crash durability need further work.
-- Compatibility is deliberately conservative byte equality of isolated copy before/after clean candidate shutdown and live read during startup. This is NOT a schema or accounting semantic proof; normal housekeeping may reject a valid update. No production approval.
-- Renderer probe checks hidden local page content; no semantic UI assertion yet. Real installed accounting tests, interrupted/live failure tests, production keys/rotation, distinct shell/backend/schema contract, shell updater, signed baseline, secure distribution and measured performance remain gates.
-- Production signing key absent: signed package import fails closed. No final release.
+# P0.3 compatibility and recovery — first validation batch
+Derived from 5783d6d in a separate branch to allow P0.2 installer CI to finish independently. No main merge.
+- Redundant state journal and independent guard, no fallback on missing/corrupt/mismatched replicas. A partial state write deliberately blocks boot; automatic repair of divergent replicas is NOT yet implemented. Legacy P0.2 unsigned state needs explicit migration; loss of all journal and guard evidence cannot be distinguished from new installation.
+- Exact shell/runtime/backend protocol and schema profile contract signed into packages. Schema profile is not a migration version; actual schema inventory and logical accounting outputs compared offline. Report figures derived from native general ledger, not rendered native report endpoints.
+- Offline executable reads synthetic SQLite business fixtures and compares documents, audit, ledger, balances, receivable/payable, inventory, and schema. CI initially compares two copies with SAME published executable. Actual distinct installed revisions and accounting mutation tests remain mandatory.
+- Managed backend and offline snapshot/copy use same exclusive OS file lease. Does not protect against unmanaged legacy processes or out-of-band tools. Runtime preflight and recovery use isolated copies; never overwrite original data. Recovery only if prior engine opens current data and matches recorded accounting snapshot. No recovery from damaged journal yet.
+- Production public key can be provided via authorized repository variable; no private key accepted. No production key configured here. Functional browser/report tests, actual live recovery, crash durability, full accounting coverage and performance benchmarks pending.
+- Installer NSIS, shortcut, paths unchanged; no production approval.

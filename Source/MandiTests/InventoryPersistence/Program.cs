@@ -169,6 +169,11 @@ try {
     Eq(Physical(concurrent,item,a),4m,"concurrent physical"); Eq(Owned(concurrent,item),4m,"concurrent ownership"); Balanced(concurrent); Pass("two same-process concurrent sales of 6 from 10");
     var persisted=Fingerprint(concurrent); var journal=LedgerFingerprint(concurrent);
     Reopen(); Eq(Physical(concurrent,item,a),4m,"reopen physical"); Eq(Owned(concurrent,item),4m,"reopen ownership"); Check(Fingerprint(concurrent)==persisted,"reopen changed persisted records"); Check(LedgerFingerprint(concurrent)==journal,"reopen changed ledger"); Balanced(concurrent); Pass("restart/reopen SQLite and reconcile native ledger");
+    var exportDir = Environment.GetEnvironmentVariable("MANDI_CI_FIXTURE_EXPORT");
+    if (!string.IsNullOrWhiteSpace(exportDir)) {
+        Directory.CreateDirectory(Path.Combine(exportDir,"Businesses"));
+        foreach(var file in Directory.GetFiles(Path.Combine(root,"Businesses"))) File.Copy(file,Path.Combine(exportDir,"Businesses",Path.GetFileName(file)),false);
+    }
     Console.WriteLine($"INVENTORY PERSISTENCE: {passed} cases passed; one process, synthetic fixtures, no browser or full financial statement comparison.");
 } finally {
     setInstance.Invoke(null,[priorInstance]);

@@ -2,6 +2,7 @@
 global using ProtoBuf;
 global using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace ManagerServer
@@ -63,10 +64,26 @@ namespace ManagerServer
 
             var directory = DirectoryResolver.Resolve();
             if (!Directory.Exists(directory)) Directory.CreateDirectory(directory);
+            var snapshotArg = Array.Find(args, x => x.StartsWith("--mandi-accounting-snapshot=", StringComparison.Ordinal));
+            var copyArg = Array.Find(args, x => x.StartsWith("--mandi-copy-data=", StringComparison.Ordinal));
+            var managed = Environment.GetEnvironmentVariable("MANDI_MANAGED_BACKEND") == "1";
+            if ((snapshotArg != null || copyArg != null) && !args.Any(x => x.StartsWith("--path=", StringComparison.Ordinal)))
+                throw new ArgumentException("Offline operation requires explicit --path=");
+            using var writerLease = managed || snapshotArg != null || copyArg != null ? MandiAccountingSnapshot.Acquire(directory) : null;
+            if (copyArg != null)
+            {
+                MandiAccountingSnapshot.Copy(directory, copyArg.Substring("--mandi-copy-data=".Length));
+                return;
+            }
             var fileSystem = new FileSystem(directory);
             var s3 = S3.FromUri(pathValue);
             ApplicationData.Instance = new ApplicationData(fileSystem, s3);
 
+            if (snapshotArg != null)
+            {
+                MandiAccountingSnapshot.Export(directory, snapshotArg.Substring("--mandi-accounting-snapshot=".Length));
+                return;
+            }
             Console.WriteLine("Data directory: " + directory);
             Console.WriteLine();
 

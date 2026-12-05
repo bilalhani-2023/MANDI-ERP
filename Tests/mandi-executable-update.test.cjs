@@ -8,6 +8,7 @@ const u=require('../Source/ManagerDesktop/mandi-updater');
  const keys=crypto.generateKeyPairSync('ed25519'),key=path.join(temp,'private.pem');fs.writeFileSync(key,keys.privateKey.export({type:'pkcs8',format:'pem'}));
  const make=(base,v)=>{fs.writeFileSync(path.join(dir,'ManagerServer.exe'),v);const f=path.join(temp,v+'.mandiupdate');execFileSync(process.execPath,[path.join(__dirname,'../scripts/make-mandiupdate.cjs'),dir,base,v,key,f]);return f;};
  const opts={root,initial:'0.6.9',publicKey:keys.publicKey,stop:async()=>{},preflight:async()=>{},restart:async()=>{}};
+ await u.recover(root,'0.6.9',{exclusive:true});
  const a=make('0.6.9','0.6.10'),b=make('0.6.10','0.6.11');
  await u.apply({...opts,file:a});assert.equal(u.readState(root,'0.6.9').version,'0.6.9');
  assert.equal(u.readState(root,'0.6.9').pending.phase,u.PHASE.PendingActivation);
@@ -32,6 +33,8 @@ const u=require('../Source/ManagerDesktop/mandi-updater');
  await assert.rejects(u.beginActivation(root,'0.6.9',dir,keys.publicKey),/Recovery Required/);
  const active=path.join(root,'versions','0.6.11');fs.appendFileSync(path.join(active,'ManagerServer.exe'),'tamper');
  await assert.rejects(u.verifySlot(active,'0.6.11',keys.publicKey),/integrity/);
+ const j=require('../Source/ManagerDesktop/mandi-state-journal');const primary=j.names(root).primary;
+ const original=fs.readFileSync(primary);fs.unlinkSync(primary);assert.throws(()=>u.readState(root,'0.6.9'),/Recovery Required/);fs.writeFileSync(primary,original);fs.appendFileSync(primary,'corrupt');assert.throws(()=>u.readState(root,'0.6.9'),/Recovery Required/);fs.writeFileSync(primary,original);
  console.log('Two signed fixture updates, incompatible release, corrupt payload, untrusted signature, failed preflight: PASS. Fixtures are not real accounting binaries.');
  }finally{fs.rmSync(temp,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

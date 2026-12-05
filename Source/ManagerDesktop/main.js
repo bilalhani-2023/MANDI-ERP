@@ -6,6 +6,8 @@ const { createApplicationMenu, createContextMenu, updateNavigationMenu } = requi
 const { requirePort, startBackend, waitForPort, stopBackend, dataPath } = require('./backend-manager');
 const fs = require('fs');
 const updater = require('./mandi-updater');
+const compatibility=require('./mandi-compatibility');
+const accounting=require('./mandi-accounting-probe');
 const {resolvePath} = require('./backend-manager');
 const path = require('path');
 app.setName('MANDI ERP');
@@ -43,14 +45,19 @@ async function installMandiUpdate(file){
   let child;
   try{
    const baseline=await updater.fingerprint(dataPath());
-   await fs.promises.cp(dataPath(),path.join(temp,'data'),{recursive:true,errorOnExist:true,force:false});
+   const previous=updater.active(updateRoot,initialVersion,bundled);
+   await accounting.copy(previous,dataPath(),path.join(temp,'data'));
    if(JSON.stringify(baseline)!==JSON.stringify(await updater.fingerprint(path.join(temp,'data'))))throw Error('Isolated copy integrity failed');
+   await accounting.copy(previous,path.join(temp,'data'),path.join(temp,'before-data'));
+   const before=await accounting.snapshot(previous,path.join(temp,'before-data'),path.join(temp,'before.json'));
    child=startBackend(await requirePort(15986),{application:dir,data:path.join(temp,'data')});
    await waitForPort(15986,child);
    await stopBackend(child);child=null;
+   const semanticAfter=await accounting.snapshot(dir,path.join(temp,'data'),path.join(temp,'after.json'));
+   compatibility.compare(before,semanticAfter);
    const after=await updater.fingerprint(path.join(temp,'data'));
    if(JSON.stringify(baseline)!==JSON.stringify(after))throw Error('Candidate changed isolated data; schema compatibility not proven');
-   return {elapsedMs:Date.now()-started,unchangedCopy:true,baseline};
+   return {elapsedMs:Date.now()-started,unchangedCopy:true,baseline,accounting:before};
   }finally{if(child)await stopBackend(child);await fs.promises.rm(temp,{recursive:true,force:true});}
  },
  restart:async()=>{liveAttempt=true;app.relaunch();app.quit();}
@@ -156,7 +163,19 @@ if (!app.requestSingleInstanceLock()) {
   // Main app initialization
   app.whenReady().then(async () => {
     // Recover transaction only after obtaining the Electron single-instance lock.
-    await updater.recover(updateRoot,initialVersion,{exclusive:true});
+    compatibility.validateRuntime(initialVersion,process.versions.electron);
+    const recovered=await updater.recover(updateRoot,initialVersion,{exclusive:true});
+    if(recovered.pending?.phase===updater.PHASE.RecoveryRequired){
+      const choice=await dialog.showMessageBox({type:'warning',title:'استرداد MANDI ERP',message:'التحقق من إمكانية تشغيل الإصدار السابق دون استعادة البيانات القديمة',buttons:['فحص الاسترداد الآمن','إغلاق'],cancelId:1});
+      if(choice.response!==0){app.quit();return;}
+      await updater.recoverPrevious({root:updateRoot,initial:initialVersion,bundled,checkCurrent:async(dir)=>{
+        const temp=await fs.promises.mkdtemp(path.join(updateRoot,'recovery-'));
+        try{
+          await accounting.copy(dir,dataPath(),path.join(temp,'data'));
+          return await accounting.snapshot(dir,path.join(temp,'data'),path.join(temp,'recovery.json'));
+        }finally{await fs.promises.rm(temp,{recursive:true,force:true});}
+      }});
+    }
     port = await requirePort(15986);
     windowManager.setPort(port);
     global.backendPort = port;

@@ -23,7 +23,8 @@
       "*.svg",
       "*.html",
       "package.json",
-      "!ManagerServer/**"
+      "!ManagerServer/**",
+      "mandi-update-public.pem"
     ],
     "extraResources": [
       {
