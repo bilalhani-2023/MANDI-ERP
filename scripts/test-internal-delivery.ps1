@@ -5,7 +5,7 @@ $expectedFingerprint=$env:MANDI_INTERNAL_PUBLIC_KEY_SHA256
 Remove-Item Env:MANDI_INTERNAL_SIGNING_KEY -ErrorAction SilentlyContinue
 $internal=[bool]($signerPem -and $expectedFingerprint)
 if([bool]$signerPem -ne [bool]$expectedFingerprint){throw 'Configure both internal signing secret and public fingerprint'}
-if($internal -and $expectedFingerprint -notmatch '^[a-fA-F0-9]{64}
+if($internal -and $expectedFingerprint -notmatch '^[a-fA-F0-9]{64}$'){throw 'Invalid owner-approved development fingerprint'}
 $work=Join-Path $env:RUNNER_TEMP 'first-update'
 New-Item -ItemType Directory $work | Out-Null
 $evidence=Join-Path (Get-Location) 'first-update-evidence'

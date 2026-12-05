@@ -28,6 +28,18 @@ jobs:
           python-version: '3.12'
       - name: Preserve P0 baseline audit
         run: python scripts/audit-p0.py
+      - name: Validate release script syntax before expensive work
+        shell: pwsh
+        run: |
+          foreach($script in @('scripts/test-internal-delivery.ps1','scripts/verify-internal-bootstrap.ps1')){
+            $tokens=$null; $errors=$null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script).Path,[ref]$tokens,[ref]$errors)
+            if($errors.Count){throw ($errors | Out-String)}
+          }
+          node --check scripts/prepare-internal-bootstrap.cjs
+          if($LASTEXITCODE -ne 0){throw 'Bootstrap preparation syntax invalid'}
+          python -m py_compile Tests/first-update-local-ui.py
+          if($LASTEXITCODE -ne 0){throw 'Local UI test syntax invalid'}
       - name: Targeted trust and recovery regressions
         shell: pwsh
         run: |
