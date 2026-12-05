@@ -1,0 +1,28 @@
+{
+  "name": "MANDI ERP private development",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:1-10.0-bookworm",
+  "forwardPorts": [
+    15994
+  ],
+  "portsAttributes": {
+    "15994": {
+      "label": "MANDI ERP — synthetic preview",
+      "onAutoForward": "notify",
+      "requireLocalPort": true
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
+  "hostRequirements": {
+    "cpus": 2
+  },
+  "remoteUser": "vscode",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "remote.autoForwardPorts": false
+      }
+    }
+  }
+}
