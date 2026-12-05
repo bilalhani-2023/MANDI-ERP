@@ -1,0 +1,64 @@
+name: First internal development delivery
+on:
+  push:
+    branches: ['p0/first-update-internal']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  internal-delivery:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      MANDI_DEV_MODE: '0'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Source/ManagerDesktop/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit and targeted update regressions
+        shell: pwsh
+        run: |
+          python scripts/audit-p0.py
+          if($LASTEXITCODE -ne 0){throw 'Baseline audit failed'}
+          foreach($test in @('mandi-journal-repair','mandi-bootstrap-startup','mandi-build-identity','mandi-online-updates','mandi-executable-update')){
+            node "Tests/$test.test.cjs"
+            if($LASTEXITCODE -ne 0){throw "Regression failed: $test"}
+          }
+      - name: Install CI-only UI automation
+        run: python -m pip install pillow pywinauto
+      - name: Full Windows bootstrap and signed local import acceptance
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANDI_DEV_SIGNING_KEY: ${{ secrets.MANDI_DEV_SIGNING_KEY }}
+          MANDI_DEV_WINDOWS_PFX: ${{ secrets.MANDI_DEV_WINDOWS_PFX }}
+          MANDI_DEV_WINDOWS_PFX_PASSWORD: ${{ secrets.MANDI_DEV_WINDOWS_PFX_PASSWORD }}
+        run: ./scripts/test-first-internal-delivery.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Internal-development-acceptance-evidence
+          path: first-update-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('internal-release-request.json') != ''
+        with:
+          name: MANDI-ERP-Internal-0.6.10-0.6.11
+          path: internal-development-delivery/
+          if-no-files-found: error
+          retention-days: 7
