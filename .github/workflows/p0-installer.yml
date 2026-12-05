@@ -148,6 +148,18 @@ jobs:
       - name: Three real NSIS versions and two in-place upgrades
         shell: pwsh
         run: ./scripts/test-nsis-upgrades.ps1
+      - name: Stage isolated bootstrap test inputs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force bootstrap-ci-inputs | Out-Null
+          Copy-Item Source/ManagerDesktop/dist-0.6.10/MANDI-ERP-Setup.exe bootstrap-ci-inputs/
+          Copy-Item (Join-Path $env:RUNNER_TEMP 'mandi-accounting-fixture/Businesses') bootstrap-ci-inputs/Businesses -Recurse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: P0-bootstrap-CI-only
+          path: bootstrap-ci-inputs/
+          if-no-files-found: error
+          retention-days: 7
       - name: Preserve packaging diagnostic evidence even if acceptance fails
         if: always()
         uses: actions/upload-artifact@v4
@@ -166,3 +178,34 @@ jobs:
             evidence/
           if-no-files-found: error
           retention-days: 7
+
+  exact-legacy-bootstrap:
+    if: github.ref == 'refs/heads/p0/full-app-updates'
+    needs: installer
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: P0-bootstrap-CI-only
+          path: bootstrap-ci-inputs
+      - name: Verify exact historical artifact and migrate guarded state
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/test-exact-legacy-bootstrap.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P0-exact-legacy-bootstrap-evidence
+          path: bootstrap-evidence/
+          if-no-files-found: ignore
+          retention-days: 30

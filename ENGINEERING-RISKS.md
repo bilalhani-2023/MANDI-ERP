@@ -31,3 +31,5 @@ Status: open unless evidence and independent review explicitly close a row. No p
 
 ## Identity and bootstrap gate
 R10/R16 remain open: actual bundled identity is now measured, and stale journal blocks local/online activation without a reset. Build identity metadata is not a production signature. Signed, accounting-validated bootstrap migration still required.
+
+Exact legacy bootstrap reference recorded. Narrow signed migration and exact-archive Windows acceptance added; historical artifact expires 2026-12-12. Production handoff, signing, local installed hashes and online activation remain unverified.

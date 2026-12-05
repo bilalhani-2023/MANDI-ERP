@@ -22,3 +22,5 @@ Historical run 47554999258 did not print actual win-unpacked file inventory or m
 Run 47556200238 passed; observed missing chrome_elf.dll, zero package byte difference and direct NSIS two-upgrade accounting equality. Hybrid signed index and resumable download transport now added (backend only), pending tests. Full activation, production bootstrap and distribution remain gated.
 
 Added build identity, stale-journal activation guard and offline release staging. Production bootstrap migration, actual legacy installed build identification and live HTTPS distribution still open. New regression tests and real NSIS identity assertions pending CI.
+
+Exact artifact bootstrap acceptance job and guarded explicit version migration implemented; CI evidence pending. No production release.
