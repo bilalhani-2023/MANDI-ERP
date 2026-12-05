@@ -1,0 +1,43 @@
+name: Publish internally authorized candidate
+on:
+  push:
+    branches: ['p0/first-update-internal']
+    paths: ['internal-review-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mandi-internal-delivery
+  cancel-in-progress: false
+jobs:
+  verified-internal-publication:
+    runs-on: [self-hosted, Windows, X64, mandi-isolated-lab]
+    timeout-minutes: 15
+    steps:
+      - name: Verify lab and Defender before checkout
+        shell: pwsh
+        run: |
+          if(!$env:MANDI_LAB_VAULT -or !(Test-Path (Join-Path $env:MANDI_LAB_VAULT 'MANDI-ISOLATED-LAB.json'))){throw 'Dedicated lab required'}
+          $s=Get-MpComputerStatus
+          if(!$s.AntivirusEnabled -or !$s.RealTimeProtectionEnabled -or [int](Get-MpPreference).SubmitSamplesConsent -ne 2){throw 'Defender privacy prerequisite failed'}
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact retained candidate and signed independent review
+        id: authorization
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/security/publish-authorized-candidate.ps1
+      - name: Publish approved immutable internal files only
+        if: success() && steps.authorization.outputs.allowed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MANDI-ERP-Internal-0.6.10-0.6.11
+          path: authorized-internal-delivery/
+          if-no-files-found: error
+          retention-days: 7

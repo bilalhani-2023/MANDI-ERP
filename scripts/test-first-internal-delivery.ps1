@@ -101,6 +101,7 @@ node scripts/make-mandiupdate.cjs $candidate 0.6.10 0.6.11 $key $package
 Check 'Signed package failed'
 node Tests/first-update-native-recovery.test.cjs $backend $candidate $data $package $key (Join-Path $evidence 'native-recovery.json')
 Check 'Native interruption and recovery acceptance failed'
+$auditStarted=(Get-Date).ToUniversalTime()
 try {
  Setup $bootstrap $true
  Links
@@ -173,10 +174,14 @@ try {
    Copy-Item $out (Join-Path $scanRoot 'delivery') -Recurse
    Copy-Item $root (Join-Path $scanRoot 'installed') -Recurse
    Copy-Item $active (Join-Path $scanRoot 'active') -Recurse
-   ./scripts/security/scan-defender.ps1 -ScanRoot $scanRoot -Evidence $evidence
-   python scripts/security/scan-secrets.py (Join-Path $evidence 'secret-triage.json') $scanRoot
-   Check 'SEC-06 triage findings require review'
-   ./scripts/security/verify-authenticode.ps1 -Roots @($out,$root,$active) -Evidence $evidence -PublisherCertificateSha256 $trust.certificateSha256
+   $failures=@()
+   try{./scripts/security/scan-defender.ps1 -ScanRoot $scanRoot -Evidence $evidence}catch{$failures+='SEC-01'}
+   try{python scripts/security/scan-secrets.py (Join-Path $evidence 'secret-triage.json') $scanRoot;Check 'SEC-06 triage requires review'}catch{$failures+='SEC-06'}
+   try{./scripts/security/verify-authenticode.ps1 -Roots @($out,$root,$active) -Evidence $evidence -PublisherCertificateSha256 $trust.certificateSha256}catch{$failures+='SEC-08'}
+   try{./scripts/security/collect-runtime-audit.ps1 -StartUtc $auditStarted -Evidence $evidence}catch{$failures+='SEC-05'}
+   @{failedCollectors=$failures;scope='raw evidence only; no release approval'} | ConvertTo-Json | Set-Content (Join-Path $evidence 'collector-status.json')
+   if($failures.Count){throw 'One or more mandatory evidence collectors failed'}
+
 
  }
 }finally{

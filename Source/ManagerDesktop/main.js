@@ -1,5 +1,6 @@
 // main-new.js - Main process entry point with multi-window tab support
-const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, session } = require('electron');
+const internalNetwork=require('./mandi-network-policy');
 const state = require('./window-state');
 const WindowManager = require('./window-manager');
 const { createApplicationMenu, createContextMenu, updateNavigationMenu } = require('./menu-builder');
@@ -202,6 +203,7 @@ if (!app.requestSingleInstanceLock()) {
 
   // Main app initialization
   app.whenReady().then(async () => {
+    internalNetwork.install(session.defaultSession,15986);
     // Recover transaction only after obtaining the Electron single-instance lock.
     compatibility.validateRuntime(initialVersion,process.versions.electron);
     const recovered=await updater.recover(updateRoot,initialVersion,{exclusive:true});

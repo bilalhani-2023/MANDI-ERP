@@ -2,6 +2,7 @@
 const { Menu, dialog, app, shell, BrowserWindow } = require('electron');
 const { loadConfig, saveConfig } = require('./config-manager');
 const state = require('./window-state');
+const internalNetwork=require('./mandi-network-policy');
 const { configureExternalLinkHandling, createWindow } = require('./window-utils');
 const PrintPreview = require('./print-preview');
 const fs = require('fs');
@@ -452,30 +453,35 @@ function createApplicationMenu(win, port) {
       submenu: [
         {
           label: 'Manager Website',
+          enabled: !internalNetwork.enabled(),
           click: async () => {
             await shell.openExternal('https://www.manager.io');
           }
         },
         {
           label: 'Guides',
+          enabled: !internalNetwork.enabled(),
           click: async () => {
             await shell.openExternal('https://www.manager.io/guides');
           }
         },
         {
           label: 'Ask Assistant',
+          enabled: !internalNetwork.enabled(),
           click: async () => {
             await shell.openExternal('https://www.manager.io/chatbot');
           }
         },
         {
           label: 'Find Accountants',
+          enabled: !internalNetwork.enabled(),
           click: async () => {
             await shell.openExternal('https://www.manager.io/accountants');
           }
         },
         {
           label: 'Community Forum',
+          enabled: !internalNetwork.enabled(),
           click: async () => {
             await shell.openExternal('https://forum.manager.io');
           }

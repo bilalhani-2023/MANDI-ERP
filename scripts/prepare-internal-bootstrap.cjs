@@ -20,6 +20,7 @@ const {digest}=require('../Source/ManagerDesktop/mandi-build-identity');
  const m={format:1,product:'MANDI ERP',kind:'bundled-bootstrap',expires:new Date(Date.now()+30*86400000).toISOString(),from:{version:'0.6.9',commit:'d71f79fed32264fc7da4dbb0a564000f99e2b70d',backendSha256:old},to:{version:meta.shell,commit:meta.commit,backendSha256:meta.backendSha256}};
  const raw=Buffer.from(JSON.stringify(m));fs.writeFileSync(path.join(resource,'authorization.json'),JSON.stringify({manifest:raw.toString('base64'),signature:crypto.sign(null,raw,privateKey).toString('base64')}),{flag:'wx'});
  const pkg=JSON.parse(fs.readFileSync(path.join(desktop,'package.json')));
+ pkg.mandiInternalDevelopment=true;
  pkg.build.extraResources.push({from:'MandiBootstrap',to:'MandiBootstrap'});
  fs.writeFileSync(path.join(desktop,'package.json'),JSON.stringify(pkg,null,2));
 })().catch(e=>{console.error(e);process.exitCode=1;});

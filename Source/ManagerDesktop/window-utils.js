@@ -2,6 +2,7 @@
 const { shell, BrowserWindow } = require('electron');
 const path = require('path');
 const { isExternalUrl } = require('./tab-utils');
+const internalNetwork=require('./mandi-network-policy');
 
 /**
  * Configures a BrowserWindow to handle external links properly
@@ -15,7 +16,7 @@ function configureExternalLinkHandling(window, port) {
       // Check if the URL is external (not localhost)
       if (isExternalUrl(url, port)) {
         event.preventDefault();
-        shell.openExternal(url);
+        if(!internalNetwork.enabled())shell.openExternal(url);
       }
     } catch (e) {
       console.error('Error in will-navigate handler:', e);
@@ -29,7 +30,7 @@ function configureExternalLinkHandling(window, port) {
       try {
         // Check if the URL is external
         if (isExternalUrl(url, port)) {
-          shell.openExternal(url);
+          if(!internalNetwork.enabled())shell.openExternal(url);
         }
         // Always deny - we handle navigation through tabs
         return { action: 'deny' };

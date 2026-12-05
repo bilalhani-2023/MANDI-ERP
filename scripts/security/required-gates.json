@@ -36,7 +36,8 @@
         "nugetAllProjectsAudited",
         "directAndTransitive",
         "noKnownVulnerabilities",
-        "noAuditErrors"
+        "noAuditErrors",
+        "runtimeAndBundledComponentsAudited"
       ]
     },
     "SEC-03": {
@@ -75,7 +76,8 @@
         "trackedSourceAndHistoryScanned",
         "finalPayloadAndExtractedContentsScanned",
         "completedBuildLogsScanned",
-        "noUnresolvedSecrets"
+        "noUnresolvedSecrets",
+        "privateKeysIsolatedFromBuildDependencies"
       ]
     },
     "SEC-07": {
@@ -142,12 +144,15 @@
     }
   },
   "independentReview": [
+    "SEC-01",
     "SEC-02",
     "SEC-03",
     "SEC-04",
     "SEC-05",
     "SEC-06",
+    "SEC-07",
     "SEC-08",
+    "SEC-09",
     "SEC-10",
     "SEC-11"
   ],
