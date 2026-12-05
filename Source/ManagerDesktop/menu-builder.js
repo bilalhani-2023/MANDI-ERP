@@ -12,7 +12,7 @@ const path = require('path');
  */
 function restartApp() {
   app.relaunch();
-  app.exit();
+  app.quit();
 }
 
 /**

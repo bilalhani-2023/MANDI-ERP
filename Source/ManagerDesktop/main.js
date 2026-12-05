@@ -3,7 +3,14 @@ const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const state = require('./window-state');
 const WindowManager = require('./window-manager');
 const { createApplicationMenu, createContextMenu, updateNavigationMenu } = require('./menu-builder');
-const { findPortWithPreference, startBackend, waitForPort } = require('./backend-manager');
+const { requirePort, startBackend, waitForPort, stopBackend, dataPath } = require('./backend-manager');
+const fs = require('fs');
+const path = require('path');
+app.setName('MANDI ERP');
+const profile=path.join(app.getPath('appData'),'MANDI ERP');
+fs.mkdirSync(profile,{recursive:true});
+app.setPath('userData',profile);
+app.setAppUserModelId('com.mandiyemen.erp');
 const PrintPreview = require('./print-preview');
 
 // Global variables
@@ -99,7 +106,7 @@ if (!app.requestSingleInstanceLock()) {
   // Main app initialization
   app.whenReady().then(async () => {
     // Find a port (prefer 55667, fallback to random)
-    port = await findPortWithPreference(55667);
+    port = await requirePort(15986);
     windowManager.setPort(port);
     global.backendPort = port;
     
@@ -432,7 +439,7 @@ if (!app.requestSingleInstanceLock()) {
 
     try {
       // Wait for backend server to be ready
-      await waitForPort(port);
+      await waitForPort(port, backend);
       
       // Create the first window (winState already loaded above)
       const firstWindow = windowManager.createWindow({
@@ -443,6 +450,10 @@ if (!app.requestSingleInstanceLock()) {
       // Update menu with actual window reference
       const updatedMenu = createApplicationMenu(firstWindow, port);
       Menu.setApplicationMenu(updatedMenu);
+      if (process.argv.includes('--mandi-ci-probe') && process.env.MANDI_CI_PROBE_FILE) {
+        fs.writeFileSync(process.env.MANDI_CI_PROBE_FILE,JSON.stringify({version:app.getVersion(),dataPath:dataPath(),profile,port,windowCreated:!!firstWindow}));
+        app.quit();
+      }
       
     } catch (err) {
       // Show error if backend fails to start
@@ -454,27 +465,24 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
 
-  // Cleanup: Kill backend process before app quits
-  app.on('before-quit', (event) => {
-    try {
-      // Clean up window manager
-      if (windowManager) {
+  // Preserve accounting data: request a graceful host shutdown and never kill a live writer.
+  let quitting=false, stopped=false;
+  app.on('before-quit',event=>{
+    if(stopped)return;
+    event.preventDefault();
+    if(quitting)return;
+    quitting=true;
+    (async()=>{
+      try {
         windowManager.cleanup();
+        await stopBackend(backend);
+        stopped=true;
+        app.quit();
+      } catch(err) {
+        quitting=false;
+        dialog.showErrorBox('MANDI ERP',err.message);
       }
-
-      // Remove event listeners before intentionally killing the backend
-      if (backend) {
-        backend.removeAllListeners('exit');
-        backend.removeAllListeners('error');
-
-        // Kill backend process
-        if (backend.kill) {
-          backend.kill();
-        }
-      }
-    } catch (err) {
-      console.error('Error during app cleanup:', err);
-    }
+    })();
   });
   
   // Quit app when all windows are closed (except on macOS)
