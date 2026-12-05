@@ -22,6 +22,12 @@ const journal=require('../Source/ManagerDesktop/mandi-state-journal'),startup=re
  assert.deepEqual(journal.read(root),initial);
  journal.write(root,{version:to.version,slot:null,history:[{status:'Bootstrap committed',proof:{to}}]});
  assert.equal((await startup.prepare(opts)).status,'already-migrated');
+ await fs.writeFile(path.join(resource,'authorization.json'),JSON.stringify(sign({...m,expires:'2000-01-01T00:00:00Z'})));
+ assert.equal((await startup.prepare(opts)).status,'already-migrated');
+ journal.write(root,{version:'0.6.11',slot:'0.6.11',history:[{status:'Bootstrap committed',proof:{to}}]});
+ assert.equal((await startup.prepare(opts)).status,'already-migrated');
+ journal.write(root,{version:from.version,slot:null,history:[]});
+ await assert.rejects(startup.prepare(opts),/Invalid bootstrap authorization/);
  console.log('PASS startup authorization, decline, mismatched identity, wrong signer and committed retry gates. No installed bootstrap activation tested.');
  }finally{await fs.rm(dir,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -10,10 +10,12 @@ async function prepare({root,data,bundled,initial,identity,resource,approve,excl
  if(!exclusive)throw Error('Exclusive bootstrap startup required');
  const key=publicKey||updater.trustedKey();
  const envelope=JSON.parse(await fsp.readFile(authorization,'utf8'));
- const m=migration.verify(envelope,key);
+ // Expiry gates NEW migration, never offline boot after a previously committed migration.
+ const m=migration.verify(envelope,key,{allowExpired:true});
  if(m.to.version!==initial||m.to.commit!==identity.commit||m.to.backendSha256!==identity.backendSha256)throw Error('Bootstrap authorization does not identify this build');
  const s=updater.readState(root,initial);
- if(s.version===m.to.version&&!s.slot&&!s.pending&&s.history.some(h=>h.status==='Bootstrap committed'&&h.proof?.to?.backendSha256===m.to.backendSha256))return {status:'already-migrated'};
+ if((s.version===m.to.version||updater.greater(s.version,m.to.version))&&s.history.some(h=>h.status==='Bootstrap committed'&&h.proof?.to?.version===m.to.version&&h.proof?.to?.commit===m.to.commit&&h.proof?.to?.backendSha256===m.to.backendSha256))return {status:'already-migrated'};
+ migration.verify(envelope,key);
  if(s.version!==m.from.version||s.slot||s.pending||s.recoverySlot)throw Error('Unsupported bootstrap state; do not reset journal');
  if(!await approve(m))return {status:'declined'};
  const proof=await migration.migrate({root,data,oldBackend:path.join(resource,'LegacyBackend'),newBackend:bundled,envelope,publicKey:key,exclusive});

@@ -5,11 +5,11 @@ const fs=require('fs').promises,path=require('path'),crypto=require('crypto');
 const journal=require('./mandi-state-journal'),updater=require('./mandi-updater');
 const accounting=require('./mandi-accounting-probe'),compat=require('./mandi-compatibility');
 const {digest}=require('./mandi-build-identity');
-function verify(envelope,publicKey){
+function verify(envelope,publicKey,{allowExpired=false}={}){
  const raw=Buffer.from(envelope.manifest,'base64');
  if(!crypto.verify(null,raw,publicKey,Buffer.from(envelope.signature,'base64')))throw Error('Untrusted bootstrap migration authorization');
  const m=JSON.parse(raw.toString('utf8'));
- if(m.format!==1||m.product!=='MANDI ERP'||m.kind!=='bundled-bootstrap'||!updater.greater(m.to.version,m.from.version)||!Number.isFinite(Date.parse(m.expires))||Date.parse(m.expires)<=Date.now())throw Error('Invalid bootstrap authorization');
+ if(m.format!==1||m.product!=='MANDI ERP'||m.kind!=='bundled-bootstrap'||!updater.greater(m.to.version,m.from.version)||!Number.isFinite(Date.parse(m.expires))||(!allowExpired&&Date.parse(m.expires)<=Date.now()))throw Error('Invalid bootstrap authorization');
  for(const b of [m.from,m.to])if(!/^[a-f0-9]{64}$/.test(b.backendSha256)||!/^[a-f0-9]{40}$/.test(b.commit))throw Error('Missing exact build fingerprint');
  return m;
 }
