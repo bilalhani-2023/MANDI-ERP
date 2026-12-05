@@ -16,3 +16,6 @@ Added separate CI-only native fixture generator using existing Businesses.Proces
 
 ## Server authorization and native actions acceptance
 Added actual server-mode HTTP tests with persisted synthetic administrator, read-only and denied users; direct inventory/image/category routes and cross-business requests tested. Added native batch-view navigation, export TSV equality and Chromium print PDF evidence on the populated table. No mutations through batch operations are tested here; preserve existing posting tests. Tests added, not yet proven by CI. No change to P0.
+
+## Pagination follow-up
+Run 47558499050 failed looking for native last-page icon; no DOM evidence, so root cause not proven. Restore baseline explicit WritePagination call (native base OnBeforeFooter is called in table form, not visual cards). Test all four native links using icon class or SVG data-icon, exact row identities and counts, save live HTML/screenshots on failure. Verify original and thumbnail authorization separately. Repeat 20 identical requests, record backend CPU time/RSS delta and median request latency. These are diagnostic, not a claim of improvement. No schema or P0 changes.

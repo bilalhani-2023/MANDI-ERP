@@ -59,6 +59,9 @@ with sync_playwright() as p:
                 assert int(page.locator('#mandi-card-count').inner_text())==expected
                 if version=='after':assert page.locator('#mandi-catalog').get_attribute('dir')==('rtl' if lang=='ar' else 'ltr')
                 image_bytes=None
+                image_cpu_ms=None
+                image_rss_delta=None
+                image_request_ms=None
                 if total:
                     page.locator('#mandi-card-search').fill('SKU-00000')
                     assert page.locator('[data-mandi-card]:visible').count()==1
@@ -75,6 +78,20 @@ with sync_playwright() as p:
                         original=ctx.request.get(photo.replace('&MandiThumbnail=1',''))
                         assert original.ok and image_bytes<len(original.body()),(image_bytes,len(original.body()))
                     else:assert 'MandiThumbnail' not in photo
+                    # Repeat identical image requests sequentially; dispose responses to bound client memory.
+                    process=psutil.Process(proc.pid)
+                    cpu0=process.cpu_times();rss0=process.memory_info().rss
+                    samples=[]
+                    for _ in range(20):
+                        started=time.perf_counter()
+                        r=ctx.request.get(photo)
+                        assert r.ok and len(r.body())==image_bytes
+                        r.dispose()
+                        samples.append((time.perf_counter()-started)*1000)
+                    cpu1=process.cpu_times()
+                    image_cpu_ms=((cpu1.user+cpu1.system)-(cpu0.user+cpu0.system))*1000
+                    image_rss_delta=process.memory_info().rss-rss0
+                    image_request_ms=statistics.median(samples)
                     page.locator('[data-category-filter="Oil"]').click()
                     assert page.locator('[data-mandi-card]:visible').count()==expected//2
                     page.evaluate('mandiCatalogReset()')
@@ -88,17 +105,29 @@ with sync_playwright() as p:
                     page.screenshot(path=str(out/(version+'-'+lang+'-real-cards.png')))
                 if total>50:
                     page.goto(visual,wait_until='domcontentloaded')
-                    first_codes=page.locator('[data-mandi-card]').evaluate_all("(cards)=>cards.map(c=>c.dataset.search)")
-                    next_page=page.locator('a:has(i.fa-forward)').first
-                    page.goto(urljoin(base,next_page.get_attribute('href')),wait_until='domcontentloaded')
-                    page.locator('#mandi-catalog').wait_for()
-                    second_codes=page.locator('[data-mandi-card]').evaluate_all("(cards)=>cards.map(c=>c.dataset.search)")
-                    assert len(second_codes)==min(50,total-50) and not set(first_codes).intersection(second_codes)
-                    page.goto(visual,wait_until='domcontentloaded')
-                    next_link=page.locator('a:has(i.fa-step-forward)').first
-                    next_url=urljoin(base,next_link.get_attribute('href'))
-                    page.goto(next_url,wait_until='domcontentloaded')
-                    assert page.locator('[data-mandi-card]').count()==(total%50 or 50)
+                    def codes():
+                        page.locator('#mandi-catalog').wait_for()
+                        return page.locator('[data-mandi-card]').evaluate_all("(cards)=>cards.map(c=>c.dataset.search)")
+                    def nav(icon):
+                        # Match native icon markup and Font Awesome SVG replacement.
+                        link=page.locator(f'a:has(.fa-{icon}), a:has([data-icon="{icon}"])').first
+                        try:
+                            link.wait_for(timeout=10000)
+                            assert 'disabled' not in (link.get_attribute('class') or '')
+                            page.goto(urljoin(base,link.get_attribute('href')),wait_until='domcontentloaded')
+                            return codes()
+                        except Exception:
+                            (out/f'{version}-{total}-{lang}-pagination-failure.html').write_text(page.content(),encoding='utf-8')
+                            page.screenshot(path=str(out/f'{version}-{total}-{lang}-pagination-failure.png'))
+                            raise
+                    first=codes()
+                    second=nav('forward')
+                    assert len(second)==min(50,total-50) and not set(first).intersection(second)
+                    assert nav('backward')==first
+                    last=nav('step-forward')
+                    assert len(last)==(total%50 or 50) and not set(first).intersection(last)
+                    assert nav('step-backward')==first
+                    assert page.locator('.mc-grid').get_attribute('data-layout') in ('grid','list')
                 page.goto(table,wait_until='domcontentloaded')
                 assert page.locator('#mandi-catalog').count()==0
                 export=page.locator('#export-textarea')
@@ -133,7 +162,7 @@ with sync_playwright() as p:
                         assert page.locator('#mandi-catalog').count()==0
                         assert 'Oil' in page.locator('body').inner_text()
                         page.goto(table)
-                results.append(dict(version=version,total=total,lang=lang,medianNavigationMs=statistics.median(times),samplesMs=times,filterMedianMs=statistics.median(filter_times),filterP95Ms=sorted(filter_times)[94],backendRssBytes=backend_rss,primaryImagePayloadBytes=image_bytes))
+                results.append(dict(version=version,total=total,lang=lang,medianNavigationMs=statistics.median(times),samplesMs=times,filterMedianMs=statistics.median(filter_times),filterP95Ms=sorted(filter_times)[94],backendRssBytes=backend_rss,primaryImagePayloadBytes=image_bytes,image20RequestsCpuMs=image_cpu_ms,image20RequestsRssDeltaBytes=image_rss_delta,imageRequestMedianMs=image_request_ms))
                 (out/'real-server-performance.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
                 ctx.close()
         finally:

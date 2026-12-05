@@ -87,6 +87,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             }
             if (!GetCurrentUserPermissions(Business).CanView(GetType().Namespace)) return;
             RenderMandiCards(rows, context.Get<Total>()?.Value ?? rows.Length);
+            WritePagination(context);
         }
 
         // Table-only actions may eagerly calculate and export financial columns.

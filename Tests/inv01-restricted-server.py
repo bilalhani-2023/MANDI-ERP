@@ -41,7 +41,9 @@ try:
             fields=urljoin(base,page.locator('[data-mandi-category-fields]').get_attribute('href'))
             assert page.locator('.mc-actions a').count()>0
             assert admin.request.get(photo).ok
-            urls[total]=dict(table=table,visual=visual,photo=photo,category=category,fields=fields)
+            original=photo.replace('&MandiThumbnail=1','')
+            assert original!=photo and admin.request.get(original).ok
+            urls[total]=dict(table=table,visual=visual,photo=photo,original=original,category=category,fields=fields)
         reader=browser.new_context(extra_http_headers=auth('inv-reader'))
         reader.add_cookies([{'name':'language','value':'en','url':base}])
         rp=reader.new_page();rp.goto(urls[50]['visual'])
@@ -49,12 +51,13 @@ try:
         assert rp.locator('.mc-actions a').filter(has_text='Edit').count()==0
         assert rp.locator('[data-mandi-category-management], [data-mandi-category-fields]').count()==0
         assert reader.request.get(urls[50]['photo']).ok
+        assert reader.request.get(urls[50]['original']).ok
         denied=browser.new_context(extra_http_headers=auth('inv-denied'))
         for role,ctx,targets in [('denied',denied,[50,404]),('reader',reader,[404])]:
             for total in targets:
-                for name in ['table','visual','photo']:
+                for name in ['table','visual','photo','original']:
                     response=ctx.request.get(urls[total][name])
-                    if name=='photo':
+                    if name in ('photo','original'):
                         assert response.status in (401,403,404),(role,total,name,response.status)
                         assert not response.headers.get('content-type','').startswith('image/')
                     else:
