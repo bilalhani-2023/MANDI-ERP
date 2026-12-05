@@ -62,7 +62,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             {
                 var catalog = new InventoryItems() { Business = Business, MandiVisualCatalog = true, PageSize = 50 };
                 using (Div(@class: "card-header print:hidden"))
-                using (A(href: catalog.ToUrl(), @class: "btn btn-outline")) Write(System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "عرض البطاقات" : "Visual catalog");
+                using (A(href: catalog.ToUrl(), @class: "btn btn-outline")) Write(Languages.IsRightToLeft() ? "عرض البطاقات" : "Visual catalog");
             }
         }
 
@@ -90,13 +90,13 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             else
             {
                 var table = (InventoryItems)MemberwiseClone(); table.MandiVisualCatalog = false;
-                using (A(href: table.ToUrl(), @class: "btn btn-xs")) Write(System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "الجدول · الطباعة والتصدير والعمليات الجماعية" : "Table · printing, exports and batch operations");
+                using (A(href: table.ToUrl(), @class: "btn btn-xs")) Write(Languages.IsRightToLeft() ? "الجدول · الطباعة والتصدير والعمليات الجماعية" : "Table · printing, exports and batch operations");
             }
         }
 
         private void RenderMandiCards(InventoryItem[] rows, int total)
         {
-            var rtl = System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+            var rtl = Languages.IsRightToLeft();
             string T(string ar, string en) => rtl ? ar : en;
             string E(string value) => System.Net.WebUtility.HtmlEncode(value ?? string.Empty);
             string Q(decimal value) => E(value.TrimTrailingZeroes().ToString());

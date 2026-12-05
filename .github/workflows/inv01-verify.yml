@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     env:
       MANDI_DEV_MODE: '0'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -120,6 +120,25 @@ jobs:
             Get-Content $stdout -ErrorAction SilentlyContinue
             Get-Content $stderr -ErrorAction SilentlyContinue
           }
+      - name: Publish independent baseline and seed real native fixtures
+        shell: pwsh
+        run: |
+          $baseDir=Join-Path $env:RUNNER_TEMP 'inv01-base-source'
+          git worktree add --detach $baseDir afae364e53aaf1a5f3121f0afc603cbc1af24b71
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline worktree failed' }
+          $baselineOut=Join-Path $env:RUNNER_TEMP 'inv01-base-published'
+          dotnet publish "$baseDir/Source/ManagerServer/ManagerServer.csproj" -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o $baselineOut
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline publish failed' }
+          $fixture=Join-Path $env:RUNNER_TEMP 'inv01-native-fixture'
+          dotnet run --project Tests/INV01Fixture/INV01Fixture.csproj -c Release -- $fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Native fixture failed' }
+          "INV01_BASE_EXE=$baselineOut/ManagerServer.exe" >> $env:GITHUB_ENV
+          "INV01_FIXTURE=$fixture" >> $env:GITHUB_ENV
+      - name: Real before-after browser navigation and native data preservation
+        shell: pwsh
+        run: |
+          python Tests/inv01-real-server.py
+          if ($LASTEXITCODE -ne 0) { throw 'Real server acceptance failed' }
       - name: Preserve browser evidence
         if: always()
         uses: actions/upload-artifact@v4
