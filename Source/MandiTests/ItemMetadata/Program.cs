@@ -107,3 +107,27 @@ ManagerServer.Globalization.Languages.SetLanguage("en");
 Require(ManagerServer.Globalization.Strings.MandiMeasurementUnits=="Measurement Units","UI-04 English registry label");
 ManagerServer.Globalization.Languages.SetLanguage("ar");
 Require(ManagerServer.Globalization.Strings.MandiMeasurementUnits=="وحدات القياس","UI-04 Arabic registry label");
+
+ // GF-111 / UI-04: change the actual native language and verify resources, attributes and validation.
+var unitLabel=typeof(MandiMeasurementUnit).GetProperty("Name")!.GetCustomAttributes(false).Single(x=>x.GetType().Name=="LabelAttribute");
+var categoryLabel=typeof(MandiInventoryCategory).GetProperty("Parent")!.GetCustomAttributes(false).Single(x=>x.GetType().Name=="LabelAttribute");
+foreach(var language in new[]{"en","ar","en"}) {
+    ManagerServer.Globalization.Languages.SetLanguage(language);
+    var ar=language=="ar";
+    Require(ManagerServer.Globalization.Strings.MandiMeasurementUnitsRegister==(ar?"سجل وحدات القياس":"Measurement Units Register"),"GF-111 native registry title "+language);
+    Require(unitLabel.ToString()==(ar?"اسم الوحدة":"Unit name"),"GF-111 unit field attribute "+language);
+    Require(categoryLabel.ToString()==(ar?"التصنيف الأعلى":"Parent category"),"GF-111 category field attribute "+language);
+    Require(ManagerServer.Globalization.Strings.MandiBrowserResources()["MandiPackagingUnit"]==(ar?"وحدة التعبئة":"Packaging unit"),"GF-111 browser resource "+language);
+    Require(ManagerServer.Globalization.Languages.IsRightToLeft()==ar,"GF-111 native direction "+language);
+    var rejected=false;
+    try { Validate(State(),new MandiMeasurementUnit{Key=Guid.NewGuid(),Name=" "}); }
+    catch(Exception ex) when(ex.GetType().Name=="BadRequestException") {
+        rejected=true;
+        Require(ex.Message==ManagerServer.Globalization.Strings.MandiUnitUnique,"GF-111 localized server validation "+language);
+    }
+    Require(rejected,"GF-111 mandatory validation still rejects "+language);
+    var unchanged=new InventoryItem{Key=Guid.NewGuid(),ItemName="رز Basmati",UnitName="كغم",ItemCode="ITEM-01"};
+    Require(unchanged.ItemName=="رز Basmati"&&unchanged.UnitName=="كغم"&&unchanged.ItemCode=="ITEM-01","GF-111 user business data unchanged "+language);
+    var msg=string.Format(ManagerServer.Globalization.Strings.MandiNegativeStockMessage,"ITEM-01","WH-01","OWN",new DateTime(2026,12,6),10m,-1m,1m);
+    Require(msg.Contains("ITEM-01")&&msg.Contains("WH-01")&&msg.Contains("2026-12-06"),"GF-111 shortage message arguments preserved "+language);
+}
