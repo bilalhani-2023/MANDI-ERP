@@ -1,0 +1,41 @@
+name: Inventory browser verification (synthetic loopback)
+on:
+  push:
+    branches: ['p0/inventory-ui-integration']
+    paths: ['.github/workflows/inventory-browser-verification.yml','scripts/verify-inventory-browser.mjs']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run existing fixture exporter and build server once
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/mandi-browser-XXXXXX")"
+          echo "MANDI_BROWSER_FIXTURE=$fixture" >> "$GITHUB_ENV"
+          MANDI_PREVIEW_CATALOG=1 MANDI_CI_FIXTURE_EXPORT="$fixture" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c Debug
+          test -s "$fixture/Businesses/MANDI-DEMO-100.manager"
+      - name: Actual browser language and layout verification
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v chromium)"
+          profile="$(mktemp -d "$RUNNER_TEMP/mandi-chrome-XXXXXX")"
+          dotnet run --no-build --project Source/ManagerServer/ManagerServer.csproj -c Debug -- --edition=desktop --urls http://127.0.0.1:15995 --path "$MANDI_BROWSER_FIXTURE" > "$RUNNER_TEMP/mandi-browser-server.log" 2>&1 &
+          server=$!
+          "$chrome" --headless --disable-gpu --remote-debugging-address=127.0.0.1 --remote-debugging-port=19222 --user-data-dir="$profile" about:blank > "$RUNNER_TEMP/mandi-chrome.log" 2>&1 &
+          browser=$!
+          trap 'kill "$browser" "$server" 2>/dev/null || true' EXIT
+          for n in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:15995/; then break; fi
+            sleep 1
+          done
+          node --experimental-websocket scripts/verify-inventory-browser.mjs
+        # Desktop mode here is synthetic, loopback-only CI; never expose it through Codespaces.
