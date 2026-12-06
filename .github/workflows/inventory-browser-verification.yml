@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           fixture="$(mktemp -d "$RUNNER_TEMP/mandi-browser-XXXXXX")"
           echo "MANDI_BROWSER_FIXTURE=$fixture" >> "$GITHUB_ENV"
-          MANDI_PREVIEW_CATALOG=1 MANDI_CI_FIXTURE_EXPORT="$fixture" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c Debug
+          MANDI_CI_ALL_TABS=1 MANDI_PREVIEW_CATALOG=1 MANDI_CI_FIXTURE_EXPORT="$fixture" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c Debug
           test -s "$fixture/Businesses/MANDI-DEMO-100.manager"
       - name: Actual browser language and layout verification
         run: |

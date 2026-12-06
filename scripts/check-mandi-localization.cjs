@@ -33,3 +33,12 @@ for(const p of ['wwwroot/resources/custom/mandi-catalog-v068.js','wwwroot/resour
  for(const resources of [ar,en]){const ctx={window:{mandiNativeStrings:resources}};vm.runInNewContext(fn[0],ctx);for(const k of clientKeys)assert.equal(ctx.mandiText(k,'fallback'),resources[k]);}
 }
 console.log('PASS GF-111 native AR/EN resource keys '+keys.length+'; targeted source scan; browser resource resolution in JS VM. Actual browser switching remains required.');
+
+// All native resource properties and registered navigation, not only Mandi-prefixed keys.
+const nativeKeys=[...strings.matchAll(/public static string (\w+)\s*=>\s*Get\(nameof\(\1\)\)/g)].map(m=>m[1]);
+for(const k of nativeKeys){assert(typeof ar[k]==='string'&&ar[k].trim(),k+' Arabic resource missing');assert(typeof en[k]==='string'&&en[k].trim(),k+' English resource missing');assert.notEqual(ar[k],en[k],k+' identical language fallback; review native resource');}
+const registrations=[...read('Helpers/TabsExtensions.cs').matchAll(/collection\.(\w+)\s*=\s*new Item\(\)\s*\{\s*DisplayName\s*=\s*Strings\.(\w+)/g)];
+const registeredCount=[...read('Helpers/TabsExtensions.cs').matchAll(/collection\.\w+\s*=\s*new Item\(/g)].length;
+assert.equal(registrations.length,registeredCount,'Navigation registration missing native label');
+for(const [,id,key] of registrations){assert(nativeKeys.includes(key),id+' missing native property');assert(/[\u0600-\u06ff]/.test(ar[key]),id+' missing Arabic label');}
+console.log('PASS native resource coverage '+nativeKeys.length+'; discovered navigation '+registrations.length);

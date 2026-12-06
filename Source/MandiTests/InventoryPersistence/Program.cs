@@ -312,6 +312,12 @@ try {
         var demoSupplier = new Supplier { Key=Guid.NewGuid(), Name="مورد تجريبي" };
         var demoLocation = new CustomInventoryLocation { Key=Guid.NewGuid(), Name="مخزن تجريبي" };
         Save(catalog,demoSupplier,demoLocation);
+        // CI-only: enable every registered native tab on the isolated synthetic company.
+        if (Environment.GetEnvironmentVariable("MANDI_CI_ALL_TABS") == "1") {
+            var tabs = Db(catalog).Single<Tabs>();
+            foreach (var property in typeof(Tabs).GetProperties().Where(p => p.PropertyType == typeof(bool) && p.CanWrite && p.GetCustomAttributes(false).Any(a => a.GetType().Name == "TabSwitchAttribute"))) property.SetValue(tabs, true);
+            Save(catalog, tabs);
+        }
         var imageWriter=businessType.GetMethod("InsertOrReplaceImage",instance)!;
         var imageReader=businessType.GetMethod("GetImage",instance)!;
         var pngType=typeof(ApplicationData).Assembly.GetType("ManagerServer.MandiImageValidation",true)!;

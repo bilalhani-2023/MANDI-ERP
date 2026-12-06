@@ -1,5 +1,9 @@
 // Drive the installed Chrome via local DevTools, no external service or JS package.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const resources=Object.fromEntries(['ar','en'].map(lang=>[lang,JSON.parse(fs.readFileSync('Source/ManagerServer/Assets/Translations/'+lang+'.json','utf8')).strings]));
+const nativeTabs=Object.fromEntries([...fs.readFileSync('Source/ManagerServer/Helpers/TabsExtensions.cs','utf8').matchAll(/collection\.(\w+)\s*=\s*new Item\(\)\s*\{\s*DisplayName\s*=\s*Strings\.(\w+)/g)].map(m=>['tab'+m[1],m[2]]));
+nativeTabs.tabMandiMeasurementUnits='MandiMeasurementUnits';
 const base='http://127.0.0.1:15995';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=30000){
@@ -33,6 +37,16 @@ try{
    }
    assert.equal(await evalPage('document.documentElement.dir'),code==='ar'?'rtl':'ltr');
  }
+ async function checkSidebar(lang){
+   const tabs=await evalPage('Array.from(document.querySelectorAll("#sidebar a[id^=tab]")).filter(e=>e.getClientRects().length).map(e=>({id:e.id,label:e.querySelector("span.whitespace-nowrap")?.textContent.trim(),url:e.getAttribute("href")}))');
+   for(const tab of tabs){assert(nativeTabs[tab.id], 'Unregistered visible navigation: '+tab.id);assert.equal(tab.label,resources[lang][nativeTabs[tab.id]],lang+' '+tab.id);}
+   assert.deepEqual(tabs.map(t=>t.id).sort(),Object.keys(nativeTabs).sort(),'all registered modules must render in all-tabs fixture');
+   return tabs;
+ }
+ await switchLanguage('ar','Arabic');const arTabs=await checkSidebar('ar');
+ await switchLanguage('en','English');await checkSidebar('en');
+ await switchLanguage('ar','Arabic');await checkSidebar('ar');
+ console.log('PASS browser AR/EN/AR every registered sidebar label: '+arTabs.length);
  await switchLanguage('en','English');
  assert.match(await evalPage('document.querySelector("#tabMandiMeasurementUnits").textContent'),/Measurement Units/);
  await click('document.querySelector("#tabMandiMeasurementUnits")','unit registry');
