@@ -1382,6 +1382,8 @@
     "ProfitAndLossStatementByGroup": "Profit and Loss Statement by Group",
     "TaxTotals": "Tax Totals",
     "TaxExclusiveTotal": "Tax Exclusive Total",
-    "TaxInclusiveTotal": "Tax Inclusive Total"
+    "TaxInclusiveTotal": "Tax Inclusive Total",
+    "MandiUnexpectedError": "An unexpected error occurred. Please contact the administrator.",
+    "MandiInvalidHttpRequest": "Invalid request."
   }
 }

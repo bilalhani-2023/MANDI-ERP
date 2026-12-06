@@ -22,9 +22,6 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using ManagerServer.Extensions;
 
-#if !DEBUG
-using Microsoft.AspNetCore.Diagnostics;
-#endif
 
 namespace ManagerServer
 {
@@ -133,56 +130,7 @@ namespace ManagerServer
 
             app.UseResponseCompression();
 
-#if DEBUG
-            app.UseDeveloperExceptionPage();
-#else
-            app.UseExceptionHandler(errorApp =>
-            {
-                errorApp.Run(async context =>
-                {
-                    Console.WriteLine("Exception");
-                    var feature = context.Features.Get<IExceptionHandlerPathFeature>();
-                    var exception = feature?.Error;
-
-                    if (!context.Response.HasStarted)
-                    {
-                        context.Response.StatusCode = 500;
-                        context.Response.ContentType = "text/html";
-                        context.Response.Headers["x-manager-exception"] = exception.GetType().Name;
-                    }
-
-                    await context.Response.WriteAsync("<h1>Internal Error</h1>");
-                    await context.Response.WriteAsync("<hr />");
-                    await context.Response.WriteAsync("Manager " + typeof(Program).Assembly.GetName().Version.ToString());
-                    await context.Response.WriteAsync("<hr />");
-                    if (exception != null)
-                    {
-                        Console.WriteLine(exception.ToString());
-                        await context.Response.WriteAsync("<pre>" + exception.ToString() + "</pre>");
-                    }
-                    await context.Response.WriteAsync(@"<p><a href=""javascript:window.history.back();"">Go back</a>");
-                });
-            });
-#endif
-
-            // Expected domain validation failures are client errors in every build.
-            // Keep the exception page / production error handler for unexpected failures only.
-            app.Use(async (context, next) =>
-            {
-                try
-                {
-                    await next();
-                }
-                catch (BadRequestException rejected) when (!context.Response.HasStarted)
-                {
-                    context.Response.Clear();
-                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                    context.Response.ContentType = "text/plain; charset=utf-8";
-                    context.Response.Headers["Cache-Control"] = "no-store";
-                    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-                    await context.Response.WriteAsync(rejected.Message, context.RequestAborted);
-                }
-            });
+            app.Use((context, next) => MandiHttpErrors.Invoke(context, next));
 
 #if DEBUG
             // Opt-in local development: only these public UI assets are read from source.

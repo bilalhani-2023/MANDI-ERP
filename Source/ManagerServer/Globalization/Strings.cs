@@ -307,6 +307,8 @@ namespace ManagerServer.Globalization
         public static string MandiNoPrimaryImage => Get(nameof(MandiNoPrimaryImage)) ?? "No primary image exists.";
         public static string MandiInvalidSecondary => Get(nameof(MandiInvalidSecondary)) ?? "Remove invalid additional images or choose a valid image first.";
         public static string MandiUnknownOperation => Get(nameof(MandiUnknownOperation)) ?? "Unknown operation.";
+        public static string MandiUnexpectedError => Get(nameof(MandiUnexpectedError)) ?? "An unexpected error occurred. Please contact the administrator.";
+        public static string MandiInvalidHttpRequest => Get(nameof(MandiInvalidHttpRequest)) ?? "Invalid request.";
         public static string MandiImageBusy => Get(nameof(MandiImageBusy)) ?? "Image processing is busy. Try again.";
         public static string MandiFourImagesSize => Get(nameof(MandiFourImagesSize)) ?? "Choose up to four images, each no larger than 5 MiB.";
         public static string MandiInvalidImageOperation => Get(nameof(MandiInvalidImageOperation)) ?? "Invalid image operation.";

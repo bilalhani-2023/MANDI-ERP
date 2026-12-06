@@ -29,6 +29,25 @@ namespace ManagerServer.Authentication
             await _next(context);
         }
 
+        internal static bool TryParseBasic(string header, out string username, out string password)
+        {
+            username = password = null;
+            if (string.IsNullOrWhiteSpace(header) || header.Length > 16384 ||
+                !System.Net.Http.Headers.AuthenticationHeaderValue.TryParse(header, out var value) ||
+                !string.Equals(value.Scheme, "Basic", StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrEmpty(value.Parameter)) return false;
+            try
+            {
+                var decoded = new System.Text.UTF8Encoding(false, true).GetString(Convert.FromBase64String(value.Parameter));
+                int separator = decoded.IndexOf(':');
+                if (separator <= 0) return false;
+                username = decoded[..separator];
+                password = decoded[(separator + 1)..];
+                return true;
+            }
+            catch (Exception ex) when (ex is FormatException or System.Text.DecoderFallbackException) { return false; }
+        }
+
         private static async Task<UserRecord> ResolveUserAsync(HttpContext context)
         {
             if (Edition.IsDesktop)
@@ -49,25 +68,10 @@ namespace ManagerServer.Authentication
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(context.Request.Headers["Authorization"]))
+            if (TryParseBasic(context.Request.Headers["Authorization"].ToString(), out var username, out var password))
             {
-                var authorization = context.Request.Headers["Authorization"].ToString().Split(' ');
-                if (authorization[0] == "Basic")
-                {
-                    var usernamePassword = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(authorization[1])).Split(':');
-                    var username = usernamePassword[0];
-                    var password = usernamePassword[1];
-
-                    var record = await ApplicationData.Instance.Users.GetByUsernameAsync(username);
-
-                    if (record != null)
-                    {
-                        if (record.Verify(password, null))
-                        {
-                            return record;
-                        }
-                    }
-                }
+                var record = await ApplicationData.Instance.Users.GetByUsernameAsync(username);
+                if (record != null && record.Verify(password, null)) return record;
             }
 
             return null;

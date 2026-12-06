@@ -1382,6 +1382,8 @@
     "ProfitAndLossStatementByGroup": "قائمة الأرباح والخسائر حسب المجموعة",
     "TaxTotals": "إجماليات الضرائب",
     "TaxExclusiveTotal": "الإجمالي غير شامل الضريبة",
-    "TaxInclusiveTotal": "الإجمالي شامل الضريبة"
+    "TaxInclusiveTotal": "الإجمالي شامل الضريبة",
+    "MandiUnexpectedError": "حدث خطأ غير متوقع. يرجى الاتصال بالمسؤول.",
+    "MandiInvalidHttpRequest": "الطلب غير صالح."
   }
 }

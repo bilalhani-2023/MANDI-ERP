@@ -102,6 +102,22 @@ Guid CommitFor(string id, Guid key) {
 }
 try {
     Reopen();
+    // Exercise the shared HTTP middleware without adding a fault-injection route.
+    var httpErrors=typeof(ApplicationData).Assembly.GetType("ManagerServer.MandiHttpErrors",true)!.GetMethod("Invoke",BindingFlags.Static|BindingFlags.NonPublic)!;
+    var errorContext=new DefaultHttpContext();
+    errorContext.Response.Body=new MemoryStream();
+    await (Task)httpErrors.Invoke(null,[errorContext,(Func<Task>)(()=>Task.FromException(new InvalidOperationException("SYNTHETIC_SECRET_PATH")) )])!;
+    var errorBody=System.Text.Encoding.UTF8.GetString(((MemoryStream)errorContext.Response.Body).ToArray());
+    Check(errorContext.Response.StatusCode==500&&errorBody.Length>0&&!errorBody.Contains("SYNTHETIC_SECRET_PATH")&&!errorBody.Contains("InvalidOperationException"),"unexpected HTTP exception redacted");
+    Check(!errorContext.Response.Headers.ContainsKey("x-manager-exception"),"exception type header not exposed");
+    var parse=typeof(UserResolutionMiddleware).GetMethod("TryParseBasic",BindingFlags.Static|BindingFlags.NonPublic)!;
+    foreach(var header in new[]{"Basic","Basic !!!","Basic "+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("no-colon"))}) {
+        object[] bad=[header,null!,null!];
+        Check(!(bool)parse.Invoke(null,bad)!,"malformed Basic header must fail closed");
+    }
+    object[] good=["basic "+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("user:pass:word")),null!,null!];
+    Check((bool)parse.Invoke(null,good)!&&Equals(good[1],"user")&&Equals(good[2],"pass:word"),"Basic parser preserves colon in password");
+    Pass("P0 HTTP unexpected-error redaction and malformed Basic authentication");
     var basic=Fixture("basic");
     Reject(basic,"zero stock sale rejected before first purchase",Put(Sale(1m,a)));
     var buy=Purchase(10m,a); Save(basic,buy);
