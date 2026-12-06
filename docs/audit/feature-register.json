@@ -44,7 +44,8 @@
         "09aa5187263adc40f5f4a01cff2b317a45e79c8e",
         "c8949f8047b5395af61499dd1a5b21775691ffe9",
         "e0641f5ef80f8b84b053e5e2e6ffb701db12bd24",
-        "8a95f32f49f13a51b8a6cbd4419981471671809a"
+        "8a95f32f49f13a51b8a6cbd4419981471671809a",
+        "c8bf80cb149c27346250e12eacfac41e3af86a8a"
       ],
       "testEvidence": [
         {
@@ -95,6 +96,13 @@
           "run": 47637089452,
           "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47637089452",
           "coverage": "All workflow steps passed. Native synthetic media handler authorized secondary image, cross-company and cross-item denial, read-only mutation denial, origin/size rejection, 429 retry header and authorized multipart persistence. 28 inventory persistence cases passed. 16 MP JPEG 175.16 ms wall/172.80 ms CPU; 16 valid retry requests completed, 11 busy retries, 365.66 ms wall, peak process RSS 205971456 bytes. Direct handler context, not network/login middleware or actual Codespaces."
+        },
+        {
+          "commit": "c8bf80cb149c27346250e12eacfac41e3af86a8a",
+          "run": 47645174007,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47645174007",
+          "coverage": "Combined candidate build, gallery, JPEG size/pixel bounds, malformed truncation, 16 concurrent retry requests, direct handler permissions/origin/admission, 28 persistence cases and ledger reopen passed; independent codec review and authenticated network/preview still outstanding.",
+          "result": "partial-pass"
         }
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات ← فتح صنف اصطناعي ← الصور",
@@ -11234,7 +11242,8 @@
         "5459c96dd1480c6c82d614233981a49a3bff047c",
         "583d260aa9f560c704fa3feaaa4470b78fdd97cc",
         "22fd87f220dbd9101a29b7a9fb312972c52fe5be",
-        "f1830909c07d3c5c553ac340fdfd98e36b6807a2"
+        "f1830909c07d3c5c553ac340fdfd98e36b6807a2",
+        "c8bf80cb149c27346250e12eacfac41e3af86a8a"
       ],
       "testEvidence": [
         {
@@ -11278,22 +11287,35 @@
           "result": "partial-pass",
           "coverage": "Actual synthetic Chrome EN/AR/EN, unit register and zero count, native card labels and original names; 100 cards without measured horizontal overflow or zero width at 1366x768, 1920x1080, 2560x1440, 1093x614. Not Codespaces or complete visual/permission acceptance.",
           "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47636656681"
+        },
+        {
+          "commit": "c8bf80cb149c27346250e12eacfac41e3af86a8a",
+          "run": 47645173991,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47645173991",
+          "coverage": "Native AR/EN resource coverage 1378 keys; metadata, permission counters, validation, original data and design contrast regression passed.",
+          "result": "partial-pass"
+        },
+        {
+          "commit": "c8bf80cb149c27346250e12eacfac41e3af86a8a",
+          "run": 47645174072,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47645174072",
+          "coverage": "Synthetic Chrome AR/EN/AR all 41 rendered sidebar labels; registry zero counter, card labels and unchanged original item names; 100 cards at four viewport sizes without measured horizontal overflow.",
+          "result": "partial-pass"
         }
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "Synthetic Chrome passed; actual private preview, full computed contrast, zoom, remaining screens still required.",
-        "Audit remaining custom modules and user-facing English-only labels, report/permission/notification coverage; targeted scan not exhaustive",
-        "Verify actual running app AR/EN, RTL/LTR, number/date culture and print/PDF, settings and preference preservation",
-        "Review localized client templates and HTML encoding; no accounting or security changes accepted without relevant regression",
-        "P0 closure, promotion, verified preview commit, separate independent and owner approvals"
+        "Systematic screen-level localization coverage: headings, breadcrumbs, buttons, fields, statuses, filters, dialogs, validation messages, notifications and report screens; include new modules automatically.",
+        "Actual private preview AR/EN, RTL/LTR, number/date culture, computed contrast, zoom and print/PDF; settings and preference preservation.",
+        "Retain approved Kurdish, IQD and configurable tax acceptance requirements; not covered by AR/EN tests.",
+        "Verify running commit and independent/owner acceptance; remaining screen-level coverage tracked separately from mandatory preview safety gate."
       ],
       "independentApproval": null,
       "ownerApproval": null,
       "liveCommit": null,
       "executionState": "Partially Implemented",
       "integration": {
-        "review": "not-yet-reviewed",
+        "review": "Native resource and synthetic browser evidence; remaining screen-level coverage tracked",
         "points": {
           "accounting": {
             "state": "unreviewed",
@@ -11340,8 +11362,8 @@
             "reason": ""
           },
           "localization": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "partial-evidence",
+            "reason": "1378 native keys and 41 rendered sidebar labels verified AR/EN/AR; other screen-level and private preview acceptance pending."
           },
           "search-filters": {
             "state": "unreviewed",
