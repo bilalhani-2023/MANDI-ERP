@@ -11,8 +11,12 @@ state="$root/.git/mandi-live"
 mkdir -p "$state"
 exec 9>"$state/lock"
 flock -n 9 || { echo 'Live supervisor already running'; exit 0; }
-[[ -z "$(git status --porcelain --untracked-files=no)" ]] || exit 1
-bash scripts/prepare-private-preview.sh
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "Tracked changes present; startup refused." >&2; exit 1; }
+printf "%s preparing\n" "$(date -Is)" > "$state/status.txt"
+if ! bash scripts/prepare-private-preview.sh; then
+  printf "%s preparation-failed\n" "$(date -Is)" > "$state/status.txt"
+  exit 1
+fi
 pid=
 stop() {
   [[ -n "$pid" ]] || return 0

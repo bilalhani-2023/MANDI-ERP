@@ -21,6 +21,7 @@ data="$root/Data/Development"
 [[ ! -L "$root/Data" && ! -L "$data" ]] || exit 1
 mkdir -p "$root/Data"
 if [[ ! -e "$data" ]]; then
+  [[ "${MANDI_PREVIEW_NO_SEED:-0}" != 1 ]] || { echo "Automatic startup refuses missing synthetic data." >&2; exit 1; }
   mkdir "$data"
   # Generate only synthetic businesses using the existing real persistence test.
   MANDI_CI_FIXTURE_EXPORT="$data" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c Debug
@@ -34,7 +35,7 @@ if ss -H -ltn 'sport = :15994' | grep -q .; then
   echo 'Preview already listening on 15994. Stop the existing preview gracefully before restarting.' >&2
   exit 1
 fi
-if [[ ! -e "$data/Businesses/MANDI-DEMO-100.manager" ]]; then
+if [[ "${MANDI_PREVIEW_NO_SEED:-0}" != 1 && ! -e "$data/Businesses/MANDI-DEMO-100.manager" ]]; then
   scratch="$(mktemp -d)"
   trap 'rm -rf -- "$scratch"' EXIT
   MANDI_PREVIEW_CATALOG=1 MANDI_CI_FIXTURE_EXPORT="$scratch" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c Debug
