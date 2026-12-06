@@ -601,7 +601,8 @@ namespace ManagerServer
             {
                 ApplicationData.Image previous;
                 ApplicationData.MandiItemPhoto candidate;
-                lock (business)
+                if (!Monitor.TryEnter(business, TimeSpan.FromSeconds(5))) throw new MandiGalleryStorage.MediaBusyException();
+                try
                 {
                     if (business.SingleOrDefault<Model.InventoryItem>(item) == null)
                         throw new Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiItemMissing);
@@ -610,6 +611,7 @@ namespace ManagerServer
                     var candidateKey = action == "primary" ? photo : MandiGalleryStorage.List(read,item).FirstOrDefault();
                     candidate = candidateKey == Guid.Empty ? null : MandiGalleryStorage.Read(read,item,candidateKey);
                 }
+                finally { Monitor.Exit(business); }
                 if (candidate != null)
                 {
                     var value = MandiImageValidation.Prepare(candidate.Content);
@@ -623,10 +625,13 @@ namespace ManagerServer
                 else if (previous != null)
                     promotion = new MandiGalleryStorage.Promotion(Guid.Empty,0,null,previous.Timestamp,null);
             }
+            MandiGalleryStorage.CheckPreparationBudget(timer);
             TraceMedia("lock-wait");
-            lock (business)
+            if (!Monitor.TryEnter(business, TimeSpan.FromSeconds(5))) throw new MandiGalleryStorage.MediaBusyException();
+            try
             {
                 TraceMedia("lock-acquired");
+                MandiGalleryStorage.CheckPreparationBudget(timer);
                 if (business.SingleOrDefault<Model.InventoryItem>(item) == null)
                     throw new Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiItemMissing);
                 using var conn = SQLiteConnection(fileId);
@@ -637,6 +642,7 @@ namespace ManagerServer
                 }
                 TraceMedia("commit-finished");
             }
+            finally { Monitor.Exit(business); }
         }
 
         internal void InsertOrReplaceImage(string fileId, Guid key, byte[] content, string contentType)

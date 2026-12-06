@@ -10,6 +10,11 @@ namespace ManagerServer;
 internal static class MandiGalleryStorage
 {
     internal const int MaxBytes = 5 * 1024 * 1024;
+    internal sealed class MediaBusyException : Exception { }
+    internal static void CheckPreparationBudget(System.Diagnostics.Stopwatch timer)
+    {
+        if (timer.Elapsed >= TimeSpan.FromSeconds(15)) throw new MediaBusyException();
+    }
     internal const int MaxSecondary = 12;
 
     internal const int MaxBatch = 4;
@@ -48,8 +53,11 @@ internal static class MandiGalleryStorage
         }
         if (images.Length < 1 || images.Length > MaxBatch || images.Sum(x => (long)(x?.Length ?? 0)) > MaxBatchBytes)
             throw new BadRequestException(ManagerServer.Globalization.Strings.MandiFourImages);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         return images.Select(bytes => {
+            CheckPreparationBudget(timer);
             var prepared = MandiImageValidation.Prepare(bytes);
+            CheckPreparationBudget(timer);
             if (prepared.Type == null) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiInvalidImage);
             return new PreparedPhoto(bytes, prepared.Type, prepared.Preview);
         }).ToArray();

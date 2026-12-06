@@ -15,6 +15,7 @@ internal static class MandiImageValidation
     const long MaxPixels = 16000000;
     // Decode one JPEG at a time, outside the native business lock.
     private static readonly SemaphoreSlim JpegSlots = new(1,1);
+    private static readonly SemaphoreSlim PngPrepareSlots = new(1,1);
     internal sealed class JpegBusyException : Exception { }
     static uint U32(ReadOnlySpan<byte> s) => BinaryPrimitives.ReadUInt32BigEndian(s);
     static int U16(ReadOnlySpan<byte> s) => BinaryPrimitives.ReadUInt16BigEndian(s);
@@ -39,12 +40,18 @@ internal static class MandiImageValidation
         if (b == null || b.Length < 24 || b.Length > MandiGalleryStorage.MaxBytes) return (null,null);
         try {
             if (b.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10}))
-                return Png(b,true,out var thumb) ? ("image/png",thumb) : (null,null);
+            {
+                if (!PngPrepareSlots.Wait(0)) throw new MandiGalleryStorage.MediaBusyException();
+                try { return Png(b,true,out var thumb) ? ("image/png",thumb) : (null,null); }
+                finally { PngPrepareSlots.Release(); }
+            }
             if (b[0]==255 && b[1]==216 && Jpeg(b,out var width,out var height))
             {
                 if (!JpegSlots.Wait(0)) throw new JpegBusyException();
                 try {
+                    var timer=System.Diagnostics.Stopwatch.StartNew();
                     var decoded=ImageResult.FromMemory(b,ColorComponents.RedGreenBlue);
+                    MandiGalleryStorage.CheckPreparationBudget(timer);
                     if(decoded.Width!=width || decoded.Height!=height || !Size(width,height) || decoded.Data.Length < checked(width*height*3)) return (null,null);
                     int tw=Math.Max(1,width*Math.Min(256,Math.Max(width,height))/Math.Max(width,height));
                     int th=Math.Max(1,height*Math.Min(256,Math.Max(width,height))/Math.Max(width,height));
@@ -66,16 +73,17 @@ internal static class MandiImageValidation
         if (b == null || b.Length < 24 || b.Length > MandiGalleryStorage.MaxBytes) return null;
         if(b[0]==255 && b[1]==216) return Prepare(b).Preview;
         if(!b.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10})) return null;
-        try { return Png(b,true,out var thumb) ? thumb : null; }
-        catch (Exception e) when (e is InvalidDataException || e is IOException || e is OverflowException || e is ArgumentException) { return null; }
+        return Prepare(b).Preview;
     }
     static bool Png(byte[] b, bool thumbnail, out byte[] result)
     {
+        var timer=System.Diagnostics.Stopwatch.StartNew();
         result=null; bool transparent=false;
         int p = 8, w = 0, h = 0, depth = 0, channels = 0, color = 0, interlace = 0, palette = 0;
         bool header = false, data = false, endedData = false, end = false;
         using var idat = new MemoryStream();
         while (p <= b.Length - 12) {
+            if (thumbnail) MandiGalleryStorage.CheckPreparationBudget(timer);
             uint size = U32(b.AsSpan(p,4));
             if (size > (uint)(b.Length-p-12)) return false;
             int n = (int)size; var type = b.AsSpan(p+4,4); var payload = b.AsSpan(p+8,n);
@@ -126,6 +134,7 @@ internal static class MandiImageValidation
             int stride=(pw*channels*depth+7)/8, bpp=Math.Max(1,(channels*depth+7)/8);
             byte[] prev=new byte[stride], row=new byte[stride];
             for(int y=0;y<ph;y++) {
+                if (thumbnail) MandiGalleryStorage.CheckPreparationBudget(timer);
                 int f=z.ReadByte(); if(f<0 || f>4) return false;
                 z.ReadExactly(row);
                 Adler((byte)f); foreach(byte value in row) Adler(value);

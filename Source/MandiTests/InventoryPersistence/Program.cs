@@ -221,6 +221,24 @@ try {
     Check(Call(mediaRead,mediaCompany,item.Key)==null,"deleted image remains absent");
     Check(Call(mediaRead,otherCompany,item.Key)==null,"same item ID in other company does not expose image");
     var beforePhoto=LedgerFingerprint(mediaCompany);
+    // A different thread owns the actual native business monitor. Media must return busy,
+    // not wait indefinitely or change committed accounting/image state.
+    var lockedDb=Db(mediaCompany);
+    using (var acquired=new ManualResetEventSlim(false))
+    using (var release=new ManualResetEventSlim(false))
+    {
+        var holder=Task.Run(()=> { lock(lockedDb) { acquired.Set(); if(!release.Wait(TimeSpan.FromSeconds(20))) throw new TimeoutException("test lock release"); } });
+        try {
+            Check(acquired.Wait(TimeSpan.FromSeconds(5)),"media lock fixture acquired");
+            var clock=System.Diagnostics.Stopwatch.StartNew();
+            bool rejected=false;
+            try { Call(mediaChange,mediaCompany,item.Key,"add",Guid.Empty,new byte[][]{sample},"media-lock-test"); }
+            catch(Exception ex) when(ex.GetType().Name=="MediaBusyException") { rejected=true; }
+            Check(rejected&&clock.Elapsed<TimeSpan.FromSeconds(12),"media lock wait bounded");
+        } finally { release.Set(); await holder; }
+    }
+    Check(Call(mediaRead,mediaCompany,item.Key)==null&&LedgerFingerprint(mediaCompany)==beforePhoto,"busy media leaves image and ledger unchanged");
+    Pass("P0 bounded media business-lock admission and unchanged state");
     Call(mediaChange,mediaCompany,item.Key,"add",Guid.Empty,new byte[][]{sample},"media-test");
     Check(LedgerFingerprint(mediaCompany)==beforePhoto,"image mutation must not alter native ledger");
     Reopen();

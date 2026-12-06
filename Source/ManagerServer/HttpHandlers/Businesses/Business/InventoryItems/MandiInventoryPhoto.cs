@@ -89,9 +89,10 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
             if (form.Files.Count < 1 || form.Files.Count > MandiGalleryStorage.MaxBatch || form.Files.Any(f => f.Name != "photo" || f.Length <= 0 || f.Length > MandiGalleryStorage.MaxBytes) || form.Files.Sum(f => f.Length) > MandiGalleryStorage.MaxBatchBytes)
                 throw new BadRequestException(ManagerServer.Globalization.Strings.MandiFourImagesSize);
             foreach (var file in form.Files) {
-                using var stream = new MemoryStream();
-                await file.CopyToAsync(stream, readDeadline.Token);
-                images.Add(stream.ToArray());
+                var bytes = new byte[checked((int)file.Length)];
+                using var stream = file.OpenReadStream();
+                await stream.ReadExactlyAsync(bytes, readDeadline.Token);
+                images.Add(bytes);
             }
         } else if (form.Files.Count != 0) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiInvalidImageOperation);
         readDeadline.Token.ThrowIfCancellationRequested();
@@ -101,7 +102,7 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         phase = "committed"; Trace(phase);
         Response.Redirect(new InventoryItemView { Business = Business, Key = Item, Referrer = new InventoryItems { Business = Business }.ToUrl() }.ToUrl());
         }
-        catch (MandiImageValidation.JpegBusyException)
+        catch (Exception ex) when (ex is MandiImageValidation.JpegBusyException or MandiGalleryStorage.MediaBusyException)
         {
             Response.StatusCode = 429;
             Response.Headers["Retry-After"] = "3";
