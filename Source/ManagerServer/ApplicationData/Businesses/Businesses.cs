@@ -587,7 +587,14 @@ namespace ManagerServer
 
         internal void ChangeMandiItemPhotos(string fileId, Guid item, string action, Guid photo, byte[][] images, string user)
         {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            void TraceMedia(string stage) {
+                if (MandiDevelopmentMode.Enabled)
+                    Console.Error.WriteLine($"[MANDI-MEDIA] storage={stage} elapsed_ms={timer.ElapsedMilliseconds}");
+            }
+            TraceMedia("prepare-start");
             var prepared = MandiGalleryStorage.PrepareBatch(action, images);
+            TraceMedia("prepare-end");
             var business = Get(fileId);
             MandiGalleryStorage.Promotion promotion = null;
             if (action == "primary" || action == "delete-primary")
@@ -616,8 +623,10 @@ namespace ManagerServer
                 else if (previous != null)
                     promotion = new MandiGalleryStorage.Promotion(Guid.Empty,0,null,previous.Timestamp,null);
             }
+            TraceMedia("lock-wait");
             lock (business)
             {
+                TraceMedia("lock-acquired");
                 if (business.SingleOrDefault<Model.InventoryItem>(item) == null)
                     throw new Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiItemMissing);
                 using var conn = SQLiteConnection(fileId);
@@ -626,6 +635,7 @@ namespace ManagerServer
                     if (conn.Find<ApplicationData.Image>(item) != null) business.SetImage(item);
                     else business.RemoveImage(item);
                 }
+                TraceMedia("commit-finished");
             }
         }
 

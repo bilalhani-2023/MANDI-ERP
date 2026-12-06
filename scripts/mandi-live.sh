@@ -28,7 +28,9 @@ stop() {
     done
     kill -0 "$pid" 2>/dev/null && return 1
   fi
-  wait "$pid" || true
+  local exit_code=0
+  wait "$pid" || exit_code=$?
+  printf "%s process-exit pid=%s code=%s\n" "$(date -Is)" "$pid" "$exit_code"
   pid=
 }
 trap 'stop || true' EXIT
@@ -66,16 +68,41 @@ status building "$active"
 build "$slot" || { status build-failed "$active"; exit 1; }
 start "$slot" "$binary_commit" || { status startup-failed "$active"; exit 1; }
 status running "$active"
+# Sample only the existing loopback server; no external diagnostic service or business data.
+health_failures=0
+last_health_recovery=0
 while sleep 60; do
   privacy || { status privacy-failed "$active"; exit 1; }
   if ! kill -0 "$pid" 2>/dev/null; then
     status server-stopped "$active"
     stop || { status shutdown-failed "$active"; exit 1; }
     # Bounded recovery of the last successfully started slot; never touch business files.
-    start "$slot" || { status recovery-failed "$active"; exit 1; }
+    start "$slot" "$binary_commit" || { status recovery-failed "$active"; exit 1; }
+    health_failures=0
     status recovered "$active"
     continue
   fi
+  health_code="$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:15994/ || true)"
+  { printf "%s pid=%s binary=%s http=%s\n" "$(date -Is)" "$pid" "$binary_commit" "$health_code"; ps -p "$pid" -o pid=,stat=,pcpu=,rss=,etime= || true; } > "$state/health.tmp"
+  mv -f "$state/health.tmp" "$state/health.txt"
+  if [[ ! "$health_code" =~ ^[23][0-9][0-9]$ ]]; then
+    health_failures=$((health_failures+1))
+    status unresponsive "$active"
+    cat "$state/health.txt"
+    # Never interrupt a single slow request; require three separate failed probes.
+    now="$(date +%s)"
+    if (( health_failures >= 3 && now-last_health_recovery >= 300 )); then
+      last_health_recovery="$now"
+      status health-recovery "$active"
+      stop || { status shutdown-failed "$active"; exit 1; }
+      start "$slot" "$binary_commit" || { status recovery-failed "$active"; exit 1; }
+      health_failures=0
+      status recovered "$active"
+    fi
+    continue
+  fi
+  if (( health_failures > 0 )); then status running "$active"; fi
+  health_failures=0
   git fetch --no-tags origin p0/first-update-internal || continue
   target="$(git rev-parse FETCH_HEAD)"
   printf "%s\n" "$target" > "$state/latest.tmp"
@@ -121,7 +148,7 @@ while sleep 60; do
     stop || exit 1
     git checkout p0/first-update-internal
     failed="$target"
-    start "$slot" || { status recovery-failed "$target"; exit 1; }
+    start "$slot" "$binary_commit" || { status recovery-failed "$target"; exit 1; }
     status recovered "$target"
   fi
 done

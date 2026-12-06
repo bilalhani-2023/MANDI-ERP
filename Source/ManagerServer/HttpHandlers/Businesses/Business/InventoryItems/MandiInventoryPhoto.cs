@@ -70,9 +70,18 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         // Bound admission before reading multipart bodies; do not queue image buffers.
         if (!await UploadSlots.WaitAsync(0, Request.HttpContext.RequestAborted))
         { Response.StatusCode = 429; Response.Headers["Retry-After"] = "3"; await Response.WriteAsync(ManagerServer.Globalization.Strings.MandiImageBusy); return; }
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        var phase = "read-body";
+        using var readDeadline = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(Request.HttpContext.RequestAborted);
+        readDeadline.CancelAfter(TimeSpan.FromSeconds(30));
+        void Trace(string stage) {
+            if (MandiDevelopmentMode.Enabled)
+                Console.Error.WriteLine($"[MANDI-MEDIA] stage={stage} elapsed_ms={timer.ElapsedMilliseconds} managed_bytes={GC.GetTotalMemory(false)}");
+        }
         try
         {
-        var form = await Request.ReadFormAsync(Request.HttpContext.RequestAborted);
+        Trace(phase);
+        var form = await Request.ReadFormAsync(readDeadline.Token);
         var action = form["action"].ToString();
         var images = new List<byte[]>();
         if (action == "add")
@@ -81,11 +90,15 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
                 throw new BadRequestException(ManagerServer.Globalization.Strings.MandiFourImagesSize);
             foreach (var file in form.Files) {
                 using var stream = new MemoryStream();
-                await file.CopyToAsync(stream, Request.HttpContext.RequestAborted);
+                await file.CopyToAsync(stream, readDeadline.Token);
                 images.Add(stream.ToArray());
             }
         } else if (form.Files.Count != 0) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiInvalidImageOperation);
+        readDeadline.Token.ThrowIfCancellationRequested();
+        readDeadline.CancelAfter(System.Threading.Timeout.InfiniteTimeSpan);
+        phase = "prepare-and-commit"; Trace(phase);
         ApplicationData.Businesses.ChangeMandiItemPhotos(Business, Item, action, Photo, images.ToArray(), GetUserName());
+        phase = "committed"; Trace(phase);
         Response.Redirect(new InventoryItemView { Business = Business, Key = Item, Referrer = new InventoryItems { Business = Business }.ToUrl() }.ToUrl());
         }
         catch (MandiImageValidation.JpegBusyException)
@@ -103,11 +116,16 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         {
             Console.Error.WriteLine("[MANDI-MEDIA] upload cancelled");
         }
+        catch (OperationCanceledException) when (readDeadline.IsCancellationRequested)
+        {
+            if (!Response.HasStarted) Response.StatusCode = 408;
+            Trace("body-timeout");
+        }
         catch (Exception ex) when (ex is IOException || ex is InvalidDataException)
         {
             Console.Error.WriteLine("[MANDI-MEDIA] upload I/O failure: " + ex.GetType().Name);
             if (!Response.HasStarted) { Response.StatusCode = 400; await Response.WriteAsync(ManagerServer.Globalization.Strings.MandiImageReadFailure); }
         }
-        finally { UploadSlots.Release(); }
+        finally { Trace("finished-" + phase); UploadSlots.Release(); }
     }
 }
