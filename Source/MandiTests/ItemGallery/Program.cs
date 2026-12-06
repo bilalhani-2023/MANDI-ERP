@@ -177,6 +177,31 @@ using(var proc=System.Diagnostics.Process.GetCurrentProcess()) {
 Require(PrepareImage(SyntheticJpeg(4096,4096)).Type==null,"reject JPEG above pixel budget before decode");
 Require(PrepareImage(SyntheticJpeg(8193,8)).Type==null,"reject JPEG above dimension budget before decode");
 Require(PrepareImage(largeJpeg[..^2]).Type==null,"reject large JPEG missing end marker");
+// Malformed table/frame/scan inputs are rejected before invoking the managed JPEG decoder.
+int MarkerOffset(byte[] data,byte marker) {
+    for(int i=2;i<data.Length-1;i++) if(data[i]==255 && data[i+1]==marker) return i;
+    throw new Exception("Synthetic JPEG marker not found");
+}
+void RejectMutation(byte marker,int offset,byte value,string label) {
+    var input=SyntheticJpeg(16,16);
+    input[MarkerOffset(input,marker)+offset]=value;
+    Require(PrepareImage(input).Type==null,label);
+}
+RejectMutation(0xc0,11,0,"reject zero sampling factor");
+RejectMutation(0xc0,11,0x55,"reject out-of-range sampling factor");
+RejectMutation(0xc0,12,4,"reject invalid quantization selector");
+RejectMutation(0xda,5,9,"reject unknown scan component");
+RejectMutation(0xda,6,0x44,"reject invalid Huffman selectors");
+RejectMutation(0xda,8,64,"reject invalid sequential spectral end");
+RejectMutation(0xc4,5,3,"reject oversubscribed Huffman table");
+var progressiveJpeg=Convert.FromBase64String("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wgARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAVAQEBAAAAAAAAAAAAAAAAAAADBf/aAAwDAQACEAMQAAABiik//8QAFBABAAAAAAAAAAAAAAAAAAAAIP/aAAgBAQABBQIf/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAIP/aAAgBAQAGPwIf/8QAFBABAAAAAAAAAAAAAAAAAAAAIP/aAAgBAQABPyEf/9oADAMBAAIAAwAAABAP/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAIP/aAAgBAQABPxAf/9k=");
+CheckPreview(progressiveJpeg,16,16);
+var invalidProgressive=(byte[])progressiveJpeg.Clone();
+int progressiveScan=MarkerOffset(invalidProgressive,0xda);
+int scanLength=(invalidProgressive[progressiveScan+2]<<8)|invalidProgressive[progressiveScan+3];
+invalidProgressive[progressiveScan+2+scanLength-2]=64;
+Require(PrepareImage(invalidProgressive).Type==null,"reject malformed progressive spectral selection");
+Require(PrepareImage(SyntheticJpeg(16,16)).Type=="image/jpeg","decoder remains available after malformed input");
 var landscapeJpeg=SyntheticJpeg(1200,900);
 CheckPreview(landscapeJpeg,256,192);
 // Retry only an explicitly busy decoder; never convert congestion into invalid image.

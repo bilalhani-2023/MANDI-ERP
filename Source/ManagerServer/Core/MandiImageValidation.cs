@@ -185,7 +185,8 @@ internal static class MandiImageValidation
     static bool Jpeg(byte[] b) => Jpeg(b,out _,out _);
     static bool Jpeg(byte[] b,out int width,out int height)
     {
-        width=height=0; int scans=0;
+        width=height=0; int scans=0, frameComponents=0; bool progressive=false;
+        Span<bool> componentIds=stackalloc bool[256]; componentIds.Clear();
         int p=2; bool frame=false, scan=false, inScan=false, hasEntropy=false, quant=false, huffman=false;
         while(p<b.Length) {
             if(inScan) {
@@ -207,16 +208,35 @@ internal static class MandiImageValidation
                 if(frame || len<11 || b[p+2]!=8) return false;
                 int c=b[p+7]; if(c is not (1 or 3 or 4) || len!=8+3*c || !Size(U16(b.AsSpan(p+5,2)),U16(b.AsSpan(p+3,2)))) return false;
                 width=U16(b.AsSpan(p+5,2));height=U16(b.AsSpan(p+3,2));
+                frameComponents=c; progressive=marker==194;
+                int blocks=0;
+                for(int i=0;i<c;i++) {
+                    int offset=p+8+3*i, id=b[offset], sampling=b[offset+1];
+                    int h=sampling>>4, v=sampling&15;
+                    if(componentIds[id] || h<1 || h>4 || v<1 || v>4 || b[offset+2]>3) return false;
+                    componentIds[id]=true; blocks+=h*v;
+                }
+                if(blocks>10) return false;
                 frame=true;
             } else if(marker==218) {
                 if(!frame || !quant || !huffman || len<8 || b[p+2]<1 || len!=6+2*b[p+2]) return false;
+                int ns=b[p+2]; if(ns>frameComponents || ns>4) return false;
+                for(int i=0;i<ns;i++) {
+                    int offset=p+3+2*i, id=b[offset], tables=b[offset+1];
+                    if(!componentIds[id] || (tables>>4)>3 || (tables&15)>3) return false;
+                    for(int j=0;j<i;j++) if(b[p+3+2*j]==id) return false;
+                }
+                int ss=b[p+len-3], se=b[p+len-2], ah=b[p+len-1]>>4, al=b[p+len-1]&15;
+                if(progressive) {
+                    if(ss>se || se>63 || (ss==0 && se!=0) || (ss>0 && ns!=1) || ah>13 || al>13 || (ah!=0 && ah!=al+1)) return false;
+                } else if(ss!=0 || se!=63 || ah!=0 || al!=0) return false;
                 if(++scans>64) return false;
                 scan=true; inScan=true;hasEntropy=false;
             } else if(marker==219) {
                 int q=p+2; while(q<p+len) {int precision=b[q]>>4; if(precision>1 || (b[q]&15)>3) return false; q+=1+64*(precision+1);}
                 if(q!=p+len || len<67) return false; quant=true;
             } else if(marker==196) {
-                int q=p+2; while(q<p+len) { if(q+17>p+len || (b[q]>>4)>1 || (b[q]&15)>3) return false; int count=0; for(int k=1;k<=16;k++) count+=b[q+k]; if(count<1 || count>256) return false; q+=17+count; }
+                int q=p+2; while(q<p+len) { if(q+17>p+len || (b[q]>>4)>1 || (b[q]&15)>3) return false; int count=0, available=1; for(int k=1;k<=16;k++) { available=available*2-b[q+k]; if(available<0) return false; count+=b[q+k]; } if(count<1 || count>256) return false; q+=17+count; }
                 if(q!=p+len || len<20) return false; huffman=true;
             } else if(marker>=192 && marker<=207) return false;
             p+=len;
