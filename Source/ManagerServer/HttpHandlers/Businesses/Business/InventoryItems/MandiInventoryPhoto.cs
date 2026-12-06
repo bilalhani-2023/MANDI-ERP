@@ -38,13 +38,29 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         await Response.Body.WriteAsync(content, 0, content.Length);
     }
 
+    // The private Codespaces proxy rewrites Host and Scheme to loopback HTTP.
+    // Only the explicitly approved preview origin is accepted; never trust arbitrary forwarded headers.
+    internal static bool IsAllowedOrigin(string origin, string expected, bool development, bool loopback)
+    {
+        if (string.IsNullOrEmpty(origin)) return false;
+        if (string.Equals(origin, expected, StringComparison.OrdinalIgnoreCase)) return true;
+#if DEBUG
+        return development && loopback &&
+            (string.Equals(expected, "http://localhost:15994", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(expected, "http://127.0.0.1:15994", StringComparison.OrdinalIgnoreCase)) &&
+            string.Equals(origin, "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev", StringComparison.OrdinalIgnoreCase);
+#else
+        return false;
+#endif
+    }
+
     public override async Task Post()
     {
         if (!Allowed(true)) { Response.StatusCode = 403; return; }
         // Native browser form submission must originate on this application. No permissive CORS.
         var origin = Request.Headers["Origin"].ToString();
         var expected = Request.Scheme + "://" + Request.Host.Value;
-        if (!string.Equals(origin, expected, StringComparison.OrdinalIgnoreCase)) { Response.StatusCode = 403; return; }
+        if (!IsAllowedOrigin(origin, expected, MandiDevelopmentMode.Enabled, System.Net.IPAddress.IsLoopback(Request.HttpContext.Connection.RemoteIpAddress ?? System.Net.IPAddress.None))) { Response.StatusCode = 403; return; }
         if (!Request.HasFormContentType || !Request.ContentLength.HasValue || Request.ContentLength.Value > MandiGalleryStorage.MaxBatchBytes + 65536)
         { Response.StatusCode = 413; return; }
         var form = await Request.ReadFormAsync();
