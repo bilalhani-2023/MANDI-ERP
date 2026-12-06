@@ -11,6 +11,12 @@ namespace ManagerServer
     {
         public static async Task Main(string[] args)
         {
+            // The media worker has no application, database, web host or accounting initialization.
+            if (args.Length == 1 && args[0] == "--mandi-media-worker")
+            {
+                Environment.ExitCode = MandiMediaWorker.Child();
+                return;
+            }
             MandiDevelopmentMode.Validate(args);
 
             // Handle legacy parameters

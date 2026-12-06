@@ -38,16 +38,28 @@ internal static class MandiImageValidation
     internal static (string Type, byte[] Preview) Prepare(byte[] b)
     {
         if (b == null || b.Length < 24 || b.Length > MandiGalleryStorage.MaxBytes) return (null,null);
+        bool jpeg = b[0] == 255 && b[1] == 216;
+        bool png = b.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10});
+        if (!jpeg && !png) return (null,null);
+        var slots = jpeg ? JpegSlots : PngPrepareSlots;
+        if (!slots.Wait(0))
+        {
+            if (jpeg) throw new JpegBusyException();
+            throw new MandiGalleryStorage.MediaBusyException();
+        }
+        try { return MandiMediaWorker.Run(b, true); }
+        finally { slots.Release(); }
+    }
+
+    // This expensive decoding path is called only by the isolated child process.
+    internal static (string Type, byte[] Preview) PrepareCore(byte[] b)
+    {
+        if (b == null || b.Length < 24 || b.Length > MandiGalleryStorage.MaxBytes) return (null,null);
         try {
             if (b.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10}))
-            {
-                if (!PngPrepareSlots.Wait(0)) throw new MandiGalleryStorage.MediaBusyException();
-                try { return Png(b,true,out var thumb) ? ("image/png",thumb) : (null,null); }
-                finally { PngPrepareSlots.Release(); }
-            }
+                return Png(b,true,out var thumb) ? ("image/png",thumb) : (null,null);
             if (b[0]==255 && b[1]==216 && Jpeg(b,out var width,out var height))
             {
-                if (!JpegSlots.Wait(0)) throw new JpegBusyException();
                 try {
                     var timer=System.Diagnostics.Stopwatch.StartNew();
                     var decoded=ImageResult.FromMemory(b,ColorComponents.RedGreenBlue);
@@ -62,7 +74,6 @@ internal static class MandiImageValidation
                 }
                 catch(Exception ex) when(ex is InvalidDataException or IOException or NotSupportedException or ArgumentException or InvalidOperationException or IndexOutOfRangeException or OverflowException)
                 { return (null,null); }
-                finally { JpegSlots.Release(); }
             }
         } catch (Exception e) when (e is InvalidDataException || e is IOException || e is OverflowException || e is ArgumentException) { }
         return (null,null);

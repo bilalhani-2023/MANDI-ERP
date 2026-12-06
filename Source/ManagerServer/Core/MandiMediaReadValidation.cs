@@ -26,7 +26,9 @@ internal static class MandiMediaReadValidation
         try
         {
             lock (Gate) if (Types.TryGetValue(key,out var cached)) return cached;
-            var type = MandiImageValidation.Validate(bytes);
+            string type;
+            try { type = MandiMediaWorker.Run(bytes,false).Type; }
+            catch (MandiGalleryStorage.MediaBusyException) { throw new BusyException(); }
             lock (Gate)
             {
                 if (!Types.ContainsKey(key))

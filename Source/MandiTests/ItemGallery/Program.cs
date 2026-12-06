@@ -122,6 +122,28 @@ try {
     try { prepare.Invoke(null,new object[]{jpeg}); throw new Exception("Expected JPEG busy"); }
     catch(TargetInvocationException e) when(e.InnerException?.GetType().Name=="JpegBusyException") { Console.WriteLine("PASS JPEG decoder busy distinct from corrupt image"); }
 } finally { jpegSlots.Release(); }
+// Suspend the actual worker process, not a mocked decoder or a cancellable Task.
+if(OperatingSystem.IsLinux()) {
+    var workerType=typeof(Database).Assembly.GetType("ManagerServer.MandiMediaWorker",true)!;
+    var run=workerType.GetMethod("RunControlled",BindingFlags.Static|BindingFlags.NonPublic)!;
+    int pid=0;
+    var timeout=System.Diagnostics.Stopwatch.StartNew();
+    bool timedOut=false;
+    try {
+        run.Invoke(null,new object[]{jpeg,true,(Action<int>)(id=>{
+            pid=id;
+            using var signal=System.Diagnostics.Process.Start("/bin/kill",$"-STOP {id}")!;
+            signal.WaitForExit();
+            Require(signal.ExitCode==0,"actual media child suspended");
+        })});
+    } catch(TargetInvocationException ex) when(ex.InnerException?.GetType().Name=="MediaBusyException") {timedOut=true;}
+    Require(timedOut&&pid>0&&timeout.Elapsed<TimeSpan.FromSeconds(15),"hung media process terminated within 15 seconds");
+    bool gone=false;
+    try { using var process=System.Diagnostics.Process.GetProcessById(pid); gone=process.HasExited; }
+    catch(ArgumentException){gone=true;}
+    Require(gone,"timed-out worker PID no longer exists");
+    Require(((string Type,byte[] Preview))prepare.Invoke(null,new object[]{jpeg})! is var recovered && recovered.Type=="image/jpeg","next image succeeds after worker termination");
+}
 var pressureWatch=System.Diagnostics.Stopwatch.StartNew();
 int completed=0,busy=0;
 await Task.WhenAll(Enumerable.Range(0,8).Select(worker=>Task.Run(()=>{
