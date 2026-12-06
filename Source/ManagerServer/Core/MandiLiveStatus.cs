@@ -33,7 +33,9 @@ internal static class MandiLiveStatus
         try
         {
             var root = MandiDevelopmentMode.Root;
-            var state = Path.Combine(root, ".git", "mandi-live");
+            bool local = Environment.GetEnvironmentVariable("MANDI_DEV_LOCAL") == "1";
+            var state = Path.Combine(root, ".git", local ? "mandi-local" : "mandi-live");
+            Row(T("Development environment", "بيئة التطوير"), local ? T("Local synthetic — not preview acceptance", "محلية اصطناعية — ليست اعتماد المعاينة") : T("Private preview", "المعاينة الخاصة"));
             var running = MandiDevelopmentMode.BuildCommit;
             var latest = Read(Path.Combine(state, "latest.txt"), 128).Trim();
             var status = Read(Path.Combine(state, "status.txt"), 1024).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -69,7 +71,7 @@ internal static class MandiLiveStatus
             catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or UnauthorizedAccessException or System.Collections.Generic.KeyNotFoundException)
             { Row(T("CI tests", "الاختبارات"), unknown); }
             var admitted = Read(Path.Combine(state, "accepted.txt"), 128).Trim();
-            bool ready = Sha(running) && running == latest && running == active && running == admitted && sync == "running" && testsOk && gateVerified;
+            bool ready = !local && Sha(running) && running == latest && running == active && running == admitted && sync == "running" && testsOk && gateVerified;
             Row(T("Testing readiness", "جاهزية التجربة"), ready ? T("Ready for testing — Press F5", "جاهز للتجربة — اضغط F5") : T("Not ready — verification incomplete", "غير جاهز — التحقق غير مكتمل"));
         }
         catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or UnauthorizedAccessException or ArgumentException or System.Collections.Generic.KeyNotFoundException)

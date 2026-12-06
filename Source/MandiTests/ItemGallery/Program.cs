@@ -1,6 +1,20 @@
 using System.Reflection;
 using ManagerServer;
 using ManagerServer.Orm;
+if(args.Length>0 && args[0]=="--arch002-sandbox-probe"){
+    if(args.Length!=2 || !OperatingSystem.IsLinux())throw new ArgumentException("Linux synthetic sandbox probe");
+    var sentinel=Path.GetFullPath(args[1]);
+    if(!Path.GetFileName(sentinel).StartsWith("mandi-sandbox-",StringComparison.Ordinal)||!File.Exists(sentinel))throw new Exception("synthetic sentinel required");
+    typeof(Database).Assembly.GetType("ManagerServer.MandiMediaSandbox",true)!.GetMethod("Enter",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,null);
+    bool readDenied=false,writeDenied=false,socketDenied=false;
+    try{File.ReadAllText(sentinel);}catch(UnauthorizedAccessException){readDenied=true;}catch(IOException){readDenied=true;}
+    try{File.WriteAllText(sentinel,"must not write");}catch(UnauthorizedAccessException){writeDenied=true;}catch(IOException){writeDenied=true;}
+    try{using var socket=new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork,System.Net.Sockets.SocketType.Stream,System.Net.Sockets.ProtocolType.Tcp);}
+    catch(System.Net.Sockets.SocketException){socketDenied=true;}catch(TypeInitializationException){socketDenied=true;}
+    if(!readDenied||!writeDenied||!socketDenied)throw new Exception("sandbox negative probe failed");
+    Console.WriteLine("PASS ARCH-002 Linux worker denied synthetic external file read/write and socket creation");
+    return;
+}
 var t = typeof(Database).Assembly.GetType("ManagerServer.MandiGalleryStorage", true)!;
 object Call(string name, params object[] args) {
     try { return t.GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,args)!; }
@@ -147,6 +161,21 @@ if(OperatingSystem.IsLinux()) {
     try { using var process=System.Diagnostics.Process.GetProcessById(pid); gone=process.HasExited; }
     catch(ArgumentException){gone=true;}
     Require(gone,"timed-out worker PID no longer exists");
+    var sentinel=Path.Combine(Path.GetTempPath(),"mandi-sandbox-"+Guid.NewGuid().ToString("N"));
+    File.WriteAllText(sentinel,"synthetic secret");
+    try{
+        var exe=Environment.ProcessPath!;
+        var info=new System.Diagnostics.ProcessStartInfo(exe){UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true};
+        if(Path.GetFileNameWithoutExtension(exe).Equals("dotnet",StringComparison.OrdinalIgnoreCase))
+            info.ArgumentList.Add(System.Reflection.Assembly.GetEntryAssembly()!.Location);
+        info.ArgumentList.Add("--arch002-sandbox-probe");info.ArgumentList.Add(sentinel);
+        using var probe=System.Diagnostics.Process.Start(info)!;
+        var output=probe.StandardOutput.ReadToEndAsync();
+        try{await probe.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));}
+        finally{if(!probe.HasExited){probe.Kill(true);await probe.WaitForExitAsync();}}
+        Require(probe.ExitCode==0&&(await output).Contains("PASS ARCH-002"),"actual Linux restriction denies file and socket operations");
+        Require(File.ReadAllText(sentinel)=="synthetic secret","sandbox sentinel unchanged");
+    }finally{File.Delete(sentinel);}
     Require(((string Type,byte[] Preview))prepare.Invoke(null,new object[]{jpeg})! is var recovered && recovered.Type=="image/jpeg","next image succeeds after worker termination");
 }
 var pressureWatch=System.Diagnostics.Stopwatch.StartNew();

@@ -9,6 +9,34 @@ using ManagerServer.Orm;
 using ManagerServer.Query.GeneralLedger;
 using BusinessObject = ManagerServer.Model.Object;
 
+// Private test executable child: crashes only disposable test databases at native SQLite transaction boundaries.
+if(args.Length>0 && args[0]=="--arch002-crash-child") {
+    if(args.Length!=4) throw new ArgumentException("crash fixture arguments");
+    var scratch=Path.GetFullPath(args[1]);
+    if(!Path.GetFileName(scratch).StartsWith("mandi-core-persistence-",StringComparison.Ordinal) ||
+        !File.Exists(Path.Combine(scratch,".arch002-synthetic-crash"))) throw new InvalidOperationException("synthetic crash fixture required");
+    var phase=args[2];
+    if(phase is not ("before" or "commit" or "after")) throw new ArgumentException("crash phase");
+    var key=Guid.Parse(args[3]);
+    using var source=new SQLiteConnection(Path.Combine(scratch,"crash-expected.sqlite"));
+    var row=source.Get<ApplicationData.Object>(key);
+    var audit=source.Table<ApplicationData.Change>().ToArray().Where(x=>x.Object==key).ToArray();
+    if(audit.Length!=1) throw new Exception("expected one native sale audit record");
+    using var target=new SQLiteConnection(Path.Combine(scratch,"Businesses","crash-"+phase+".manager"));
+    target.BusyTimeout=TimeSpan.FromSeconds(30);
+    using var tx=target.BeginTransaction();
+    if(phase=="before"){Console.WriteLine("BEFORE");Console.Out.Flush();Thread.Sleep(Timeout.Infinite);}
+    tx.Insert(row);foreach(var change in audit)tx.Insert(change);
+    if(phase=="commit"){
+        target.Trace=true;
+        target.Tracer=sql=>{if(sql=="COMMIT"){Console.WriteLine("COMMIT-ENTER");Console.Out.Flush();}};
+    }
+    tx.Commit();
+    Console.WriteLine("COMMITTED");Console.Out.Flush();
+    Thread.Sleep(Timeout.Infinite);
+    return;
+}
+
 // Integration tests of the real Businesses.Process + Undo + SQLite persistence path.
 // No existing .manager file, production server, or HTTP endpoint is used.
 // All fixtures are created under a uniquely named temporary directory.
@@ -333,6 +361,62 @@ try {
 
     var persisted=Fingerprint(concurrent); var journal=LedgerFingerprint(concurrent);
     Reopen(); Eq(Physical(concurrent,item,a),4m,"reopen physical"); Eq(Owned(concurrent,item),4m,"reopen ownership"); Check(Fingerprint(concurrent)==persisted,"reopen changed persisted records"); Check(LedgerFingerprint(concurrent)==journal,"reopen changed ledger"); Balanced(concurrent); Pass("restart/reopen SQLite and reconcile native ledger");
+    // ARCH-002-B: real child termination on isolated copies of native accounting records.
+    // Generate the expected sale and audit row using Businesses.Process, not fabricated ledger data.
+    var crashFixture=Fixture("crash-reference");
+    Save(crashFixture,Purchase(10m,a)); Balanced(crashFixture);
+    var beforeCrashDisk=Fingerprint(crashFixture);
+    var beforeCrashLedger=LedgerFingerprint(crashFixture);
+    var beforeCrashPath=Path.Combine(root,"crash-baseline.sqlite");
+    var expectedCrashPath=Path.Combine(root,"crash-expected.sqlite");
+    using(var sql=new SQLiteConnection(Path.Combine(root,"Businesses",crashFixture+".manager"))) {
+        sql.Pragma("journal_mode=DELETE"); sql.Backup(beforeCrashPath);
+    }
+    var crashSale=Sale(3m,a);Save(crashFixture,crashSale);
+    var afterCrashDisk=Fingerprint(crashFixture);var afterCrashLedger=LedgerFingerprint(crashFixture);
+    Eq(Owned(crashFixture,item),7m,"native expected crash sale");Balanced(crashFixture);
+    using(var sql=new SQLiteConnection(Path.Combine(root,"Businesses",crashFixture+".manager")))sql.Backup(expectedCrashPath);
+    File.WriteAllText(Path.Combine(root,".arch002-synthetic-crash"),"test-only");
+    foreach(var phase in new[]{"before","commit","after"}){
+        var company="crash-"+phase;
+        var file=Path.Combine(root,"Businesses",company+".manager");
+        File.Copy(beforeCrashPath,file,false);
+        using var reader=phase=="commit"?new SQLiteConnection(file):null;
+        var readTx=reader?.BeginTransaction();
+        if(reader!=null){
+            Check(reader.ExecuteScalar<string>("PRAGMA journal_mode")=="delete","rollback journal required for blocked COMMIT fixture");
+            Check(reader.ExecuteScalar<int>("SELECT count(*) FROM Objects")>0,"reader holds actual SQLite shared lock");
+        }
+        var executable=Environment.ProcessPath!;
+        var start=new System.Diagnostics.ProcessStartInfo(executable){UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true};
+        if(Path.GetFileNameWithoutExtension(executable).Equals("dotnet",StringComparison.OrdinalIgnoreCase))
+            start.ArgumentList.Add(System.Reflection.Assembly.GetEntryAssembly()!.Location);
+        foreach(var arg in new[]{"--arch002-crash-child",root,phase,crashSale.Key.ToString()})start.ArgumentList.Add(arg);
+        using var child=System.Diagnostics.Process.Start(start)!;
+        try {
+            var signal=await child.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            Check(signal==(phase=="before"?"BEFORE":phase=="commit"?"COMMIT-ENTER":"COMMITTED"),"crash boundary not reached: "+phase);
+            if(phase=="commit"){
+                // Reader prevents the writer's exclusive commit lock; no successful COMMIT may be reported.
+                var next=child.StandardOutput.ReadLineAsync();
+                Check(await Task.WhenAny(next,Task.Delay(350))!=next&&!child.HasExited,"writer must remain blocked inside COMMIT");
+            }
+        } finally {
+            if(!child.HasExited)child.Kill(entireProcessTree:true);
+            await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        readTx?.Dispose(); // Release reader only after confirmed child termination.
+        using(var verify=new SQLiteConnection(file)){
+            Check(verify.ExecuteScalar<string>("PRAGMA integrity_check")=="ok","SQLite integrity after kill: "+phase);
+            Check(verify.Table<ApplicationData.Change>().ToArray().Count(x=>x.Object==crashSale.Key)==(phase=="after"?1:0),"no duplicate or partial audit record");
+        }
+        Reopen();
+        Check(Fingerprint(company)==(phase=="after"?afterCrashDisk:beforeCrashDisk),"exact native object/audit recovery "+phase);
+        Check(LedgerFingerprint(company)==(phase=="after"?afterCrashLedger:beforeCrashLedger),"exact native ledger recovery "+phase);
+        Eq(Owned(company,item),phase=="after"?7m:10m,"stock recovery "+phase);
+        Balanced(company);
+        Pass("ARCH-002 crash "+phase+" actual process killed; SQLite integrity, object/audit, native ledger and inventory preserved");
+    }
     // Opt-in synthetic preview catalog; never runs in ordinary release fixture generation.
     if (Environment.GetEnvironmentVariable("MANDI_PREVIEW_CATALOG") == "1") {
         const string catalog = "MANDI-DEMO-100";
