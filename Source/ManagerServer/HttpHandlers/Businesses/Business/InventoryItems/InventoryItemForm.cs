@@ -43,11 +43,11 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             Write("<datalist id='mandi-unit-catalog'>");
             foreach (var name in units.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).Take(1000))
                 Write("<option value='" + WebUtility.HtmlEncode(name) + "'></option>");
-            Write("</datalist><div style='margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:8px;line-height:1.8' dir='rtl'><b>طريقة تعريف الوحدات</b><br>1. اختر الوحدة الأساسية أعلى الصفحة (مثلاً: كغم).<br>2. أضف الوحدات الأخرى فقط. لا تضف كغم مرة ثانية.<br>3. أدخل عدد الكيلوغرامات في الوحدة الواحدة: كيس = 30، طن = 1000، غم = 0.001. لا تستخدم 33.3 للطن.<br>الأرقام تخص هذا الصنف؛ وزن كرتون أو كيس آخر قد يختلف. السعر في المستندات بالوحدة الأساسية حالياً.");
+            Write("</datalist><div style='margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:8px;line-height:1.8' dir='auto'><b>" + WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiUnitInstructionsTitle) + "</b><br>" + WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiUnitInstructions1) + "<br>" + WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiUnitInstructions2) + "<br>" + WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiUnitInstructions3) + "<br>" + WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiUnitInstructions4));
             if (permissions.CanView(typeof(Settings.MandiMeasurementUnits.MandiMeasurementUnits).Namespace))
             {
                 var registry = new Settings.MandiMeasurementUnits.MandiMeasurementUnits { Business = Business, Referrer = this.ToUrl() };
-                Write("<br><a class='btn btn-outline' target='_blank' rel='noopener' href='" + WebUtility.HtmlEncode(registry.ToUrl()) + "'>فتح سجل وحدات القياس</a> <small>احفظ الصنف قبل إعادة تحميل النموذج لتحديث القائمة.</small>");
+                Write("<br><a class='btn btn-outline' target='_blank' rel='noopener' href='" + WebUtility.HtmlEncode(registry.ToUrl()) + "'>" + WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiOpenUnitRegister) + "</a> <small>" + WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiSaveBeforeReload) + "</small>");
             }
             Write("</div>");
         }
