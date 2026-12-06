@@ -223,6 +223,9 @@ namespace ManagerServer.HttpHandlers.Businesses.Business
 
             SetCulture(Business);
 
+            if (userPermissions.FullAccess && MandiDevelopmentMode.Enabled)
+                Write(MandiLiveStatus.Render());
+
             using (Div(@class: "flex flex-col lg:flex-row print:block"))
             {
                 using (Div(@class: "flex lg:flex-col print:hidden overflow-x-auto lg:overflow-visible no-scrollbar", id: "sidebar"))

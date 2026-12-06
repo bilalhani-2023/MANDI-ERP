@@ -36,8 +36,10 @@ trap 'exit 0' TERM INT
 active="$(git rev-parse HEAD)"
 failed=
 slot=0
+binary_commit="$active"
 status() {
-  printf '%s %s target=%s active=%s\n' "$(date -Is)" "$1" "$2" "$active" | tee "$state/status.txt"
+  printf '%s %s target=%s active=%s\n' "$(date -Is)" "$1" "$2" "$active" | tee "$state/status.tmp"
+  mv -f "$state/status.tmp" "$state/status.txt"
 }
 privacy() {
   [[ "$(gh codespace ports -c "$CODESPACE_NAME" --json sourcePort,visibility --jq '.[] | select(.sourcePort == 15994) | .visibility')" == private ]]
@@ -50,7 +52,7 @@ build() {
 start() {
   privacy || return 1
   [[ -z "$(ss -H -ltn 'sport = :15994')" ]] || return 1
-  env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 MANDI_DEV_MODE=1 MANDI_DEV_ROOT="$root" DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet "$state/slot$1/ManagerServer.dll" --urls http://127.0.0.1:15994 --path "$root/Data/Development" 9>&- &
+  env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 MANDI_DEV_MODE=1 MANDI_DEV_ROOT="$root" MANDI_RUNNING_COMMIT="$2" DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet "$state/slot$1/ManagerServer.dll" --urls http://127.0.0.1:15994 --path "$root/Data/Development" 9>&- &
   pid=$!
   for i in {1..30}; do
     kill -0 "$pid" 2>/dev/null || return 1
@@ -62,7 +64,7 @@ start() {
 }
 status building "$active"
 build "$slot" || { status build-failed "$active"; exit 1; }
-start "$slot" || { status startup-failed "$active"; exit 1; }
+start "$slot" "$binary_commit" || { status startup-failed "$active"; exit 1; }
 status running "$active"
 while sleep 60; do
   privacy || { status privacy-failed "$active"; exit 1; }
@@ -76,6 +78,14 @@ while sleep 60; do
   fi
   git fetch --no-tags origin p0/first-update-internal || continue
   target="$(git rev-parse FETCH_HEAD)"
+  printf "%s\n" "$target" > "$state/latest.tmp"
+  mv -f "$state/latest.tmp" "$state/latest.txt"
+  # Read existing CI evidence for the exact fetched commit; never infer success from a build.
+  if gh api --method GET "repos/bilalhani-2023/MANDI-ERP/actions/runs" -f head_sha="$target" -f per_page=100 --jq '{workflow_runs: [.workflow_runs[] | {name,head_sha,status,conclusion,id}]}' > "$state/tests.tmp"; then
+    mv -f "$state/tests.tmp" "$state/tests.json"
+  else
+    rm -f "$state/tests.tmp" "$state/tests.json"
+  fi
   [[ "$target" != "$active" && "$target" != "$failed" ]] || continue
   [[ -z "$(git status --porcelain --untracked-files=no)" ]] || continue
   git merge-base --is-ancestor "$active" "$target" || { status non-fast-forward "$target"; continue; }
@@ -103,10 +113,10 @@ while sleep 60; do
     failed="$target"; status build-failed "$target"; continue
   fi
   stop || { status shutdown-failed "$target"; exit 1; }
-  if start "$next"; then
+  if start "$next" "$target"; then
     git checkout p0/first-update-internal
     git merge --ff-only "$target"
-    slot="$next"; active="$target"; failed=; status running "$active"
+    slot="$next"; binary_commit="$target"; active="$target"; failed=; status running "$active"
   else
     stop || exit 1
     git checkout p0/first-update-internal
