@@ -77,19 +77,47 @@ try {
         Run-Native 'dotnet' @($dll,'--urls',$url,'--path',$data)
     } else {
         $server=[Diagnostics.Process]::Start($si)
-        $ready=$false
-        for($i=0;$i -lt 60;$i++){
-            if($server.HasExited){throw 'Local server exited before readiness'}
-            try {
-                $response=Invoke-WebRequest -Uri "$url/" -TimeoutSec 3 -SkipHttpErrorCheck -MaximumRedirection 0 -ErrorAction Stop
-                if([int]$response.StatusCode -ge 200 -and [int]$response.StatusCode -lt 400 -and [string]($response.Headers['X-Mandi-Running-Commit'] -join '') -eq $sha){$ready=$true;break}
-            } catch {}
-            Start-Sleep -Seconds 1
-        }
-        if(!$ready){throw 'Local running commit not verified'}
-        $auth='Basic '+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("administrator:"+$secret))
-        $home=Invoke-WebRequest -Uri "$url/" -Headers @{Authorization=$auth} -TimeoutSec 10
-        if($home.StatusCode -ne 200 -or $home.Content -notmatch 'MANDI-DEMO-100'){throw 'Native authenticated synthetic company not found'}
+        $handler=[Net.Http.HttpClientHandler]::new()
+        $handler.AllowAutoRedirect=$false
+        $handler.UseProxy=$false
+        $client=[Net.Http.HttpClient]::new($handler)
+        $client.Timeout=[TimeSpan]::FromSeconds(3)
+        try {
+            $ready=$false
+            $observed='no HTTP response'
+            for($i=0;$i -lt 30;$i++){
+                if($server.HasExited){throw 'Local server exited before readiness'}
+                try {
+                    $response=$client.GetAsync("$url/").GetAwaiter().GetResult()
+                    try {
+                        $code=[int]$response.StatusCode
+                        $identity=if($response.Headers.Contains('X-Mandi-Running-Commit')){($response.Headers.GetValues('X-Mandi-Running-Commit') -join '')}else{''}
+                        $observed="HTTP $code; exact identity matched=$($identity -eq $sha)"
+                        if($code -ge 200 -and $code -lt 400 -and $identity -ceq $sha){$ready=$true;break}
+                    } finally {$response.Dispose()}
+                } catch [Net.Http.HttpRequestException] {} catch [Threading.Tasks.TaskCanceledException] {}
+                Start-Sleep -Seconds 1
+            }
+            if(!$ready){throw "Local running commit not verified: $observed"}
+            # Native Basic authorization on an explicitly local endpoint, no automatic credential forwarding.
+            $client.DefaultRequestHeaders.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Basic',[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("administrator:"+$secret)))
+            $target=[Uri]::new("$url/")
+            $authorized=$false
+            for($hop=0;$hop -lt 5;$hop++){
+                $home=$client.GetAsync($target).GetAwaiter().GetResult()
+                try {
+                    if([int]$home.StatusCode -eq 200){
+                        $html=$home.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+                        $authorized=$html.Contains('MANDI-DEMO-100')
+                        break
+                    }
+                    if([int]$home.StatusCode -lt 300 -or [int]$home.StatusCode -ge 400 -or $null -eq $home.Headers.Location){break}
+                    $target=[Uri]::new($target,$home.Headers.Location)
+                    if($target.Scheme -ne 'http' -or $target.Host -ne '127.0.0.1' -or $target.Port -ne 15994){throw 'Unexpected authentication redirect'}
+                } finally {$home.Dispose()}
+            }
+            if(!$authorized){throw 'Native authenticated synthetic company not found'}
+        } finally {$client.Dispose()}
         Write-Host "PASS PM-008 actual independent local server startup, authenticated synthetic company and exact running SHA $sha"
         # CI only disposable local data; no live data or credentials are published.
     }

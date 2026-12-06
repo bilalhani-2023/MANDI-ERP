@@ -79,6 +79,7 @@ internal static class MandiMediaWorker
         }
         catch(Exception e) when(e is IOException or OperationCanceledException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
+            Console.Error.WriteLine("[MANDI-MEDIA] worker request failed type="+e.GetType().Name);
             throw new MandiGalleryStorage.MediaBusyException();
         }
         finally
@@ -130,8 +131,13 @@ internal static class MandiMediaWorker
         {
             await Task.WhenAny(transfer,Task.Delay(50,token));
             token.ThrowIfCancellationRequested();
-            child.Refresh();
-            if(!child.HasExited && child.WorkingSet64>MaxWorkingSet) throw new IOException("Worker memory ceiling");
+            // Process exit may race the RSS sample; let IPC/exit-code validation decide success.
+            try {
+                child.Refresh();
+                if(!child.HasExited && child.WorkingSet64>MaxWorkingSet) throw new IOException("Worker memory ceiling");
+            }
+            catch(InvalidOperationException) when(child.HasExited) {}
+            catch(System.ComponentModel.Win32Exception) when(child.HasExited) {}
         }
         return await transfer;
     }

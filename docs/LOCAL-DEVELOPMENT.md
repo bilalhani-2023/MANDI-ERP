@@ -14,6 +14,9 @@ pwsh -NoProfile -File scripts/start-local-development.ps1
 
 اختر كلمة مرور لمدير الشركة الاصطناعية فقط عند التشغيل الأول. افتح http://127.0.0.1:15994 وسجّل الدخول باسم administrator. Ctrl+C للإيقاف. البيانات في Data/LocalDevelopment منفصلة تماماً عن Data/Development في Codespaces وعن البرنامج المثبت. لا تستورد بيانات حقيقية. يحفظ السكربت البيانات الموجودة ولا يعيد توليدها. لا تغير المنفذ إلى عنوان خارجي. السكربت يرفض ملفات المصدر غير المحفوظة في Git أو مسار بيانات غير معروف. التزام التطوير المحلي لا يعني اعتماد النشر؛ لا تروّج أي مرشح دون الإذن والاختبارات.
 
+## تثبيت المتطلبات
+استخدم المواقع الرسمية المجانية: [Git](https://git-scm.com/downloads)، [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)، [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)، [Node.js](https://nodejs.org/). ثبّت SDK وليس Runtime وحده. بعد التثبيت تحقق من git --version وdotnet --list-sdks وpwsh --version وnode --version. لا تستخدم حزم تشغيل مجهولة. Linux يتطلب أيضاً libseccomp2 ونسخة kernel تدعم Landlock. دليل التشغيل ليس دليلاً على اعتماد Windows أو macOS الأمني.
+
 ## الهيكلية
 | المسار | المسؤولية |
 | --- | --- |
