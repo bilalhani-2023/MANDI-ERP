@@ -2,7 +2,7 @@ name: P0 media independent regression (synthetic only)
 on:
   push:
     branches: ['p0/jpeg-preview-validation']
-    paths: ['.github/workflows/p0-media-regression.yml', 'Source/ManagerServer/Core/MandiImageValidation.cs', 'Source/MandiTests/ItemGallery/Program.cs']
+    paths: ['.github/workflows/p0-media-regression.yml', 'Source/ManagerServer/Core/MandiImageValidation.cs', 'Source/MandiTests/ItemGallery/Program.cs', 'Source/MandiTests/InventoryPersistence/Program.cs', 'Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/MandiInventoryPhoto.cs']
   workflow_dispatch:
 permissions:
   contents: read

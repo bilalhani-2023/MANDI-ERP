@@ -7,8 +7,8 @@ using StbImageNext;
 
 namespace ManagerServer;
 
-// Bounded validation without an external codec. PNG scanlines are decoded and checked;
-// JPEG framing and dimensions are checked, not its entropy-coded pixel stream.
+// PNG scanlines are bounded and checked. JPEG Validate checks framing; Prepare additionally
+// decodes with the pinned managed codec after dimension checks. Legacy read validation is not full JPEG decode.
 internal static class MandiImageValidation
 {
     const int MaxDimension = 8192;

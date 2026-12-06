@@ -135,3 +135,68 @@ await Task.WhenAll(Enumerable.Range(0,8).Select(worker=>Task.Run(()=>{
 })));
 Require(completed>0 && completed+busy==256,"bounded JPEG pressure accounts for every valid request");
 using(var proc=System.Diagnostics.Process.GetCurrentProcess()) Console.WriteLine($"PRESSURE requests=256 completed={completed} busy={busy} wall_ms={pressureWatch.Elapsed.TotalMilliseconds:F2} peak_rss_bytes={proc.PeakWorkingSet64}");
+
+// Synthetic baseline grayscale JPEG: one DC-zero and one EOB bit per 8x8 block.
+// No downloaded images, extra encoder dependency or real inventory data.
+byte[] SyntheticJpeg(int width,int height) {
+    var bytes=new List<byte>{0xff,0xd8};
+    void Segment(byte marker,byte[] payload) {
+        int length=payload.Length+2;
+        bytes.AddRange(new byte[]{0xff,marker,(byte)(length>>8),(byte)length});
+        bytes.AddRange(payload);
+    }
+    Segment(0xdb,new byte[]{0}.Concat(Enumerable.Repeat((byte)1,64)).ToArray());
+    Segment(0xc0,new byte[]{8,(byte)(height>>8),(byte)height,(byte)(width>>8),(byte)width,1,1,0x11,0});
+    // A single one-bit code (0) in each Huffman table.
+    byte[] Huffman(byte id) => new byte[]{id,1}.Concat(new byte[15]).Concat(new byte[]{0}).ToArray();
+    Segment(0xc4,Huffman(0).Concat(Huffman(0x10)).ToArray());
+    Segment(0xda,new byte[]{1,1,0,0,63,0});
+    int bits=checked(((width+7)/8)*((height+7)/8)*2);
+    bytes.AddRange(new byte[bits/8]);
+    if(bits%8!=0) bytes.Add((byte)((1<<(8-bits%8))-1));
+    bytes.AddRange(new byte[]{0xff,0xd9});
+    return bytes.ToArray();
+}
+(string Type,byte[] Preview) PrepareImage(byte[] bytes)=>
+    ((string Type,byte[] Preview))prepare.Invoke(null,new object[]{bytes})!;
+void CheckPreview(byte[] bytes,int expectedW,int expectedH) {
+    var result=PrepareImage(bytes);
+    Require(result.Type=="image/jpeg" && result.Preview!=null,"valid synthetic JPEG decoded");
+    Require((string)direct.Invoke(null,new object[]{result.Preview})! == "image/png","generated preview PNG validates");
+    Require(System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(result.Preview.AsSpan(16,4))==expectedW &&
+        System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(result.Preview.AsSpan(20,4))==expectedH,"thumbnail aspect ratio and dimensions");
+}
+var largeJpeg=SyntheticJpeg(4000,4000);
+using(var proc=System.Diagnostics.Process.GetCurrentProcess()) {
+    var cpu=proc.TotalProcessorTime;
+    var sw=System.Diagnostics.Stopwatch.StartNew();
+    CheckPreview(largeJpeg,256,256);
+    sw.Stop();proc.Refresh();
+    Console.WriteLine($"LARGE_JPEG pixels=16000000 input_bytes={largeJpeg.Length} wall_ms={sw.Elapsed.TotalMilliseconds:F2} cpu_ms={(proc.TotalProcessorTime-cpu).TotalMilliseconds:F2} peak_rss_bytes={proc.PeakWorkingSet64}");
+}
+Require(PrepareImage(SyntheticJpeg(4096,4096)).Type==null,"reject JPEG above pixel budget before decode");
+Require(PrepareImage(SyntheticJpeg(8193,8)).Type==null,"reject JPEG above dimension budget before decode");
+Require(PrepareImage(largeJpeg[..^2]).Type==null,"reject large JPEG missing end marker");
+var landscapeJpeg=SyntheticJpeg(1200,900);
+CheckPreview(landscapeJpeg,256,192);
+// Retry only an explicitly busy decoder; never convert congestion into invalid image.
+var retryWatch=System.Diagnostics.Stopwatch.StartNew();
+int retrySuccess=0,retries=0;
+await Task.WhenAll(Enumerable.Range(0,4).Select(worker=>Task.Run(async ()=>{
+    for(int n=0;n<4;n++) {
+        bool done=false;
+        for(int attempt=0;attempt<60;attempt++) {
+            try {
+                var image=PrepareImage(landscapeJpeg);
+                if(image.Type!="image/jpeg"||image.Preview==null) throw new Exception("valid image rejected during retry workload");
+                Interlocked.Increment(ref retrySuccess);done=true;break;
+            } catch(TargetInvocationException ex) when(ex.InnerException?.GetType().Name=="JpegBusyException") {
+                Interlocked.Increment(ref retries);
+                await Task.Delay(25+worker*11);
+            }
+        }
+        if(!done)throw new Exception("bounded retry workload did not finish");
+    }
+})));
+Require(retrySuccess==16,"all 16 valid 1.08 MP JPEG requests complete under bounded test retries");
+using(var proc=System.Diagnostics.Process.GetCurrentProcess()) Console.WriteLine($"RETRY_PRESSURE completed={retrySuccess} busy_retries={retries} wall_ms={retryWatch.Elapsed.TotalMilliseconds:F2} peak_rss_bytes={proc.PeakWorkingSet64}");
