@@ -15,12 +15,14 @@ internal static class MandiMediaReadValidation
 
     // Exact content identity, not a user-controlled timestamp. No image bytes retained.
     // Call only after native company/item permission checks.
+    internal sealed class BusyException : Exception { }
+
     internal static string GetType(byte[] bytes)
     {
         if (bytes == null || bytes.Length < 24 || bytes.Length > MandiGalleryStorage.MaxBytes) return null;
         var key = Convert.ToHexString(SHA256.HashData(bytes));
         lock (Gate) if (Types.TryGetValue(key,out var cached)) return cached;
-        if (!Slots.Wait(0)) return null;
+        if (!Slots.Wait(0)) throw new BusyException();
         try
         {
             lock (Gate) if (Types.TryGetValue(key,out var cached)) return cached;

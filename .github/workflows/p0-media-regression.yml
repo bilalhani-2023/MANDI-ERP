@@ -1,0 +1,32 @@
+name: P0 media independent regression (synthetic only)
+on:
+  push:
+    branches: ['p0/first-update-internal']
+    paths: ['.github/workflows/p0-media-regression.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mandi-p0-media-regression
+  cancel-in-progress: true
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build actual server
+        run: dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug
+      - name: Existing gallery regressions
+        run: /usr/bin/time -v dotnet run --project Source/MandiTests/ItemGallery/ItemGallery.csproj -c Debug
+      - name: Existing inventory ledger and persistence regressions
+        if: always()
+        run: /usr/bin/time -v dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c Debug

@@ -30,7 +30,9 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         if (photo == null) { Response.StatusCode = 404; return; }
         // Legacy primary images may have been uploaded with a non-image content type.
         var content = photo.Content;
-        var type = MandiMediaReadValidation.GetType(content);
+        string type;
+        try { type = MandiMediaReadValidation.GetType(content); }
+        catch (MandiMediaReadValidation.BusyException) { Response.StatusCode = 503; Response.Headers["Retry-After"] = "2"; return; }
         if (type == null) { Response.StatusCode = 415; return; }
         Response.Headers["Cache-Control"] = "private, no-store";
         Response.Headers["X-Content-Type-Options"] = "nosniff";

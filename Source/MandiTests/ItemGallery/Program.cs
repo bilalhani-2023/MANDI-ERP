@@ -16,6 +16,18 @@ var bigPng=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAlgAAAEsCAIAAACQX1r
 var jpeg=Convert.FromBase64String("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDiKKKK9k+bP//Z");
 var damaged=(byte[])png.Clone(); damaged[45]^=1;
 var backup=path+".backup";
+var cache=typeof(Database).Assembly.GetType("ManagerServer.MandiMediaReadValidation",true)!;
+var slots=(SemaphoreSlim)cache.GetField("Slots",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;
+var getType=cache.GetMethod("GetType",BindingFlags.Static|BindingFlags.NonPublic)!;
+slots.Wait(); slots.Wait();
+try {
+    try { getType.Invoke(null,new object[]{jpeg}); throw new Exception("Expected busy"); }
+    catch(TargetInvocationException ex) when(ex.InnerException?.GetType().Name=="BusyException") { Console.WriteLine("PASS busy is distinct from invalid image"); }
+} finally { slots.Release(2); }
+Require((string)getType.Invoke(null,new object[]{jpeg})! =="image/jpeg","valid JPEG accepted after congestion");
+Require((string)getType.Invoke(null,new object[]{png})! =="image/png","valid PNG accepted");
+Require(getType.Invoke(null,new object[]{damaged})==null,"damaged PNG rejected");
+
 try {
     using(var db=new SQLiteConnection(path)) {
         using(var tx=db.BeginTransaction()) { tx.CreateTable<ApplicationData.Image>(); tx.CreateTable<ApplicationData.MandiItemPhoto>(); tx.CreateTable<ApplicationData.MandiPrimaryPreview>(); tx.CreateTable<ApplicationData.MandiItemPhotoAudit>(); tx.Commit(); }
@@ -61,3 +73,20 @@ try {
         Require(db.Find<ApplicationData.Image>(c)!=null,"promoted primary persists in copied database");
     }
 } finally { File.Delete(path); File.Delete(backup); }
+
+var legacyPath=Path.Combine(Path.GetTempPath(),"mandi-legacy-"+Guid.NewGuid()+".sqlite");
+try {
+    using(var db=new SQLiteConnection(legacyPath)) {
+        using(var tx=db.BeginTransaction()) {
+            tx.CreateTable<ApplicationData.Image>();
+            tx.CreateTable<ApplicationData.MandiItemPhoto>();
+            tx.CreateTable<ApplicationData.MandiItemPhotoAudit>();
+            tx.Insert(new ApplicationData.Image { Key=a, Content=png, ContentType="image/png",Timestamp=1 });
+            tx.Commit();
+        }
+    }
+    using(var db=new SQLiteConnection(legacyPath)) {
+        using(var tx=db.BeginTransaction()) { tx.CreateTable<ApplicationData.MandiPrimaryPreview>();tx.Commit(); }
+        Require(db.Find<ApplicationData.Image>(a).Content.SequenceEqual(png),"additive preview schema preserves legacy image");
+    }
+} finally { File.Delete(legacyPath); }
