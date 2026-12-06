@@ -245,12 +245,25 @@ try {
         handlerType.GetField("Item")!.SetValue(handler,item.Key);
         return (handler,ctx);
     }
+    // Gallery handler addresses secondary photo keys, not the native primary image.
+    Call(mediaChange,mediaCompany,item.Key,"add",Guid.Empty,new byte[][]{sample},"media-test");
+    Guid secondary;
+    using(var sql=new SQLiteConnection(Path.Combine(root,"Businesses",mediaCompany+".manager"))) {
+        secondary=sql.Table<ApplicationData.MandiItemPhoto>().ToArray().Single(x=>x.Item==item.Key).Key;
+    }
     var read=MediaRequest(mediaCompany,viewer);
+    handlerType.GetField("Photo")!.SetValue(read.Handler,secondary);
     await read.Handler.Get();
-    Check(read.Context.Response.StatusCode==200&&((MemoryStream)read.Context.Response.Body).ToArray().SequenceEqual(sample),"authorized handler returns image");
+    Check(read.Context.Response.StatusCode==200&&((MemoryStream)read.Context.Response.Body).ToArray().SequenceEqual(sample),"authorized secondary handler returns image; status="+read.Context.Response.StatusCode);
     var unauthorized=MediaRequest(otherCompany,viewer);
+    handlerType.GetField("Photo")!.SetValue(unauthorized.Handler,secondary);
     await unauthorized.Handler.Get();
     Check(unauthorized.Context.Response.StatusCode==403&&unauthorized.Context.Response.Body.Length==0,"cross-company handler read denied");
+    var crossItem=MediaRequest(mediaCompany,admin);
+    handlerType.GetField("Item")!.SetValue(crossItem.Handler,finished.Key);
+    handlerType.GetField("Photo")!.SetValue(crossItem.Handler,secondary);
+    await crossItem.Handler.Get();
+    Check(crossItem.Context.Response.StatusCode==404,"cross-item photo key denied");
     var forbidden=MediaRequest(mediaCompany,viewer,true);
     await forbidden.Handler.Post();
     Check(forbidden.Context.Response.StatusCode==403,"view-only handler mutation denied");
