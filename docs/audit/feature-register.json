@@ -8,7 +8,8 @@
     "GF-001..GF-112: MANDI_Global_Features_Register_V1(3).xlsx / سجل المزايا; source requirement and acceptance copied; source status للمراجعة.",
     "INV-01A..G: user executive inventory 2050 directive 2026-12-05; active INV-01 is inventory list. Do not silently merge conflicting older INV registries or renumber; remaining INV codes await exact source crosswalk before activation.",
     "CARD-01..12: docs/MANDI-SMART-INVENTORY-CARDS-2050.md and latest user directive; criteria condensed, not replacements for full approved wording.",
-    "P0-MEDIA is an existing gate identifier, not an additional GF/INV/CARD feature."
+    "P0-MEDIA is an existing gate identifier, not an additional GF/INV/CARD feature.",
+    "OMEGA V3.0 extracted from Pasted text(20261205-095323).txt; INV-01..32 preserved in separate atomic matrix. Existing INV-01 catalog scope and INV-01A..G remain unchanged; OMEGA INV-01 Item Master retained as nested crosswalk, not a silent renumbering."
   ],
   "statusMeaning": {
     "unassessed": "غير مطابق بعد؛ قد تكون وظيفة أصلية موجودة",
@@ -59,7 +60,7 @@
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات ← فتح صنف اصطناعي ← الصور",
       "remaining": [
-        "إصلاح CS1674 في فرع JPEG",
+        "CS1674 corrected in isolated candidate 01b2bd18e79f914683253bfbb629fd408040affd; retest triggered by 09aa5187263adc40f5f4a01cff2b317a45e79c8e; results not yet confirmed",
         "تدقيق المكتبة والأمان",
         "اختبارات الضغط والصور الكبيرة وصلاحيات HTTP",
         "التحقق من Commit المشغل واستقرار الرفع داخل Codespaces"
@@ -2243,7 +2244,14 @@
       ],
       "independentApproval": null,
       "ownerApproval": null,
-      "liveCommit": null
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "ADVANCED INVENTORY ITEM MASTER",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-01",
+        "atomicRequirements": 34
+      }
     },
     {
       "id": "INV-01A",
@@ -2796,6 +2804,781 @@
       "independentApproval": null,
       "ownerApproval": null,
       "liveCommit": null
+    },
+    {
+      "id": "INV-02",
+      "priority": "P0",
+      "requirement": "INTELLIGENT ITEM CLASSIFICATION",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "INTELLIGENT ITEM CLASSIFICATION",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-02",
+        "atomicRequirements": 24
+      }
+    },
+    {
+      "id": "INV-03",
+      "priority": "P0",
+      "requirement": "DIGITAL PRODUCT ASSET MANAGEMENT",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "DIGITAL PRODUCT ASSET MANAGEMENT",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-03",
+        "atomicRequirements": 19
+      }
+    },
+    {
+      "id": "INV-04",
+      "priority": "P0",
+      "requirement": "UNIVERSAL UNIT-OF-MEASURE ENGINE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "UNIVERSAL UNIT-OF-MEASURE ENGINE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-04",
+        "atomicRequirements": 44
+      }
+    },
+    {
+      "id": "INV-05",
+      "priority": "P0",
+      "requirement": "MULTI-LEVEL PACKAGING MANAGEMENT",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "MULTI-LEVEL PACKAGING MANAGEMENT",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-05",
+        "atomicRequirements": 26
+      }
+    },
+    {
+      "id": "INV-06",
+      "priority": "P0",
+      "requirement": "PROFESSIONAL BARCODE ENGINE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "PROFESSIONAL BARCODE ENGINE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-06",
+        "atomicRequirements": 29
+      }
+    },
+    {
+      "id": "INV-07",
+      "priority": "P0",
+      "requirement": "INTELLIGENT QR IDENTIFICATION",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "INTELLIGENT QR IDENTIFICATION",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-07",
+        "atomicRequirements": 23
+      }
+    },
+    {
+      "id": "INV-08",
+      "priority": "P0",
+      "requirement": "PROFESSIONAL LABEL DESIGN AND PRINTING",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "PROFESSIONAL LABEL DESIGN AND PRINTING",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-08",
+        "atomicRequirements": 33
+      }
+    },
+    {
+      "id": "INV-09",
+      "priority": "P0",
+      "requirement": "MULTI-WAREHOUSE INVENTORY INTELLIGENCE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "MULTI-WAREHOUSE INVENTORY INTELLIGENCE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-09",
+        "atomicRequirements": 30
+      }
+    },
+    {
+      "id": "INV-10",
+      "priority": "P0",
+      "requirement": "AUTHORITATIVE INVENTORY QUANTITY ENGINE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "AUTHORITATIVE INVENTORY QUANTITY ENGINE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-10",
+        "atomicRequirements": 29
+      }
+    },
+    {
+      "id": "INV-11",
+      "priority": "P0",
+      "requirement": "ABSOLUTE NEGATIVE INVENTORY PREVENTION",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "ABSOLUTE NEGATIVE INVENTORY PREVENTION",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-11",
+        "atomicRequirements": 38
+      }
+    },
+    {
+      "id": "INV-12",
+      "priority": "P0",
+      "requirement": "INVENTORY RESERVATION INTELLIGENCE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "INVENTORY RESERVATION INTELLIGENCE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-12",
+        "atomicRequirements": 29
+      }
+    },
+    {
+      "id": "INV-13",
+      "priority": "P0",
+      "requirement": "BATCH, LOT AND SERIAL TRACEABILITY",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "BATCH, LOT AND SERIAL TRACEABILITY",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-13",
+        "atomicRequirements": 29
+      }
+    },
+    {
+      "id": "INV-14",
+      "priority": "P0",
+      "requirement": "ADVANCED EXPIRATION INTELLIGENCE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "ADVANCED EXPIRATION INTELLIGENCE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-14",
+        "atomicRequirements": 25
+      }
+    },
+    {
+      "id": "INV-15",
+      "priority": "P0",
+      "requirement": "INTELLIGENT STOCK PICKING",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "INTELLIGENT STOCK PICKING",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-15",
+        "atomicRequirements": 9
+      }
+    },
+    {
+      "id": "INV-16",
+      "priority": "P0",
+      "requirement": "OPENED-PACKAGE INTELLIGENCE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "OPENED-PACKAGE INTELLIGENCE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-16",
+        "atomicRequirements": 24
+      }
+    },
+    {
+      "id": "INV-17",
+      "priority": "P0",
+      "requirement": "QUALITY AND STORAGE POLICIES",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "QUALITY AND STORAGE POLICIES",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-17",
+        "atomicRequirements": 18
+      }
+    },
+    {
+      "id": "INV-18",
+      "priority": "P0",
+      "requirement": "SUPPLIER-ITEM INTELLIGENCE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "SUPPLIER-ITEM INTELLIGENCE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-18",
+        "atomicRequirements": 22
+      }
+    },
+    {
+      "id": "INV-19",
+      "priority": "P0",
+      "requirement": "ADVANCED ITEM COSTING AND PRICE INTELLIGENCE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "ADVANCED ITEM COSTING AND PRICE INTELLIGENCE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-19",
+        "atomicRequirements": 28
+      }
+    },
+    {
+      "id": "INV-20",
+      "priority": "P0",
+      "requirement": "INTELLIGENT REPLENISHMENT POLICIES",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "INTELLIGENT REPLENISHMENT POLICIES",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-20",
+        "atomicRequirements": 20
+      }
+    },
+    {
+      "id": "INV-21",
+      "priority": "P0",
+      "requirement": "CONSUMPTION AND PREDICTIVE INVENTORY INTELLIGENCE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "CONSUMPTION AND PREDICTIVE INVENTORY INTELLIGENCE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-21",
+        "atomicRequirements": 21
+      }
+    },
+    {
+      "id": "INV-22",
+      "priority": "P0",
+      "requirement": "ADVANCED INVENTORY CLASSIFICATION INTELLIGENCE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "ADVANCED INVENTORY CLASSIFICATION INTELLIGENCE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-22",
+        "atomicRequirements": 23
+      }
+    },
+    {
+      "id": "INV-23",
+      "priority": "P0",
+      "requirement": "COMPLETE ITEM MOVEMENT LEDGER",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "COMPLETE ITEM MOVEMENT LEDGER",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-23",
+        "atomicRequirements": 30
+      }
+    },
+    {
+      "id": "INV-24",
+      "priority": "P0",
+      "requirement": "ITEM 360 INTELLIGENCE CENTER",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "ITEM 360 INTELLIGENCE CENTER",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-24",
+        "atomicRequirements": 36
+      }
+    },
+    {
+      "id": "INV-25",
+      "priority": "P0",
+      "requirement": "INTELLIGENT INVENTORY ALERTS",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "INTELLIGENT INVENTORY ALERTS",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-25",
+        "atomicRequirements": 39
+      }
+    },
+    {
+      "id": "INV-26",
+      "priority": "P0",
+      "requirement": "WORLD-CLASS INVENTORY ITEMS INTERFACE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "WORLD-CLASS INVENTORY ITEMS INTERFACE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-26",
+        "atomicRequirements": 30
+      }
+    },
+    {
+      "id": "INV-27",
+      "priority": "P0",
+      "requirement": "BULK DATA MANAGEMENT AND SELF-AUDITING",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "BULK DATA MANAGEMENT AND SELF-AUDITING",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-27",
+        "atomicRequirements": 34
+      }
+    },
+    {
+      "id": "INV-28",
+      "priority": "P0",
+      "requirement": "ACCOUNTING INTEGRITY AND FINANCIAL RECONCILIATION",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "ACCOUNTING INTEGRITY AND FINANCIAL RECONCILIATION",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-28",
+        "atomicRequirements": 27
+      }
+    },
+    {
+      "id": "INV-29",
+      "priority": "P0",
+      "requirement": "PERMISSIONS, SECURITY AND AUDIT INTELLIGENCE",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "PERMISSIONS, SECURITY AND AUDIT INTELLIGENCE",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-29",
+        "atomicRequirements": 29
+      }
+    },
+    {
+      "id": "INV-30",
+      "priority": "P0",
+      "requirement": "EXTREME PRACTICAL PERFORMANCE OPTIMIZATION",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "EXTREME PRACTICAL PERFORMANCE OPTIMIZATION",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-30",
+        "atomicRequirements": 42
+      }
+    },
+    {
+      "id": "INV-31",
+      "priority": "P0",
+      "requirement": "INTEGRATION CONSISTENCY",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "INTEGRATION CONSISTENCY",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-31",
+        "atomicRequirements": 20
+      }
+    },
+    {
+      "id": "INV-32",
+      "priority": "P0",
+      "requirement": "DATA MIGRATION, RECOVERY AND COMPATIBILITY",
+      "acceptance": "All mandatory atomic OMEGA V3.0 requirements for this axis must pass; see omega source and atomic matrix.",
+      "scope": "inventory-later",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المتطلبات الذرية؛ إغلاق P0 أولاً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null,
+      "omega": {
+        "source": "Inventory OMEGA V3.0",
+        "title": "DATA MIGRATION, RECOVERY AND COMPATIBILITY",
+        "matrix": "docs/audit/inventory-omega-v3.json",
+        "axis": "INV-32",
+        "atomicRequirements": 18
+      }
     }
   ]
 }

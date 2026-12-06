@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "status": "requirements-only-not-runtime",
+  "accountingNonOverrideable": [
+    "negative-stock prevention",
+    "balanced entries",
+    "historical document conversion and cost snapshots",
+    "authorization and company isolation"
+  ],
+  "settingClasses": [
+    "mandatory-accounting-control",
+    "admin-operational-policy",
+    "approval-required",
+    "personal-preference",
+    "scoped-policy"
+  ],
+  "inheritance": {
+    "itemPolicyOrder": [
+      "company",
+      "category",
+      "item"
+    ],
+    "warehousePolicy": "independent operational scope, never overrides accounting or authorization",
+    "resolutionEvidence": [
+      "value",
+      "sourceScope",
+      "sourceId",
+      "version",
+      "inheritedOrCustom"
+    ]
+  },
+  "authorization": {
+    "scope": [
+      "company",
+      "branch",
+      "warehouse",
+      "user",
+      "role",
+      "function",
+      "field",
+      "operation"
+    ],
+    "actions": [
+      "view",
+      "create",
+      "edit",
+      "archive",
+      "import",
+      "export",
+      "print",
+      "execute",
+      "approve"
+    ],
+    "sensitiveSeparation": [
+      "viewCost/editCost",
+      "viewBalance/adjustBalance"
+    ],
+    "enforce": "server and native mutation boundary; deny unauthorized direct/API/import access"
+  },
+  "approval": {
+    "dimensions": [
+      "operation",
+      "value",
+      "quantity",
+      "warehouse",
+      "permission"
+    ],
+    "separateRequesterAndApproverWhenRequired": true
+  },
+  "audit": [
+    "actor",
+    "timestamp",
+    "company",
+    "warehouse",
+    "featureOrSetting",
+    "previous",
+    "new",
+    "reason",
+    "approver",
+    "relatedDocument"
+  ],
+  "categories": [
+    "item master",
+    "numbering and classification",
+    "required fields",
+    "media",
+    "units and packaging",
+    "barcodes and labels",
+    "warehouses",
+    "reservations and transfers",
+    "lots and expiry",
+    "quality and damage",
+    "counting and adjustments",
+    "cost and pricing",
+    "reorder and alerts",
+    "reports and analytics",
+    "display preferences"
+  ],
+  "gate": "P0-MEDIA; do not introduce runtime configuration until media gate approved"
+}

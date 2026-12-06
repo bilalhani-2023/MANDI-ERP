@@ -1,0 +1,17 @@
+name: Inventory traceability structure
+on:
+  push:
+    branches: ['p0/first-update-internal']
+    paths: ['docs/audit/**','scripts/check-feature-register.cjs','.github/workflows/inventory-traceability.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check-feature-register.cjs

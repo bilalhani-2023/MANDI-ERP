@@ -23,3 +23,21 @@ for(let n=1;n<=112;n++)assert(ids.has('GF-'+String(n).padStart(3,'0')));
 for(let n=1;n<=12;n++)assert(ids.has('CARD-'+String(n).padStart(2,'0')));
 for(const n of ['','A','B','C','D','E','F','G'])assert(ids.has('INV-01'+n));
 console.log('PASS register structure: '+ids.size+' records; '+d.features.filter(f=>f.status==='approved').length+' approved. Not a functional test.');
+
+const omega=JSON.parse(fs.readFileSync(path.join(__dirname,'../docs/audit/inventory-omega-v3.json'),'utf8'));
+assert.equal(omega.axes.length,32);
+const atomKeys=new Set();let nAtoms=0;
+for(let n=1;n<=32;n++){
+ const id='INV-'+String(n).padStart(2,'0');const axis=omega.axes[n-1];
+ assert.equal(axis.id,id);assert(ids.has(id),'missing axis '+id);
+ const statements=axis.sourceLines.filter(x=>x.text.trim()&&x.text.trim()!=='---');
+ assert.equal(axis.requirements.length,statements.length,'omitted source statement '+id);
+ for(let i=0;i<statements.length;i++){
+  const q=axis.requirements[i];assert.equal(q.original,statements[i].text.trim());assert.equal(q.sourceLine,statements[i].line);
+  assert(!atomKeys.has(q.key),'duplicate atomic key '+q.key);atomKeys.add(q.key);
+  if(q.kind==='requirement')nAtoms++;
+  for(const k of ['configuration','permissions','validation','approvalRules','testEvidence','remaining','independentApproval','ownerApproval'])assert(Object.hasOwn(q,k),'missing '+q.key+' '+k);
+ }
+}
+assert.equal(nAtoms,omega.atomicRequirementCount);
+console.log('PASS OMEGA structural coverage: 32 axes; '+nAtoms+' source statements classified as requirements. Not functional acceptance.');
