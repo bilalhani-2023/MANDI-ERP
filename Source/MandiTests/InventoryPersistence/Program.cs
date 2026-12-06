@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Http;
 using ManagerServer.Authentication;
 using System.Reflection;
@@ -215,13 +216,13 @@ try {
     // Invoke actual HTTP handler methods with synthetic request contexts and native authorization.
     // This exercises handler boundaries, not real Kestrel transport, login middleware or browser.
     var handlerType=typeof(Database).Assembly.GetType("ManagerServer.HttpHandlers.Businesses.Business.InventoryItems.MandiInventoryPhoto",true)!;
-    const string inventoryNamespace="ManagerServer.HttpHandlers.Businesses.Business.InventoryItems";
+    using var mediaServices=new ServiceCollection().AddSingleton(ApplicationData.Instance).AddLogging().BuildServiceProvider();
     var viewer=new UserRecord{Username="p0-viewer",Type=UserType.Restricted,Businesses=[mediaCompany]};
     Save(mediaCompany,new UserPermissions{Key=Guid.NewGuid(),Username=viewer.Username,
         Namespaces=new(){{"InventoryItems",true}},Namespaces2=new(){{"InventoryItems",PermittedActions.View}}});
     var admin=new UserRecord{Username="p0-admin",Type=UserType.Administrator};
     (ManagerServer.HttpHandlers.HttpHandler Handler,DefaultHttpContext Context) MediaRequest(string company,UserRecord user,bool write=false,string origin="http://127.0.0.1:15994") {
-        var ctx=new DefaultHttpContext();
+        var ctx=new DefaultHttpContext { RequestServices=mediaServices };
         ctx.Response.Body=new MemoryStream();
         ctx.Request.Scheme="http";ctx.Request.Host=new HostString("127.0.0.1",15994);
         ctx.Request.Method=write?"POST":"GET";
