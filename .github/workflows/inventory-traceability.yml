@@ -15,3 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - run: node scripts/check-feature-register.cjs
+      - name: Exact-commit activation policy regression
+        run: |
+          bash -n scripts/mandi-live.sh
+          node scripts/check-live-acceptance.cjs --self-test

@@ -61,6 +61,10 @@ namespace ManagerServer
 
             var sentryDsn = builder.Configuration["sentry"];
             var servedBy = builder.Configuration["served-by"];
+            // The isolated private preview must not activate configured remote services.
+            if (MandiDevelopmentMode.Enabled && new[] { "sentry", "pdf", "smtp", "openapi-publish-url", "s3" }
+                .Any(key => !string.IsNullOrWhiteSpace(builder.Configuration[key])))
+                throw new InvalidOperationException("Remote services are disabled in private development.");
             if (!string.IsNullOrEmpty(sentryDsn))
             {
                 builder.WebHost.UseSentry(o =>
@@ -135,7 +139,7 @@ namespace ManagerServer
 #if DEBUG
             // Opt-in local development: only these public UI assets are read from source.
             // All other resources and image endpoints continue through their original providers.
-            if (MandiDevelopmentMode.Enabled)
+            if (MandiDevelopmentMode.Enabled && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MANDI_RUNNING_COMMIT")))
             {
                 app.UseWhen(ctx => MandiDevelopmentMode.IsEditableAsset(ctx.Request.Path.Value), branch =>
                 {

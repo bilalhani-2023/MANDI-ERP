@@ -68,7 +68,8 @@ internal static class MandiLiveStatus
             }
             catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or UnauthorizedAccessException or System.Collections.Generic.KeyNotFoundException)
             { Row(T("CI tests", "الاختبارات"), unknown); }
-            bool ready = Sha(running) && running == latest && running == active && sync == "running" && testsOk && gateVerified;
+            var admitted = Read(Path.Combine(state, "accepted.txt"), 128).Trim();
+            bool ready = Sha(running) && running == latest && running == active && running == admitted && sync == "running" && testsOk && gateVerified;
             Row(T("Testing readiness", "جاهزية التجربة"), ready ? T("Ready for testing — Press F5", "جاهز للتجربة — اضغط F5") : T("Not ready — verification incomplete", "غير جاهز — التحقق غير مكتمل"));
         }
         catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or UnauthorizedAccessException or ArgumentException or System.Collections.Generic.KeyNotFoundException)
