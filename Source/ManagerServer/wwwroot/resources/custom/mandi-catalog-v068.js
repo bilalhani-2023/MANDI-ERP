@@ -107,6 +107,7 @@ function mandiCatalogLoadThumbnails(root) {
         try{
             while(queue.length&&root.isConnected){
                 const img=queue.shift();if(!img.isConnected)continue;
+                img.dataset.mediaBusyCount='0';
                 const fallback=()=>{img.dataset.mediaState='failed';img.hidden=true;const label=img.parentElement.querySelector('.mc-image-fallback');if(label)label.hidden=false;};
                 try{
                     const url=new URL(img.dataset.mandiSrc,document.baseURI);
@@ -115,6 +116,7 @@ function mandiCatalogLoadThumbnails(root) {
                     for(let attempt=0;attempt<5&&root.isConnected;attempt++){
                         const response=await fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(18000)});
                         if(response.status===503||response.status===429){
+                            img.dataset.mediaBusyCount=String(Number(img.dataset.mediaBusyCount||0)+1);
                             await response.body?.cancel();
                             if(attempt<4){const seconds=Number(response.headers.get('Retry-After'));await pause(Math.max(1000,Math.min(5000,Number.isFinite(seconds)&&seconds>0?seconds*1000:2000)));continue;}
                         }

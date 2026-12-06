@@ -2,7 +2,7 @@ name: Inventory browser verification (synthetic loopback)
 on:
   push:
     branches: ['p0/inventory-ui-integration', 'p0/combined-acceptance', 'feature/pm-012-inv01-cards']
-    paths: ['.github/workflows/inventory-browser-verification.yml','scripts/verify-inventory-browser.mjs','Source/ManagerServer/**','Source/MandiTests/InventoryPersistence/**', 'scripts/start-local-development.ps1', 'docs/audit/feature-register.json', 'scripts/security/check-public-exposure.py']
+    paths: ['.github/workflows/inventory-browser-verification.yml','scripts/verify-inventory-browser.mjs','scripts/browser-expressions.mjs','Source/ManagerServer/**','Source/MandiTests/InventoryPersistence/**', 'scripts/start-local-development.ps1', 'docs/audit/feature-register.json', 'scripts/security/check-public-exposure.py']
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Offline browser expression syntax and regression preflight
+        run: |
+          node --check scripts/verify-inventory-browser.mjs
+          node --check Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js
+          node scripts/browser-expressions.mjs scripts/verify-inventory-browser.mjs
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'

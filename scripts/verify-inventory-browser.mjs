@@ -1,6 +1,7 @@
 // Drive the installed Chrome via local DevTools, no external service or JS package.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {assertBrowserExpression, browserQuery, visibleThumbnailExpression} from './browser-expressions.mjs';
 const resources=Object.fromEntries(['ar','en'].map(lang=>[lang,JSON.parse(fs.readFileSync('Source/ManagerServer/Assets/Translations/'+lang+'.json','utf8')).strings]));
 const nativeTabs=Object.fromEntries([...fs.readFileSync('Source/ManagerServer/Helpers/TabsExtensions.cs','utf8').matchAll(/collection\.(\w+)\s*=\s*new Item\(\)\s*\{\s*DisplayName\s*=\s*Strings\.(\w+)/g)].map(m=>['tab'+m[1],m[2]]));
 nativeTabs.tabMandiMeasurementUnits='MandiMeasurementUnits';
@@ -16,9 +17,16 @@ const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,r
 let id=0;const pending=new Map();
 ws.addEventListener('message',e=>{const x=JSON.parse(e.data);if(x.id&&pending.has(x.id)){const [resolve,reject,timer]=pending.get(x.id);pending.delete(x.id);clearTimeout(timer);x.error?reject(Error(x.error.message)):resolve(x.result);}});
 function call(method,params={}){return new Promise((resolve,reject)=>{const n=++id;const timer=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout '+method));},20000);pending.set(n,[resolve,reject,timer]);ws.send(JSON.stringify({id:n,method,params}));});}
-async function evalPage(expression){const result=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails){const d=result.exceptionDetails;throw Error([d.exception?.className,d.exception?.description||d.exception?.value||d.text,'line '+(d.lineNumber+1)+':'+(d.columnNumber+1)].filter(Boolean).join(' | '));}return result.result.value;}
+async function evalPage(expression){assertBrowserExpression(expression);const result=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails){const d=result.exceptionDetails;throw Error([d.exception?.className,d.exception?.description||d.exception?.value||d.text,'line '+(d.lineNumber+1)+':'+(d.columnNumber+1)].filter(Boolean).join(' | '));}return result.result.value;}
 async function navigate(url){await call('Page.navigate',{url});await until(()=>evalPage('document.readyState==="complete" && location.href!== "about:blank"'),'page loaded');}
 async function click(expression,label){await until(()=>evalPage('Boolean('+expression+')'),label);await evalPage('('+expression+').click();true');}
+
+async function checkVisibleThumbnails(label){
+  const stats=await until(async()=>{const value=await evalPage(visibleThumbnailExpression);return value.count>0&&value.loaded===value.count?value:false;},label,90000);
+  assert.equal(stats.failed,0,label+' failed thumbnail');
+  assert(stats.maxBusy<=2,label+' repeated busy response: '+JSON.stringify(stats));
+  console.log('PASS '+label+' '+JSON.stringify(stats));
+}
 const label=(a,b)=>'Array.from(document.querySelectorAll('+JSON.stringify(a)+')).find(x=>x.textContent.trim().includes('+JSON.stringify(b)+'))';
 try{
  await call('Page.enable');await call('Runtime.enable');
@@ -81,25 +89,27 @@ try{
  await navigate(sortedUrl);await until(()=>evalPage('!!document.querySelector("[data-server-sort=code-desc][aria-current=true]")'),'server sort state');
  const codes=await evalPage('Array.from(document.querySelectorAll(".mc-card .mc-meta bdi:first-child")).map(e=>e.textContent)');
  assert.deepEqual(codes,[...codes].sort().reverse(),'server code descending');
- const categoryUrl=await evalPage('document.querySelector("[data-server-category=\"1\"]").href');
- await navigate(categoryUrl);await until(()=>evalPage('!!document.querySelector("[data-server-category=\"1\"][aria-current=true]")'),'server category state');
+  const categorySelector='[data-server-category="1"]';
+  const selectedCategorySelector=categorySelector+'[aria-current=true]';
+  const categoryUrl=await evalPage(browserQuery(categorySelector)+'.href');
+  await navigate(categoryUrl);await until(()=>evalPage('!!'+browserQuery(selectedCategorySelector)),'server category state');
  assert.equal(await evalPage('new Set(Array.from(document.querySelectorAll("[data-mandi-card]")).map(c=>c.dataset.category)).size'),1);
  await navigate(sortedUrl);await until(()=>evalPage('!!document.querySelector("[data-server-sort=code-desc][aria-current=true]")'),'restore unfiltered catalog');
  if(process.env.MANDI_BROWSER_SCREENSHOTS){
    fs.mkdirSync(process.env.MANDI_BROWSER_SCREENSHOTS,{recursive:true});
-   await until(()=>evalPage('Array.from(document.querySelectorAll(".mc-photo img[data-mandi-src]")).filter(i=>{const r=i.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0&&r.width>0}).every(i=>i.dataset.mediaState==="loaded")'),'Arabic visible thumbnails',90000);
+   await checkVisibleThumbnails("Arabic visible thumbnails");
    const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
    fs.writeFileSync(process.env.MANDI_BROWSER_SCREENSHOTS+'/catalog-ar.png',Buffer.from(shot.data,'base64'));
    await switchLanguage('en','English');
    await until(()=>evalPage('!!document.querySelector("#mandi-catalog [data-mandi-card]")'),'English screenshot catalog');
-   await until(()=>evalPage('Array.from(document.querySelectorAll(".mc-photo img[data-mandi-src]")).filter(i=>{const r=i.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0&&r.width>0}).every(i=>i.dataset.mediaState==="loaded")'),'English visible thumbnails',90000);
+   await checkVisibleThumbnails("English visible thumbnails");
    const enShot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
    fs.writeFileSync(process.env.MANDI_BROWSER_SCREENSHOTS+'/catalog-en.png',Buffer.from(enShot.data,'base64'));
    await switchLanguage('ar','Arabic');
    await until(()=>evalPage('!!document.querySelector("#mandi-catalog [data-mandi-card]")'),'Arabic catalog restored');
  }
  console.log('PASS PM-015 scoped preferences, presets, server sorting and category filtering');
- await until(()=>evalPage('Array.from(document.querySelectorAll(".mc-photo img[data-mandi-src]")).filter(i=>{const r=i.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0&&r.width>0}).every(i=>i.dataset.mediaState==="loaded")'),'visible thumbnails loaded without permanent busy fallback',90000);
+ await checkVisibleThumbnails("visible thumbnails loaded without permanent busy fallback");
  console.log('PASS PM-016 visible thumbnail recovery');
  // Viewport widths represent available CSS width; not a claim of real browser zoom.
  for(const [width,height] of [[1366,768],[1920,1080],[2560,1440],[1093,614]]){
