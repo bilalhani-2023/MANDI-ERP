@@ -70,6 +70,8 @@ function mandiCatalogInitPresentation() {
     var root = document.getElementById('mandi-catalog');
     if (!root || root.dataset.presentationReady === 'true') return;
     root.dataset.presentationReady = 'true';
+    root.addEventListener('click',event=>{const card=event.target.closest('[data-mandi-card]');if(!card||event.target.closest('a,button,input,select,textarea'))return;const trigger=card.querySelector('.mc-detail-trigger');if(trigger)mandiCatalogOpenDetails(trigger);});
+    root.querySelectorAll('.mc-name,.mc-meta bdi').forEach(el=>{el.title=el.textContent.trim();});
     root.querySelectorAll('.mc-photo img').forEach(img=>{
         const fallback=()=>{img.hidden=true;const label=img.parentElement.querySelector('.mc-image-fallback');if(label)label.hidden=false;};
         img.addEventListener('error',fallback,{once:true});
@@ -94,4 +96,27 @@ function mandiCatalogInitPresentation() {
     var density='comfortable';
     try { if (localStorage.getItem('mandi-catalog-density') === 'compact') density='compact'; } catch (_) {}
     mandiCatalogSetDensity(density,false);
+}
+
+/* INV-01E — preview already-authorized native card content, no extra data API. */
+function mandiCatalogOpenDetails(button) {
+    const root=button.closest('#mandi-catalog'), card=button.closest('[data-mandi-card]');
+    if(!root||!card||typeof HTMLDialogElement==='undefined')return;
+    let panel=root.querySelector('.mc-detail-panel');
+    if(!panel){
+        panel=document.createElement('dialog');panel.className='mc-detail-panel';
+        const head=document.createElement('div');head.className='mc-detail-head';
+        const title=document.createElement('strong');title.textContent=root.dir==='rtl'?'تفاصيل الصنف':'Item details';
+        const close=document.createElement('button');close.type='button';close.className='mc-link';close.textContent=root.dir==='rtl'?'إغلاق':'Close';close.addEventListener('click',()=>panel.close());
+        head.append(title,close);const content=document.createElement('div');content.className='mc-detail-content';
+        panel.append(head,content);root.append(panel);
+    }
+    const content=panel.querySelector('.mc-detail-content');content.replaceChildren();
+    // Do not copy hidden financial values into new unprotected elements.
+    // Clone native markup including observer classes and authorized links.
+    const body=card.querySelector('.mc-body').cloneNode(true);
+    body.querySelectorAll('.mc-detail-trigger').forEach(e=>e.remove());
+    // No duplicate network image request; show existing native item link for gallery.
+    content.append(body);
+    if(!panel.open)panel.showModal();
 }
