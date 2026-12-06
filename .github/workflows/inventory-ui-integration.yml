@@ -1,8 +1,7 @@
 name: Inventory UI integration candidate
 on:
   push:
-    branches: ['p0/inventory-ui-integration', 'p0/combined-acceptance']
-    paths: ['.github/workflows/inventory-ui-integration.yml', 'Source/ManagerServer/**', 'Source/MandiTests/ItemMetadata/**', 'scripts/test-inventory-ui-contrast.cjs', 'docs/audit/feature-register.json', 'scripts/start-local-development.ps1', 'scripts/security/check-public-exposure.py']
+    branches: ['p0/inventory-ui-integration', 'p0/combined-acceptance', 'preview/live-integration']
 concurrency:
   group: mandi-inventory-ui-integration-${{ github.ref }}
   cancel-in-progress: true

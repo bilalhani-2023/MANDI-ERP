@@ -6,7 +6,7 @@ umask 077
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 [[ "$(git remote get-url origin)" =~ (^|[:/])bilalhani-2023/MANDI-ERP(\.git)?$ ]] || { echo 'Unexpected repository.' >&2; exit 1; }
-[[ "$(git branch --show-current)" == p0/first-update-internal ]] || { echo 'Unexpected development branch.' >&2; exit 1; }
+[[ "$(git branch --show-current)" == preview/live-integration ]] || { echo 'Unexpected development branch.' >&2; exit 1; }
 command -v gh >/dev/null
 command -v dotnet >/dev/null
 dotnet --list-sdks | grep -q '^10\.'

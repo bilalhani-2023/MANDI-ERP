@@ -6,7 +6,7 @@ umask 077
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 [[ "$(git remote get-url origin)" =~ (^|[:/])bilalhani-2023/MANDI-ERP(\.git)?$ ]] || exit 1
-[[ "$(git branch --show-current)" == p0/first-update-internal ]] || exit 1
+[[ "$(git branch --show-current)" == preview/live-integration ]] || exit 1
 [[ -f "$root/Data/Development/.mandi-development" && "$(cat "$root/Data/Development/.mandi-development")" == synthetic-codespace-only ]] || { echo 'Existing synthetic data not confirmed; refusing startup.'; exit 1; }
 state="$root/.git/mandi-live"
 mkdir -p "$state"

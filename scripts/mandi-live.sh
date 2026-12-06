@@ -61,7 +61,7 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 [[ "${CODESPACES:-}" == true && -n "${CODESPACE_NAME:-}" ]]
 [[ "$(git remote get-url origin)" =~ (^|[:/])bilalhani-2023/MANDI-ERP(\.git)?$ ]]
-[[ "$(git branch --show-current)" == p0/first-update-internal ]]
+[[ "$(git branch --show-current)" == preview/live-integration ]]
 state="$root/.git/mandi-live"
 mkdir -p "$state"
 exec 9>"$state/lock"
@@ -94,11 +94,12 @@ active="$(git rev-parse HEAD)"
 failed=
 slot=0
 binary_commit="$active"
+last_started=unknown
 # Pin the policy code for this supervisor invocation; updates require a controlled restart.
 cp -- scripts/check-live-acceptance.cjs "$state/acceptance-check.cjs"
 node "$state/acceptance-check.cjs" --self-test
 status() {
-  printf '%s %s target=%s active=%s\n' "$(date -Is)" "$1" "$2" "$active" | tee "$state/status.tmp"
+  printf '%s %s target=%s active=%s checkout=%s last_update=%s\n' "$(date -Is)" "$1" "$2" "${binary_commit:-none}" "$active" "$last_started" | tee "$state/status.tmp"
   mv -f "$state/status.tmp" "$state/status.txt"
 }
 privacy() {
@@ -148,19 +149,20 @@ start() {
   for i in {1..30}; do
     kill -0 "$pid" 2>/dev/null || return 1
     code="$(probe "$2" || true)"
-    [[ "$code" =~ ^[23][0-9][0-9]$ ]] && return 0
+    if [[ "$code" =~ ^[23][0-9][0-9]$ ]]; then last_started="$(date -Is)"; return 0; fi
     sleep 1
   done
   return 1
 }
 # Only the separately authorized preview ref is eligible. A local checkout alone is not approval.
-git fetch --no-tags origin p0/first-update-internal || { status acceptance-unavailable "$active"; exit 1; }
+git fetch --no-tags origin preview/live-integration || { status acceptance-unavailable "$active"; exit 1; }
 target="$(git rev-parse FETCH_HEAD)"
 printf "%s\n" "$target" > "$state/latest.txt"
-[[ "$active" == "$target" ]] || { status checkout-not-promoted "$target"; exit 1; }
+git merge-base --is-ancestor "$active" "$target" || { status non-fast-forward "$target"; exit 1; }
+# Admission is checked before any build or checkout advancement; a pending head must not prevent recovery.
 if [[ -f "$state/last-good.txt" ]]; then
   read -r old_slot old_commit < "$state/last-good.txt"
-  if slot_ok "$old_slot" "$old_commit"; then slot="$old_slot"; binary_commit="$old_commit"; fi
+  if slot_ok "$old_slot" "$old_commit" && ci_admitted "$old_commit"; then slot="$old_slot"; binary_commit="$old_commit"; fi
 fi
 if [[ "$binary_commit" == "$active" ]] && slot_ok "$slot" "$active" && ci_admitted "$active"; then
   start "$slot" "$active" || { status startup-failed "$active"; exit 1; }
@@ -169,7 +171,7 @@ else
   # Cold-start recovery can use the previously admitted, integrity-checked slot,
   # not an untested local checkout. Never replace the data directory.
   prior_valid=0
-  if slot_ok "$slot" "$binary_commit" && git merge-base --is-ancestor "$binary_commit" "$active"; then prior_valid=1; fi
+  if slot_ok "$slot" "$binary_commit" && ci_admitted "$binary_commit" && git merge-base --is-ancestor "$binary_commit" "$active"; then prior_valid=1; fi
   next=$((1-slot))
   if ! ci_admitted "$active"; then
     (( prior_valid == 1 )) || { status acceptance-blocked "$active"; exit 1; }
@@ -232,13 +234,13 @@ while sleep 60; do
   fi
   if (( health_failures > 0 )); then status running "$active"; fi
   health_failures=0
-  git fetch --no-tags origin p0/first-update-internal || continue
+  git fetch --no-tags origin preview/live-integration || continue
   target="$(git rev-parse FETCH_HEAD)"
   printf "%s\n" "$target" > "$state/latest.tmp"
   mv -f "$state/latest.tmp" "$state/latest.txt"
   # Every activation, including assets-only changes, must have exact-commit evidence.
   if ! ci_admitted "$target"; then status acceptance-blocked "$target"; continue; fi
-  [[ "$target" != "$active" && "$target" != "$failed" ]] || continue
+  [[ "$target" != "$binary_commit" && "$target" != "$failed" ]] || continue
   [[ -z "$(git status --porcelain --untracked-files=no)" ]] || continue
   git merge-base --is-ancestor "$active" "$target" || { status non-fast-forward "$target"; continue; }
   next=$((1-slot))
@@ -247,7 +249,7 @@ while sleep 60; do
     failed="$target"; status build-failed "$target"; continue
   fi
   # Revalidate the approved ref and exact-commit tests after compilation.
-  if ! git fetch --no-tags origin p0/first-update-internal ||
+  if ! git fetch --no-tags origin preview/live-integration ||
      [[ "$(git rev-parse FETCH_HEAD)" != "$target" ]] || ! ci_admitted "$target"; then
     status acceptance-blocked "$target"; continue
   fi

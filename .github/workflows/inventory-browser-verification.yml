@@ -1,8 +1,7 @@
 name: Inventory browser verification (synthetic loopback)
 on:
   push:
-    branches: ['p0/inventory-ui-integration', 'p0/combined-acceptance']
-    paths: ['.github/workflows/inventory-browser-verification.yml','scripts/verify-inventory-browser.mjs','Source/ManagerServer/**','Source/MandiTests/InventoryPersistence/**', 'scripts/start-local-development.ps1', 'docs/audit/feature-register.json', 'scripts/security/check-public-exposure.py']
+    branches: ['p0/inventory-ui-integration', 'p0/combined-acceptance', 'preview/live-integration']
 permissions:
   contents: read
 jobs:

@@ -1,7 +1,7 @@
 // Fail-closed, exact-commit CI admission. No network or credentials in this checker.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const required=[442566804,442845324,442530159,442869444];
-const allowed=new Set(['p0/combined-acceptance','p0/first-update-internal']);
+const allowed=new Set(['p0/combined-acceptance','p0/first-update-internal','preview/live-integration']);
 const sha=/^[0-9a-f]{40}$/;
 function verify(commit,data){
  if(!sha.test(commit)||!data||!Array.isArray(data.workflow_runs)||data.total_count!==data.workflow_runs.length||data.workflow_runs.length>100)return false;
@@ -17,6 +17,7 @@ if(process.argv[2]==='--self-test'){
  const commit='a'.repeat(40);
  const sample=()=>({total_count:4,workflow_runs:required.map((workflow_id,i)=>({workflow_id,id:i+100,run_attempt:1,head_sha:commit,event:'push',head_branch:'p0/combined-acceptance',status:'completed',conclusion:'success'}))});
  assert(verify(commit,sample()));
+ const preview=sample();for(const r of preview.workflow_runs)r.head_branch='preview/live-integration';assert(verify(commit,preview));
  for(const change of [
   d=>d.workflow_runs.pop(),
   d=>{d.workflow_runs[0].head_sha='b'.repeat(40)},
