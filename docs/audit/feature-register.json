@@ -2174,10 +2174,41 @@
       "files": [
         "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
         "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
-        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css"
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css",
+        "Source/ManagerServer/Globalization/Strings.cs",
+        "Source/ManagerServer/Assets/Translations/ar.json",
+        "Source/ManagerServer/Assets/Translations/en.json",
+        "Source/ManagerServer/HttpHandlers/Template.cs",
+        "Source/ManagerServer/Model/MandiMeasurementUnit.cs",
+        "Source/ManagerServer/Model/MandiInventoryCategory.cs",
+        "Source/ManagerServer/Model/InventoryItem.cs",
+        "Source/ManagerServer/Core/MandiItemMetadata.cs",
+        "Source/ManagerServer/Core/MandiCategoryRules.cs",
+        "Source/ManagerServer/Core/MandiLinePackaging.cs",
+        "Source/ManagerServer/Core/MandiInventoryGuard.cs",
+        "Source/ManagerServer/Core/MandiCommitmentGuard.cs",
+        "Source/ManagerServer/Core/MandiGalleryStorage.cs",
+        "Source/ManagerServer/Core/MandiProductionNumber.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItemForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/MandiInventoryPhoto.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/NakedVueForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiMeasurementUnits/MandiMeasurementUnitForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiMeasurementUnits/MandiMeasurementUnits.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiInventoryCategories/MandiInventoryCategoryForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiInventoryCategories/MandiInventoryCategories.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/wwwroot/resources/select2vue/select2vue.js",
+        "scripts/check-mandi-localization.cjs",
+        "Source/MandiTests/ItemMetadata/Program.cs",
+        ".github/workflows/inventory-ui-integration.yml"
       ],
       "implementationCommits": [
-        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+        "19bac85e871a2e8f6230aff554cefe07e061fe93",
+        "7f6378276dccbdfd94bf500d7a7652bcdbf404a3",
+        "5459c96dd1480c6c82d614233981a49a3bff047c",
+        "583d260aa9f560c704fa3feaaa4470b78fdd97cc",
+        "22fd87f220dbd9101a29b7a9fb312972c52fe5be"
       ],
       "testEvidence": [
         {
@@ -2186,15 +2217,48 @@
           "run": 47594237098,
           "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
           "coverage": "البناء فقط"
+        },
+        {
+          "commit": "7f6378276dccbdfd94bf500d7a7652bcdbf404a3",
+          "run": 47634050331,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634050331",
+          "coverage": "Build and existing ItemMetadata regression passed",
+          "result": "partial-pass"
+        },
+        {
+          "commit": "5459c96dd1480c6c82d614233981a49a3bff047c",
+          "run": 47634199338,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634199338",
+          "coverage": "Build and existing ItemMetadata regression passed",
+          "result": "partial-pass"
+        },
+        {
+          "commit": "22fd87f220dbd9101a29b7a9fb312972c52fe5be",
+          "run": 47634408182,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634408182",
+          "coverage": "Native resource parity, format placeholders, targeted literal scan, JS VM resource lookup, and JS syntax check passed",
+          "result": "partial-pass"
         }
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "اختبار RTL/LTR والترجمة الكردية والعملات والضرائب"
+        "Finish native-language-switch test run if pending; correct failures",
+        "Audit remaining custom modules and user-facing English-only labels, report/permission/notification coverage; targeted scan not exhaustive",
+        "Verify actual running app AR/EN, RTL/LTR, number/date culture and print/PDF, settings and preference preservation",
+        "Review localized client templates and HTML encoding; no accounting or security changes accepted without relevant regression",
+        "P0 closure, promotion, verified preview commit, separate independent and owner approvals"
       ],
       "independentApproval": null,
       "ownerApproval": null,
-      "liveCommit": null
+      "liveCommit": null,
+      "executionState": "Partially Implemented",
+      "pendingRun": {
+        "id": 47634408182,
+        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634408182",
+        "commit": "22fd87f220dbd9101a29b7a9fb312972c52fe5be",
+        "status": "in_progress",
+        "conclusion": null
+      }
     },
     {
       "id": "GF-112",
@@ -3594,7 +3658,7 @@
       "requirement": "Native measurement units icon",
       "acceptance": "Settings and sidebar resolve same registered icon; native sizing/alignment and interaction verified in browser",
       "scope": "active-inventory",
-      "status": "code-saved",
+      "status": "partial-evidence",
       "executionState": "Partially Implemented",
       "parents": [
         "INV-04",
@@ -3617,12 +3681,15 @@
       "implementationCommits": [
         "c9f9df07e18291a11f20605209216a9e08b8987d"
       ],
-      "testEvidence": [],
-      "pendingRun": {
-        "id": 47633370733,
-        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
-        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
-      },
+      "testEvidence": [
+        {
+          "commit": "c9f9df07e18291a11f20605209216a9e08b8987d",
+          "run": 47633370733,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+          "coverage": "Focused native icon, authorized count, token contrast and registry label checks passed; no actual browser/HTTP acceptance",
+          "result": "partial-pass"
+        }
+      ],
       "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
       "remaining": [
         "Native icon registry resolves fa-ruler-combined",
@@ -3638,7 +3705,7 @@
       "requirement": "Authorized native measurement units counter",
       "acceptance": "Display current business authorized count including zero; refresh after committed changes; no disclosure to unauthorized user",
       "scope": "active-inventory",
-      "status": "code-saved",
+      "status": "partial-evidence",
       "executionState": "Partially Implemented",
       "parents": [
         "INV-04",
@@ -3662,12 +3729,15 @@
       "implementationCommits": [
         "c9f9df07e18291a11f20605209216a9e08b8987d"
       ],
-      "testEvidence": [],
-      "pendingRun": {
-        "id": 47633370733,
-        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
-        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
-      },
+      "testEvidence": [
+        {
+          "commit": "c9f9df07e18291a11f20605209216a9e08b8987d",
+          "run": 47633370733,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+          "coverage": "Focused native icon, authorized count, token contrast and registry label checks passed; no actual browser/HTTP acceptance",
+          "result": "partial-pass"
+        }
+      ],
       "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
       "remaining": [
         "Native GetCount on independent synthetic states; zero, one, changed count, denied null",
@@ -3683,7 +3753,7 @@
       "requirement": "Typography and contrast",
       "acceptance": "Preserve brand palette and print/PDF; readable AR/EN and actual enabled/disabled contrast AA; observer protections unchanged",
       "scope": "active-inventory",
-      "status": "code-saved",
+      "status": "partial-evidence",
       "executionState": "Partially Implemented",
       "parents": [
         "INV-26",
@@ -3708,12 +3778,15 @@
       "implementationCommits": [
         "c9f9df07e18291a11f20605209216a9e08b8987d"
       ],
-      "testEvidence": [],
-      "pendingRun": {
-        "id": 47633370733,
-        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
-        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
-      },
+      "testEvidence": [
+        {
+          "commit": "c9f9df07e18291a11f20605209216a9e08b8987d",
+          "run": 47633370733,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+          "coverage": "Focused native icon, authorized count, token contrast and registry label checks passed; no actual browser/HTTP acceptance",
+          "result": "partial-pass"
+        }
+      ],
       "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
       "remaining": [
         "WCAG token contrast numeric checks",
@@ -3729,7 +3802,7 @@
       "requirement": "Custom inventory module integration audit",
       "acceptance": "Every applicable contract field verified for Units, Categories, Items, Cards, Details and Settings; N/A explicit",
       "scope": "active-inventory",
-      "status": "code-saved",
+      "status": "partial-evidence",
       "executionState": "Partially Implemented",
       "parents": [
         "INV-01",
@@ -3754,25 +3827,87 @@
         "Source/ManagerServer/Globalization/Strings.cs",
         "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiMeasurementUnits/MandiMeasurementUnits.cs",
         "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiInventoryCategories/MandiInventoryCategories.cs",
-        "Source/MandiTests/ItemMetadata/Program.cs"
+        "Source/MandiTests/ItemMetadata/Program.cs",
+        "Source/ManagerServer/Assets/Translations/ar.json",
+        "Source/ManagerServer/Assets/Translations/en.json",
+        "Source/ManagerServer/HttpHandlers/Template.cs",
+        "Source/ManagerServer/Model/MandiMeasurementUnit.cs",
+        "Source/ManagerServer/Model/MandiInventoryCategory.cs",
+        "Source/ManagerServer/Model/InventoryItem.cs",
+        "Source/ManagerServer/Core/MandiItemMetadata.cs",
+        "Source/ManagerServer/Core/MandiCategoryRules.cs",
+        "Source/ManagerServer/Core/MandiLinePackaging.cs",
+        "Source/ManagerServer/Core/MandiInventoryGuard.cs",
+        "Source/ManagerServer/Core/MandiCommitmentGuard.cs",
+        "Source/ManagerServer/Core/MandiGalleryStorage.cs",
+        "Source/ManagerServer/Core/MandiProductionNumber.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItemForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/MandiInventoryPhoto.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/NakedVueForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiMeasurementUnits/MandiMeasurementUnitForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiInventoryCategories/MandiInventoryCategoryForm.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/wwwroot/resources/select2vue/select2vue.js",
+        "scripts/check-mandi-localization.cjs",
+        ".github/workflows/inventory-ui-integration.yml"
       ],
       "implementationCommits": [
-        "c9f9df07e18291a11f20605209216a9e08b8987d"
+        "c9f9df07e18291a11f20605209216a9e08b8987d",
+        "7f6378276dccbdfd94bf500d7a7652bcdbf404a3",
+        "5459c96dd1480c6c82d614233981a49a3bff047c",
+        "583d260aa9f560c704fa3feaaa4470b78fdd97cc",
+        "22fd87f220dbd9101a29b7a9fb312972c52fe5be"
       ],
-      "testEvidence": [],
-      "pendingRun": {
-        "id": 47633370733,
-        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
-        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
-      },
+      "testEvidence": [
+        {
+          "commit": "c9f9df07e18291a11f20605209216a9e08b8987d",
+          "run": 47633370733,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+          "coverage": "Focused native icon, authorized count, token contrast and registry label checks passed; no actual browser/HTTP acceptance",
+          "result": "partial-pass"
+        },
+        {
+          "commit": "7f6378276dccbdfd94bf500d7a7652bcdbf404a3",
+          "run": 47634050331,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634050331",
+          "coverage": "Build and existing ItemMetadata regression passed",
+          "result": "partial-pass"
+        },
+        {
+          "commit": "5459c96dd1480c6c82d614233981a49a3bff047c",
+          "run": 47634199338,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634199338",
+          "coverage": "Build and existing ItemMetadata regression passed",
+          "result": "partial-pass"
+        },
+        {
+          "commit": "22fd87f220dbd9101a29b7a9fb312972c52fe5be",
+          "run": 47634408182,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634408182",
+          "coverage": "Native resource parity, format placeholders, targeted literal scan, JS VM resource lookup, and JS syntax check passed",
+          "result": "partial-pass"
+        }
+      ],
       "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
       "remaining": [
-        "Native icon and AR/EN registry label tests",
-        "Complete module-by-module integration audit and actual HTTP/visual/permission evidence; form fields/status localization remains unverified"
+        "Finish native-language-switch test run if pending; correct failures",
+        "Audit remaining custom modules and user-facing English-only labels, report/permission/notification coverage; targeted scan not exhaustive",
+        "Verify actual running app AR/EN, RTL/LTR, number/date culture and print/PDF, settings and preference preservation",
+        "Review localized client templates and HTML encoding; no accounting or security changes accepted without relevant regression",
+        "P0 closure, promotion, verified preview commit, separate independent and owner approvals"
       ],
       "independentApproval": null,
       "ownerApproval": null,
-      "liveCommit": null
+      "liveCommit": null,
+      "pendingRun": {
+        "id": 47634408182,
+        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634408182",
+        "commit": "22fd87f220dbd9101a29b7a9fb312972c52fe5be",
+        "status": "in_progress",
+        "conclusion": null
+      }
     },
     {
       "id": "UI-05",
@@ -3780,8 +3915,8 @@
       "requirement": "Individual integration verification",
       "acceptance": "All UI-01..04 applicable checks pass, P0 closed, preview and accounting integrity verified",
       "scope": "active-inventory",
-      "status": "code-saved",
-      "executionState": "In Progress",
+      "status": "partial-evidence",
+      "executionState": "Partially Implemented",
       "parents": [
         "CARD-12",
         "INV-28",
@@ -3804,25 +3939,88 @@
         "Source/MandiTests/ItemMetadata/Program.cs",
         "scripts/test-inventory-ui-contrast.cjs",
         ".github/workflows/inventory-ui-integration.yml",
-        "Source/MandiTests/ItemMetadata/Program.cs"
+        "Source/ManagerServer/Globalization/Strings.cs",
+        "Source/ManagerServer/Assets/Translations/ar.json",
+        "Source/ManagerServer/Assets/Translations/en.json",
+        "Source/ManagerServer/HttpHandlers/Template.cs",
+        "Source/ManagerServer/Model/MandiMeasurementUnit.cs",
+        "Source/ManagerServer/Model/MandiInventoryCategory.cs",
+        "Source/ManagerServer/Model/InventoryItem.cs",
+        "Source/ManagerServer/Core/MandiItemMetadata.cs",
+        "Source/ManagerServer/Core/MandiCategoryRules.cs",
+        "Source/ManagerServer/Core/MandiLinePackaging.cs",
+        "Source/ManagerServer/Core/MandiInventoryGuard.cs",
+        "Source/ManagerServer/Core/MandiCommitmentGuard.cs",
+        "Source/ManagerServer/Core/MandiGalleryStorage.cs",
+        "Source/ManagerServer/Core/MandiProductionNumber.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItemForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/MandiInventoryPhoto.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/NakedVueForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiMeasurementUnits/MandiMeasurementUnitForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiMeasurementUnits/MandiMeasurementUnits.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiInventoryCategories/MandiInventoryCategoryForm.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiInventoryCategories/MandiInventoryCategories.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/wwwroot/resources/select2vue/select2vue.js",
+        "scripts/check-mandi-localization.cjs"
       ],
       "implementationCommits": [
-        "c9f9df07e18291a11f20605209216a9e08b8987d"
+        "c9f9df07e18291a11f20605209216a9e08b8987d",
+        "7f6378276dccbdfd94bf500d7a7652bcdbf404a3",
+        "5459c96dd1480c6c82d614233981a49a3bff047c",
+        "583d260aa9f560c704fa3feaaa4470b78fdd97cc",
+        "22fd87f220dbd9101a29b7a9fb312972c52fe5be"
       ],
-      "testEvidence": [],
-      "pendingRun": {
-        "id": 47633370733,
-        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
-        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
-      },
+      "testEvidence": [
+        {
+          "commit": "c9f9df07e18291a11f20605209216a9e08b8987d",
+          "run": 47633370733,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+          "coverage": "Focused native icon, authorized count, token contrast and registry label checks passed; no actual browser/HTTP acceptance",
+          "result": "partial-pass"
+        },
+        {
+          "commit": "7f6378276dccbdfd94bf500d7a7652bcdbf404a3",
+          "run": 47634050331,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634050331",
+          "coverage": "Build and existing ItemMetadata regression passed",
+          "result": "partial-pass"
+        },
+        {
+          "commit": "5459c96dd1480c6c82d614233981a49a3bff047c",
+          "run": 47634199338,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634199338",
+          "coverage": "Build and existing ItemMetadata regression passed",
+          "result": "partial-pass"
+        },
+        {
+          "commit": "22fd87f220dbd9101a29b7a9fb312972c52fe5be",
+          "run": 47634408182,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634408182",
+          "coverage": "Native resource parity, format placeholders, targeted literal scan, JS VM resource lookup, and JS syntax check passed",
+          "result": "partial-pass"
+        }
+      ],
       "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
       "remaining": [
-        "Focused existing ItemMetadata test runner",
-        "Real HTTP browser, responsive, print, accounting regression, actual preview commit, independent and owner approval"
+        "Finish native-language-switch test run if pending; correct failures",
+        "Audit remaining custom modules and user-facing English-only labels, report/permission/notification coverage; targeted scan not exhaustive",
+        "Verify actual running app AR/EN, RTL/LTR, number/date culture and print/PDF, settings and preference preservation",
+        "Review localized client templates and HTML encoding; no accounting or security changes accepted without relevant regression",
+        "P0 closure, promotion, verified preview commit, separate independent and owner approvals"
       ],
       "independentApproval": null,
       "ownerApproval": null,
-      "liveCommit": null
+      "liveCommit": null,
+      "pendingRun": {
+        "id": 47634408182,
+        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47634408182",
+        "commit": "22fd87f220dbd9101a29b7a9fb312972c52fe5be",
+        "status": "in_progress",
+        "conclusion": null
+      }
     }
   ],
   "traceabilityEvidence": [
@@ -3881,7 +4079,26 @@
       "Module Integration Contract"
     ],
     "resources": "Existing free resources only, no new installers or paid dependencies, synthetic test data only, preserve current 405 items. No unrelated module work before inventory acceptance.",
-    "resume": "P0-MEDIA remains open; isolated UI candidate may be tested independently, no promotion until gate and relevant checks passed."
+    "resume": "P0-MEDIA remains open; isolated UI candidate may be tested independently, no promotion until gate and relevant checks passed.",
+    "localizationGate": {
+      "mandatory": true,
+      "referenceIds": [
+        "GF-111",
+        "UI-04",
+        "UI-05",
+        "CARD-12"
+      ],
+      "nativeResources": [
+        "Source/ManagerServer/Globalization/Strings.cs",
+        "Source/ManagerServer/Assets/Translations/ar.json",
+        "Source/ManagerServer/Assets/Translations/en.json"
+      ],
+      "candidateBranch": "p0/inventory-ui-integration",
+      "candidateCommit": "22fd87f220dbd9101a29b7a9fb312972c52fe5be",
+      "checker": "scripts/check-mandi-localization.cjs",
+      "policy": "No new hardcoded user-facing strings. Native AR/EN keys, parity, formatting placeholders, actual browser language switching and RTL/LTR verification required. Never translate business-entered data or identifiers. Explicit technical exceptions only. Current automated coverage targeted, not a whole-project proof.",
+      "remaining": "P0 remains open; no live merge or acceptance."
+    }
   },
   "integrationAudit": {
     "status": "partial-source-review",
