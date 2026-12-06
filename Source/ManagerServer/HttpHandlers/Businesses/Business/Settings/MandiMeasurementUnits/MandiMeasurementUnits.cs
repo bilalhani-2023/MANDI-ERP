@@ -5,7 +5,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.Settings.MandiMeasureme
 {
     [ProtoContract]
     [NamespaceEntry]
-    [Title(nameof(ManagerServer.Globalization.Strings.MandiMeasurementUnits))]
+    [Title(nameof(ManagerServer.Globalization.Strings.MandiMeasurementUnitsRegister))]
     [NewButton(nameof(ManagerServer.Globalization.Strings.MandiNewMeasurementUnit))]
     internal sealed class MandiMeasurementUnits : PersistentObjectTable<MandiMeasurementUnit>
     {

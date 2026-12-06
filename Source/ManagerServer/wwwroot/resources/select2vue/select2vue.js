@@ -536,7 +536,7 @@ Vue.component('mandi-packaging-line',{
       <span v-if="line.MandiPackageName">{{line.MandiPackageQuantity}} {{line.MandiPackageName}} × {{line.MandiPackageFactor}} {{line.MandiPackageBaseUnit}}${mandiText("MandiPriceBaseUnit"," — Price per base unit")}</span>
       <button v-if="line.MandiPackageName" type="button" class="btn btn-outline" @click="clear">${mandiText("MandiRemoveConversion","Remove conversion")}</button>
       <template v-if="open"><select class="form-control" style="width:auto" v-model="selected"><option disabled value="">${mandiText("MandiChooseUnit","Choose unit")}</option><option v-for="(u,i) in units" :key="i" :value="String(i)">{{u.MandiUnitName}} = {{u.MandiFactor}} {{line.Item.UnitName}}</option></select><input class="form-control" style="width:90px" inputmode="decimal" v-model="quantity" aria-label="${mandiText("MandiPackagingQuantity","Package quantity")}"><button type="button" class="btn btn-outline" :disabled="selected===''" @click="apply">${mandiText("MandiApply","Apply")}</button></template>
-      <span v-if="error" role="alert" style="color:#991b1b">{{error}}</span><span v-if="stale" role="alert" style="color:#991b1b">الكمية تغيرت: أعد ${mandiText("MandiApply","Apply")} التحويل أو أزله قبل الحفظ.</span>
+      <span v-if="error" role="alert" style="color:#991b1b">{{error}}</span><span v-if="stale" role="alert" style="color:#991b1b">${mandiText("MandiQuantityChanged","Quantity changed: reapply or remove the conversion before saving.")}</span>
     </div>`
 });
 

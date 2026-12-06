@@ -32,7 +32,7 @@ namespace ManagerServer
                 .Where(g => g.Count() > 1 && (g.Any(x => x is ApplicationData.CreateOrUpdateAction a && a.Object is Transaction)
                     || business.SingleOrDefault(g.Key) is Transaction));
             if (duplicateKeys.Any())
-                throw new BadRequestException("لا يمكن إنشاء أو تعديل أو حذف المستند نفسه أكثر من مرة ضمن عملية حفظ واحدة.");
+                throw new BadRequestException(ManagerServer.Globalization.Strings.MandiDuplicateDocument);
             var keys = actions.Select(x => x.Key).ToHashSet();
             if (changed.Length == 0 && !keys.Any(k => business.SingleOrDefault(k) is Transaction))
                 return;
@@ -46,9 +46,9 @@ namespace ManagerServer
             // Match the QtyOwned aggregation used by the Inventory Items screen.
             var ownedBefore = original.Where(IsOwned).ToArray();
             var ownedAdded = proposed.Where(IsOwned).ToArray();
-            Check(ownedBefore, ownedAdded, keys, x => x.Qty ?? 0m, false, "الكمية المملوكة");
+            Check(ownedBefore, ownedAdded, keys, x => x.Qty ?? 0m, false, ManagerServer.Globalization.Strings.MandiOwnedQuantity);
             Check(Physical(original).ToArray(), Physical(proposed).ToArray(), keys,
-                x => x.QtyOnHand, true, "الكمية في المخزن");
+                x => x.QtyOnHand, true, ManagerServer.Globalization.Strings.MandiWarehouseQuantity);
             // Additional company-wide commitment protection; not a warehouse allocation.
             MandiCommitmentGuard.Validate(business, actions, allOriginal, proposed, keys);
         }
@@ -88,9 +88,9 @@ namespace ManagerServer
                     if (newBalance < 0m && newBalance < oldBalance)
                     {
                         var line = newLines.Concat(oldLines).First();
-                        var location = byLocation ? (line.InventoryLocation?.Name ?? "بدون موقع محدد") : "إجمالي الشركة";
+                        var location = byLocation ? (line.InventoryLocation?.Name ?? ManagerServer.Globalization.Strings.MandiNoLocation) : ManagerServer.Globalization.Strings.MandiCompanyTotal;
                         throw new BadRequestException(
-                            $"المخزون غير كافٍ: {line.InventoryItem.NameWithCode}\nالمخزن: {location}\nنوع الرصيد: {label}\nالتاريخ: {day:yyyy-MM-dd}\nالرصيد قبل التعديل في ذلك التاريخ: {oldBalance}\nالرصيد المتوقع: {newBalance}\nالعجز المتوقع: {-newBalance}\nلم تحفظ العملية. عدّل الصنف أو استبعده ثم أعد الحفظ.");
+                            string.Format(System.Globalization.CultureInfo.CurrentCulture, ManagerServer.Globalization.Strings.MandiNegativeStockMessage, line.InventoryItem.NameWithCode, location, label, day, oldBalance, newBalance, -newBalance));
                     }
                 }
             }

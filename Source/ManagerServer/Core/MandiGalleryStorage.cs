@@ -43,14 +43,14 @@ internal static class MandiGalleryStorage
     {
         images ??= Array.Empty<byte[]>();
         if (action != "add") {
-            if (images.Length != 0) throw new BadRequestException("طلب صور غير صحيح.");
+            if (images.Length != 0) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiInvalidImageRequest);
             return Array.Empty<PreparedPhoto>();
         }
         if (images.Length < 1 || images.Length > MaxBatch || images.Sum(x => (long)(x?.Length ?? 0)) > MaxBatchBytes)
-            throw new BadRequestException("اختر حتى أربع صور في المرة الواحدة.");
+            throw new BadRequestException(ManagerServer.Globalization.Strings.MandiFourImages);
         return images.Select(bytes => {
             var prepared = MandiImageValidation.Prepare(bytes);
-            if (prepared.Type == null) throw new BadRequestException("إحدى الصور غير صالحة أو تتجاوز الحجم أو الأبعاد المسموحة. لم تحفظ أي صورة.");
+            if (prepared.Type == null) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiInvalidImage);
             return new PreparedPhoto(bytes, prepared.Type, prepared.Preview);
         }).ToArray();
     }
@@ -95,12 +95,12 @@ internal static class MandiGalleryStorage
             if (promotion == null || row == null || row.Key != promotion.Key || row.Timestamp != promotion.Timestamp ||
                 (primary?.Timestamp ?? 0) != promotion.PrimaryTimestamp ||
                 !row.Content.SequenceEqual(promotion.Image.Bytes))
-                throw new BadRequestException("تغيرت الصورة أثناء المعالجة. أعد المحاولة.");
+                throw new BadRequestException(ManagerServer.Globalization.Strings.MandiImageChanged);
         }
         void Audit(string operation, Guid key) => tx.Insert(new ApplicationData.MandiItemPhotoAudit { Key = Guid.CreateVersion7(), Item = item, Photo = key, Action = operation, User = user ?? string.Empty, Timestamp = DateTime.UtcNow.Ticks });
         if (action == "add") {
             if (List(db,item).Length + images.Length - (primary == null ? 1 : 0) > MaxSecondary)
-                throw new BadRequestException("بلغت الحد الأقصى للصور الإضافية (12). لم تحفظ أي صورة.");
+                throw new BadRequestException(ManagerServer.Globalization.Strings.MandiGalleryLimit);
             for (int i=0;i<images.Length;i++) {
                 var time=DateTime.UtcNow.Ticks;
                 if (primary == null) {
@@ -116,7 +116,7 @@ internal static class MandiGalleryStorage
             }
         } else if (action == "primary" || action == "delete") {
             var row=Read(db,item,photo);
-            if (row == null) throw new BadRequestException("الصورة غير موجودة ضمن هذا الصنف.");
+            if (row == null) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiImageNotInItem);
             if (action == "primary") {
                 EnsureSnapshot(row);
                 tx.Delete<ApplicationData.MandiItemPhoto>(row.Key);
@@ -128,20 +128,20 @@ internal static class MandiGalleryStorage
                 Audit("promote-primary",row.Key); changed=true;
             } else { tx.Delete<ApplicationData.MandiItemPhoto>(row.Key); Audit("delete-secondary",row.Key); }
         } else if (action == "delete-primary") {
-            if (photo != Guid.Empty || primary == null) throw new BadRequestException("لا توجد صورة رئيسية.");
+            if (photo != Guid.Empty || primary == null) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiNoPrimaryImage);
             var next=promotion == null || promotion.Key == Guid.Empty ? null : Read(db,item,promotion.Key);
             if (next != null) {
                 EnsureSnapshot(next);
                 SavePrimary(promotion.Image);
                 tx.Delete<ApplicationData.MandiItemPhoto>(next.Key); Audit("promote-after-delete",next.Key);
             } else {
-                if (promotion != null && primary.Timestamp != promotion.PrimaryTimestamp) throw new BadRequestException("تغيرت الصورة أثناء المعالجة. أعد المحاولة.");
-                if (List(db,item).Length>0) throw new BadRequestException("احذف الصور الإضافية التالفة أو عيّن صورة سليمة أولاً.");
+                if (promotion != null && primary.Timestamp != promotion.PrimaryTimestamp) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiImageChanged);
+                if (List(db,item).Length>0) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiInvalidSecondary);
                 tx.Delete<ApplicationData.Image>(item);
                 tx.Delete<ApplicationData.MandiPrimaryPreview>(item);
             }
             Audit("delete-primary",item); changed=true;
-        } else throw new BadRequestException("عملية غير معروفة.");
+        } else throw new BadRequestException(ManagerServer.Globalization.Strings.MandiUnknownOperation);
         tx.Commit(); return changed;
     }
 }
