@@ -68,6 +68,10 @@ try{
  assert.match(await evalPage('document.querySelector("#mandi-catalog").innerText'),/المتاح للبيع/);
  assert.deepEqual(await evalPage('Array.from(document.querySelectorAll(".mc-name")).map(e=>e.textContent)'),names,'business names unchanged after language switch');
  console.log('PASS browser inventory card labels and original item names preserved');
+ const detailAccess=await evalPage(`(()=>{const trigger=document.querySelector('#mandi-catalog .mc-detail-trigger');if(!trigger)return false;trigger.focus();trigger.click();const panel=document.querySelector('#mandi-catalog .mc-detail-panel');if(!panel||!panel.open)return false;const title=document.getElementById(panel.getAttribute('aria-labelledby'));const close=panel.querySelector('.mc-detail-head button');const valid=!!title&&!!title.textContent.trim()&&document.activeElement===close;close.click();return valid&&!panel.open;})()`);
+ assert(detailAccess,'accessible item detail dialog');
+ await until(()=>evalPage('document.activeElement?.classList.contains("mc-detail-trigger")===true'),'detail focus restoration');
+ console.log('PASS detail dialog accessible name, close control and restored trigger focus');
  // Viewport widths represent available CSS width; not a claim of real browser zoom.
  for(const [width,height] of [[1366,768],[1920,1080],[2560,1440],[1093,614]]){
    await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});

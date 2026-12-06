@@ -12439,7 +12439,7 @@
       "requirement": "Adaptive Card Architecture",
       "acceptance": "مكونات موحدة وتوكنز مركزية؛ RTL/LTR؛ لا قطع أو تداخل؛ استجابة لمساحة العرض",
       "scope": "active-inventory",
-      "status": "code-saved",
+      "status": "partial-evidence",
       "files": [
         "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
         "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
@@ -12448,7 +12448,8 @@
       ],
       "implementationCommits": [
         "648b46a6b8b9d15ff5fde3d65128c0387fa56d83",
-        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+        "19bac85e871a2e8f6230aff554cefe07e061fe93",
+        "ee6842b440a2194b550d4428b0f041ad282764db"
       ],
       "testEvidence": [
         {
@@ -12457,12 +12458,32 @@
           "run": 47594237098,
           "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
           "coverage": "البناء فقط؛ ليس قبول هندسة البطاقات"
+        },
+        {
+          "commit": "ee6842b440a2194b550d4428b0f041ad282764db",
+          "run": 47662335917,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47662335917",
+          "result": "partial-pass",
+          "coverage": "PM-012 exact commit native localization, contrast and metadata runner passed"
+        },
+        {
+          "commit": "ee6842b440a2194b550d4428b0f041ad282764db",
+          "run": 47662336024,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47662336024",
+          "result": "partial-pass",
+          "coverage": "PM-012 exact commit synthetic browser Debug/Release workflow passed"
+        },
+        {
+          "commit": "ee6842b440a2194b550d4428b0f041ad282764db",
+          "run": 47662336015,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47662336015",
+          "result": "partial-pass",
+          "coverage": "PM-012 exact commit structural traceability gate passed"
         }
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "PM-012 presentation extraction saved; exact-commit compile/browser and independent approval pending.",
-        "Full adaptive card acceptance and production security gate remain open."
+        "Full adaptive card acceptance, independent review and production security gate remain open."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -18074,7 +18095,7 @@
       "Module Integration Contract"
     ],
     "resources": "Existing free resources only, no new installers or paid dependencies, synthetic test data only, preserve current 405 items. No unrelated module work before inventory acceptance.",
-    "resume": "PM-012: independent low-risk presentation development on feature/pm-012-inv01-cards from c777fa23439b75173c68bcadc658663e4c4ef186. Stability/security continues separately. No merge, preview promotion, real data, release or COM-01 implementation without required approvals.",
+    "resume": "PM-013: preserve original strategic vision and provisional line crosswalk; continue PM-012 isolated INV-01 development and AUDIT-004 stability track. No future axis activation, merge, production data, release or COM-01 implementation without approvals.",
     "localizationGate": {
       "mandatory": true,
       "referenceIds": [
@@ -18134,6 +18155,13 @@
         "Require all applicable integration points verified on the accepted live commit, all mandatory children accepted, independent and owner approval."
       ],
       "scope": "All existing and future features; apply incrementally within approved inventory scope. Preserve all INV/GF/CARD/SEC IDs."
+    },
+    "vision2050": {
+      "source": "docs/vision/MANDI-ERP-VISION-2050.md",
+      "crosswalk": "docs/vision/vision-2050-crosswalk.json",
+      "axisCount": 30,
+      "requirementAssessment": "Evidence-based; unassessed is not missing; preserve original IDs and OMEGA 882.",
+      "activation": "Existing PM-012 gates unchanged."
     }
   },
   "integrationAudit": {

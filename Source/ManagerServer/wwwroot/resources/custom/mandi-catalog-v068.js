@@ -110,6 +110,7 @@ function mandiCatalogOpenDetails(button) {
         const head=document.createElement('div');head.className='mc-detail-head';
         const title=document.createElement('strong');title.textContent=mandiText("MandiItemDetails","Item details");
         const close=document.createElement('button');close.type='button';close.className='mc-link';close.textContent=mandiText("MandiClose","Close");close.addEventListener('click',()=>panel.close());
+        title.id='mandi-catalog-detail-title';panel.setAttribute('aria-labelledby',title.id);
         head.append(title,close);const content=document.createElement('div');content.className='mc-detail-content';
         panel.append(head,content);root.append(panel);
     }
@@ -120,5 +121,9 @@ function mandiCatalogOpenDetails(button) {
     body.querySelectorAll('.mc-detail-trigger').forEach(e=>e.remove());
     // No duplicate network image request; show existing native item link for gallery.
     content.append(body);
-    if(!panel.open)panel.showModal();
+    if(!panel.open){
+        panel.addEventListener('close',()=>{if(button.isConnected)button.focus();},{once:true});
+        panel.showModal();
+        panel.querySelector('.mc-detail-head button')?.focus();
+    }
 }
