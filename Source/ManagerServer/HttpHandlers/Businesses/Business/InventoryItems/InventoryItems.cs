@@ -56,8 +56,10 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             if (IsMandiVisual)
             {
                 if (!string.IsNullOrWhiteSpace(Term)) { MandiCatalogTerm = Term; Term = null; Skip = 0; }
-                PageSize = 50;
-                Skip = Math.Max(0, Skip / 50 * 50);
+                // Explicit bounded page sizes; never request unbounded ledger projections.
+                var size = PageSize ?? 100;
+                PageSize = size is 50 or 100 or 200 or 500 ? size : 100;
+                Skip = Math.Max(0, Skip / PageSize.Value * PageSize.Value);
             }
             base.InnerGet4(context);
         }
@@ -91,7 +93,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             if (!GetCurrentUserPermissions(Business).CanView(GetType().Namespace)) return;
             if (!IsMandiVisual)
             {
-                var catalog = new InventoryItems() { Business = Business, MandiVisualCatalog = true, PageSize = 50 };
+                var catalog = new InventoryItems() { Business = Business, MandiVisualCatalog = true, PageSize = 100 };
                 using (Div(@class: "card-header print:hidden"))
                 using (A(href: catalog.ToUrl(), @class: "btn btn-outline")) Write(Languages.IsRightToLeft() ? "عرض البطاقات" : "Visual catalog");
             }
@@ -214,6 +216,29 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             if (permissions.CanView(typeof(Settings.CustomFields.CustomFields).Namespace))
                 Write("<a class='mc-settings' data-mandi-category-fields href='" + E(new Settings.CustomFields.CustomFields() { Business = Business }.ToUrl()) + "'>" + T("إعدادات حقول التصنيف", "Category field settings") + "</a>");
             Write("</div><div class='mc-count'><span>" + T("نتائج التصفية:", "Filtered results:") + " <b id='mandi-card-count'>" + rows.Length + "</b> / " + rows.Length + "</span><span>" + T("عرض", "Showing") + " " + start + "–" + end + " / " + total + " · " + T("البحث الشامل بالاسم والرمز والوحدة يحافظ على البطاقات.", "Company search keeps the card view.") + "</span></div>");
+            // Keep pagination visible before the grid as well as in the native footer.
+            var currentSize = PageSize ?? 100;
+            var nav = (InventoryItems)MemberwiseClone();
+            nav.Skip = 0;
+            Write("<nav class='mc-page-nav' aria-label='" + T("عرض أصناف المخزون", "Inventory pagination") + "' style='display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 12px'><strong>" + T("عدد البطاقات:", "Cards per page:") + "</strong>");
+            foreach (var size in new[] { 50, 100, 200, 500 })
+            {
+                nav.PageSize = size;
+                var label = size == 500 && total <= 500 ? T("كل الأصناف", "All items") + " (" + total + ")" : size.ToString();
+                Write("<a class='mc-link" + (currentSize == size ? " mc-primary" : "") + "' href='" + E(nav.ToUrl()) + "'" + (currentSize == size ? " aria-current='true'" : "") + ">" + label + "</a>");
+            }
+            nav.PageSize = currentSize;
+            if (Skip > 0)
+            {
+                nav.Skip = Math.Max(0, Skip - currentSize);
+                Write("<a class='mc-link' href='" + E(nav.ToUrl()) + "'>" + T("السابق", "Previous") + "</a>");
+            }
+            if ((long)Skip + rows.Length < total && rows.Length > 0)
+            {
+                nav.Skip = Skip + currentSize;
+                Write("<a class='mc-link' href='" + E(nav.ToUrl()) + "'>" + T("التالي", "Next") + "</a>");
+            }
+            Write("<span>" + T("إجمالي نتائج المخزون:", "Total matching items:") + " <b>" + total + "</b></span></nav>");
             Write("<div class='mc-grid' data-layout='grid'>");
             for (int i = 0; i < rows.Length; i++)
             {
