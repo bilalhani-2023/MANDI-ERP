@@ -88,11 +88,18 @@
           "result": "fail",
           "coverage": "Gallery/build passed; handler test failed at authorized image assertion. Test used primary instead of secondary route key. Corrected test in 8a95f32f49f13a51b8a6cbd4419981471671809a; no runtime permission changes; rerun required.",
           "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47636757363"
+        },
+        {
+          "result": "partial-pass",
+          "commit": "8a95f32f49f13a51b8a6cbd4419981471671809a",
+          "run": 47637089452,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47637089452",
+          "coverage": "All workflow steps passed. Native synthetic media handler authorized secondary image, cross-company and cross-item denial, read-only mutation denial, origin/size rejection, 429 retry header and authorized multipart persistence. 28 inventory persistence cases passed. 16 MP JPEG 175.16 ms wall/172.80 ms CPU; 16 valid retry requests completed, 11 busy retries, 365.66 ms wall, peak process RSS 205971456 bytes. Direct handler context, not network/login middleware or actual Codespaces."
         }
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات ← فتح صنف اصطناعي ← الصور",
       "remaining": [
-        "Check corrected secondary gallery request tests 47637089452; native primary route and network/login testing still required.",
+        "Verify native primary route and actual network/login middleware, private Codespaces upload and running commit; direct secondary handler suite now passed.",
         "Independent source/security review of JPEG codec and malformed entropy/progressive/large compressed images; earlier dependency scan is not full security acceptance.",
         "Verify actual upload, refresh, rollback and accounting invariants in private Codespaces with synthetic data and running commit. No public port or live real data.",
         "Independent acceptance and owner acceptance remain separate; integrate compatible branches only after gate."
@@ -101,23 +108,16 @@
       "ownerApproval": null,
       "liveCommit": null,
       "executionState": "Partially Implemented",
-      "pendingRun": {
-        "id": 47637089452,
-        "commit": "8a95f32f49f13a51b8a6cbd4419981471671809a",
-        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47637089452",
-        "status": "in_progress",
-        "conclusion": null
-      },
       "integration": {
-        "review": "not-yet-reviewed",
+        "review": "targeted media and accounting evidence",
         "points": {
           "accounting": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "partial-evidence",
+            "reason": "Native concurrent gallery and ledger regression passed; full valuation comparison not covered."
           },
           "items": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "partial-evidence",
+            "reason": "Gallery operations preserve item and company linkage in synthetic tests."
           },
           "warehouses": {
             "state": "unreviewed",
@@ -152,8 +152,8 @@
             "reason": ""
           },
           "permissions": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "partial-evidence",
+            "reason": "Direct handler authorized and denied requests passed; login and native primary route outstanding."
           },
           "localization": {
             "state": "unreviewed",
@@ -168,8 +168,8 @@
             "reason": ""
           },
           "audit": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "partial-evidence",
+            "reason": "Gallery audit actor regression passed; full historical audit coverage pending."
           },
           "import-export": {
             "state": "unreviewed",
@@ -184,8 +184,8 @@
             "reason": ""
           },
           "backup-recovery-updates": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "partial-evidence",
+            "reason": "Additive preview schema/reopen tested; full update and private preview verification outstanding."
           }
         }
       }
@@ -17869,6 +17869,13 @@
       "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47595203603",
       "result": "pass",
       "coverage": "Node structural check passed; 32 OMEGA axes and source statement presence, not functional completeness."
+    },
+    {
+      "commit": "8ca04dd0a7f571ee5ac1a17a1e08c9dd0a1a7efc",
+      "run": 47637355975,
+      "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47637355975",
+      "result": "pass",
+      "coverage": "Existing central structural checker passed with unified integration matrix (169 records x 19 points), original OMEGA coverage, mandatory-child gate. Not functional acceptance."
     }
   ],
   "executionProtocol": {
@@ -17918,7 +17925,7 @@
       "Module Integration Contract"
     ],
     "resources": "Existing free resources only, no new installers or paid dependencies, synthetic test data only, preserve current 405 items. No unrelated module work before inventory acceptance.",
-    "resume": "P0-MEDIA: confirm 47637089452 and codec/security/private preview; Chrome 47636656681 passed. INV-04/05 initial integration review only.",
+    "resume": "P0-MEDIA: direct media handler 47637089452 and synthetic Chrome 47636656681 passed. Next: codec source/security review, primary route and actual network/login and private preview verification; no live promotion or new inventory phase before gates.",
     "localizationGate": {
       "mandatory": true,
       "referenceIds": [
