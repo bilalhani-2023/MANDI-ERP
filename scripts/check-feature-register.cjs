@@ -22,6 +22,7 @@ for(const f of d.features){
 for(let n=1;n<=112;n++)assert(ids.has('GF-'+String(n).padStart(3,'0')));
 for(let n=1;n<=12;n++)assert(ids.has('CARD-'+String(n).padStart(2,'0')));
 for(const n of ['','A','B','C','D','E','F','G'])assert(ids.has('INV-01'+n));
+assert(ids.has('COM-01'),'missing approved roadmap entry COM-01');
 console.log('PASS register structure: '+ids.size+' records; '+d.features.filter(f=>f.status==='approved').length+' approved. Not a functional test.');
 
 const omega=JSON.parse(fs.readFileSync(path.join(__dirname,'../docs/audit/inventory-omega-v3.json'),'utf8'));

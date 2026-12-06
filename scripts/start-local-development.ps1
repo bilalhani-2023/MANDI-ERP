@@ -104,17 +104,17 @@ try {
             $target=[Uri]::new("$url/")
             $authorized=$false
             for($hop=0;$hop -lt 5;$hop++){
-                $home=$client.GetAsync($target).GetAwaiter().GetResult()
+                $companyResponse=$client.GetAsync($target).GetAwaiter().GetResult()
                 try {
-                    if([int]$home.StatusCode -eq 200){
-                        $html=$home.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+                    if([int]$companyResponse.StatusCode -eq 200){
+                        $html=$companyResponse.Content.ReadAsStringAsync().GetAwaiter().GetResult()
                         $authorized=$html.Contains('MANDI-DEMO-100')
                         break
                     }
-                    if([int]$home.StatusCode -lt 300 -or [int]$home.StatusCode -ge 400 -or $null -eq $home.Headers.Location){break}
-                    $target=[Uri]::new($target,$home.Headers.Location)
+                    if([int]$companyResponse.StatusCode -lt 300 -or [int]$companyResponse.StatusCode -ge 400 -or $null -eq $companyResponse.Headers.Location){break}
+                    $target=[Uri]::new($target,$companyResponse.Headers.Location)
                     if($target.Scheme -ne 'http' -or $target.Host -ne '127.0.0.1' -or $target.Port -ne 15994){throw 'Unexpected authentication redirect'}
-                } finally {$home.Dispose()}
+                } finally {$companyResponse.Dispose()}
             }
             if(!$authorized){throw 'Native authenticated synthetic company not found'}
         } finally {$client.Dispose()}

@@ -2,21 +2,26 @@ name: Inventory traceability structure
 on:
   push:
     branches: ['p0/first-update-internal', 'p0/combined-acceptance']
-    paths: ['Source/ManagerServer/**','docs/audit/**','scripts/check-feature-register.cjs','.github/workflows/inventory-traceability.yml']
+    paths: ['Source/ManagerServer/**','docs/audit/**','scripts/check-feature-register.cjs','.github/workflows/inventory-traceability.yml', 'scripts/security/check-public-exposure.py', 'scripts/start-local-development.ps1']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - run: node scripts/check-feature-register.cjs
       - name: Exact-commit activation policy regression
         run: |
           bash -n scripts/mandi-live.sh
           node scripts/check-live-acceptance.cjs --self-test
           bash scripts/mandi-live.sh --self-test-recovery
+      - name: PM-009 offline Git history exposure screening (no values)
+        run: |
+          python3 scripts/security/check-public-exposure.py --self-test
+          python3 scripts/security/check-public-exposure.py
