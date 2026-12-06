@@ -76,6 +76,44 @@ try{
    assert(metrics.count>0&&metrics.zero===0&&metrics.overflow===0,JSON.stringify(metrics)+' viewport '+width);
    console.log('PASS browser viewport '+width+'x'+height+' '+JSON.stringify(metrics));
  }
+ // Exercise the actual gallery upload URL over loopback HTTP from Chrome, not a direct handler.
+ // The browser workflow uses disposable synthetic fixtures; never run this against business data.
+ const itemUrl=await evalPage('Array.from(document.querySelectorAll("#mandi-catalog [data-mandi-card]")).find(c=>c.querySelector("img")&&c.querySelector(".mc-actions a"))?.querySelector(".mc-actions a").href');
+ assert(itemUrl&&new URL(itemUrl).origin===base,'synthetic item route');
+ await navigate(itemUrl);
+ const uploadSelector='#mandi-item-profile form[enctype="multipart/form-data"]';
+ await until(()=>evalPage('Boolean(document.querySelector('+JSON.stringify(uploadSelector)+'))'),'real gallery form');
+ const before=await evalPage('document.querySelectorAll("#mandi-item-profile details a[target=_blank] img").length');
+ const upload=await evalPage(`(async()=>{
+   const form=document.querySelector(${JSON.stringify(uploadSelector)});
+   const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=900;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#315d75';ctx.fillRect(0,0,1200,900);
+   const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));
+   if(!jpeg)throw Error('synthetic JPEG generation failed');
+   const data=new FormData(form);data.delete('photo');data.append('photo',jpeg,'synthetic-upload.jpg');
+   const start=performance.now();
+   const response=await fetch(form.action,{method:'POST',body:data,signal:AbortSignal.timeout(15000)});
+   return {status:response.status,redirected:response.redirected,url:response.url,ms:performance.now()-start};
+ })()`);
+ assert.equal(upload.status,200,JSON.stringify(upload));
+ assert(upload.redirected&&new URL(upload.url).origin===base,'successful upload must redirect to the item');
+ await navigate(upload.url);
+ await until(()=>evalPage('document.querySelectorAll("#mandi-item-profile details a[target=_blank] img").length==='+ (before+1)),'persisted gallery thumbnail after upload and refresh');
+ const readback=await evalPage(`(async()=>{
+   const images=[...document.querySelectorAll('#mandi-item-profile details a[target=_blank] img')];
+   const checks=await Promise.all(images.map(async image=>{
+     const r=await fetch(image.src,{signal:AbortSignal.timeout(10000)});
+     return r.ok&&r.headers.get('content-type')?.startsWith('image/')&&(await r.arrayBuffer()).byteLength>0;
+   }));
+   const primary=document.querySelector('#mandi-item-profile .mi-photo img');
+   if(!primary)return false;
+   const r=await fetch(primary.src,{signal:AbortSignal.timeout(10000)});
+   return checks.every(Boolean)&&r.ok&&r.headers.get('content-type')?.startsWith('image/')&&(await r.arrayBuffer()).byteLength>0;
+ })()`);
+ assert.equal(readback,true,'primary and gallery images must remain readable after upload');
+ await click('document.querySelector("#tabInventoryItems")','inventory responsive after upload');
+ await until(()=>evalPage('document.readyState==="complete" && Boolean(document.querySelector("#tabInventoryItems"))'),'inventory navigation after upload');
+ console.log('PASS real browser HTTP JPEG multipart upload, persisted thumbnail, primary readback and inventory navigation; upload_ms='+Math.round(upload.ms));
  await switchLanguage('en','English');
  console.log('PASS synthetic running browser EN/AR/EN. Not Codespaces verification or complete visual acceptance.');
 }finally{ws.close();}
