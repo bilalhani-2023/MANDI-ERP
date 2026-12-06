@@ -62,13 +62,26 @@ start "$slot" || { status startup-failed "$active"; exit 1; }
 status running "$active"
 while sleep 60; do
   privacy || { status privacy-failed "$active"; exit 1; }
-  kill -0 "$pid" 2>/dev/null || { status server-stopped "$active"; exit 1; }
+  if ! kill -0 "$pid" 2>/dev/null; then
+    status server-stopped "$active"
+    stop || { status shutdown-failed "$active"; exit 1; }
+    # Bounded recovery of the last successfully started slot; never touch business files.
+    start "$slot" || { status recovery-failed "$active"; exit 1; }
+    status recovered "$active"
+    continue
+  fi
   git fetch --no-tags origin p0/first-update-internal || continue
   target="$(git rev-parse FETCH_HEAD)"
   [[ "$target" != "$active" && "$target" != "$failed" ]] || continue
   [[ -z "$(git status --porcelain --untracked-files=no)" ]] || continue
   git merge-base --is-ancestor "$active" "$target" || { status non-fast-forward "$target"; continue; }
   changes="$(git diff --name-only "$active" "$target")"
+  # Only explicitly non-runtime paths may bypass compilation.
+  # A mixed documentation/code change still builds normally.
+  if [[ -n "$changes" ]] && ! printf '%s\n' "$changes" | grep -qEv '^(docs/|\.github/workflows/|scripts/check-feature-register\.cjs$)'; then
+    git merge --ff-only "$target"
+    active="$target"; failed=; status documentation-only "$active"; continue
+  fi
   if [[ -z "$changes" ]]; then
     git merge --ff-only "$target"
     active="$target"; status unchanged "$active"; continue
