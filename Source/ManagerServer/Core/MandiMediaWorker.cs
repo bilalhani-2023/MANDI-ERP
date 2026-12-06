@@ -14,12 +14,12 @@ internal static class MandiMediaWorker
 {
     private const int MaxPreview = 1024 * 1024;
     private const long MaxWorkingSet = 512L * 1024 * 1024;
-    private static readonly SemaphoreSlim Slots = new(2,2);
+    private static readonly SemaphoreSlim Slots = new(1,1);
 
     private static ProcessStartInfo StartInfo()
     {
         var server = typeof(MandiMediaWorker).Assembly;
-        var entry = Assembly.GetEntryAssembly();
+        var entry = System.Reflection.Assembly.GetEntryAssembly();
         var executable = Environment.ProcessPath ?? throw new IOException("No process executable");
         var info = new ProcessStartInfo
         {

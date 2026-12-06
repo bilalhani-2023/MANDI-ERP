@@ -1,0 +1,20 @@
+# Private runtime data, staging, local secrets and signing keys. Never force-add.
+/Data/
+*.manager
+*.manager-wal
+*.manager-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+*.keystore
+*.mandiupdate

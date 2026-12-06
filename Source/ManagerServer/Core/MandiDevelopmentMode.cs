@@ -32,11 +32,13 @@ namespace ManagerServer
                 throw new InvalidOperationException("Development build identity is missing or does not match the approved commit.");
             if (string.IsNullOrWhiteSpace(Root) || args.Length != 4 || args.Count(x => x == "--path") != 1 || args.Count(x => x == "--urls") != 1)
                 throw new InvalidOperationException("Development requires an explicit isolated data path and loopback URL.");
-            var expected = Path.GetFullPath(Path.Combine(Root, "Data", "Development"));
+            var local = Environment.GetEnvironmentVariable("MANDI_DEV_LOCAL") == "1";
+            var expected = Path.GetFullPath(Path.Combine(Root, "Data", local ? "LocalDevelopment" : "Development"));
             var actual = Path.GetFullPath(DirectoryResolver.Resolve());
             var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             var url = args[Array.IndexOf(args, "--urls") + 1];
-            if (!string.Equals(expected, actual, comparison) || url != "http://127.0.0.1:15994" || !File.Exists(Path.Combine(expected, ".mandi-development")) || !Directory.Exists(AssetRoot))
+            if (!string.Equals(expected, actual, comparison) || url != "http://127.0.0.1:15994" || !File.Exists(Path.Combine(expected, ".mandi-development")) || !Directory.Exists(AssetRoot) ||
+                (local && File.ReadAllText(Path.Combine(expected, ".mandi-development")).Trim() != "synthetic-local-only"))
                 throw new InvalidOperationException("Development mode refused: incorrect data directory, marker, assets or URL.");
         }
 

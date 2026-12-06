@@ -71,3 +71,7 @@ jobs:
           cmp "$RUNNER_TEMP/accounting-before.json" "$RUNNER_TEMP/accounting-after.json"
           echo "PASS exact logical accounting snapshot unchanged across restart and authorized media mutation"
         # Desktop mode here is synthetic, loopback-only CI; never expose it through Codespaces.
+      - name: PM-008 independent local developer startup (reuse Debug build)
+        if: matrix.configuration == 'Debug'
+        shell: pwsh
+        run: ./scripts/start-local-development.ps1 -SmokeTest -ReuseBuild

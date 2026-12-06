@@ -48,6 +48,7 @@ internal static class MandiImageValidation
             throw new MandiGalleryStorage.MediaBusyException();
         }
         try { return MandiMediaWorker.Run(b, true); }
+        catch (MandiGalleryStorage.MediaBusyException) when (jpeg) { throw new JpegBusyException(); }
         finally { slots.Release(); }
     }
 
