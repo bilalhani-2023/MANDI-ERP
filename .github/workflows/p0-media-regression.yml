@@ -25,8 +25,11 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Restore candidate dependency and audit
         run: |
-          dotnet restore Source/ManagerServer/ManagerServer.csproj
-          dotnet list Source/ManagerServer/ManagerServer.csproj package --vulnerable --include-transitive
+          dotnet restore Source/ManagerServer/ManagerServer.csproj -p:NuGetAudit=true -p:NuGetAuditMode=all '-p:NuGetAuditLevel=low' '-p:WarningsAsErrors=NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905'
+          dotnet list Source/ManagerServer/ManagerServer.csproj package --vulnerable --include-transitive --format json --no-restore > "$RUNNER_TEMP/mandi-nuget-audit.json"
+          node -e 'const a=require(process.argv[1]);if(!Array.isArray(a.projects)||!a.projects.length||a.problems?.length)process.exit(1);for(const p of a.projects){if(!Array.isArray(p.frameworks)||!p.frameworks.length)process.exit(1);for(const f of p.frameworks)for(const x of [...(f.topLevelPackages||[]),...(f.transitivePackages||[])])if(x.vulnerabilities?.length)process.exit(1)}' "$RUNNER_TEMP/mandi-nuget-audit.json"
+          node Tests/mandi-security-gate.test.cjs
+          node Tests/mandi-network-policy.test.cjs
       - name: Build actual server (SRS integration checkpoint)
         run: dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug
       - name: Existing gallery regressions and read-path microbenchmark

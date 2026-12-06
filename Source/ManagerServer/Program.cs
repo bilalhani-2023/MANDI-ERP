@@ -69,7 +69,7 @@ namespace ManagerServer
             var managed = Environment.GetEnvironmentVariable("MANDI_MANAGED_BACKEND") == "1";
             if ((snapshotArg != null || copyArg != null) && !args.Any(x => x.StartsWith("--path=", StringComparison.Ordinal)))
                 throw new ArgumentException("Offline operation requires explicit --path=");
-            using var writerLease = managed || snapshotArg != null || copyArg != null ? MandiAccountingSnapshot.Acquire(directory) : null;
+            using var writerLease = managed || MandiDevelopmentMode.Enabled || snapshotArg != null || copyArg != null ? MandiAccountingSnapshot.Acquire(directory) : null;
             if (copyArg != null)
             {
                 MandiAccountingSnapshot.Copy(directory, copyArg.Substring("--mandi-copy-data=".Length));

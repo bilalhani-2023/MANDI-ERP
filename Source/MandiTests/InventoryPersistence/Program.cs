@@ -388,6 +388,10 @@ try {
                 }
             }
         }
+        if (Environment.GetEnvironmentVariable("MANDI_CI_NETWORK") == "1") {
+            Save(catalog,new UserPermissions{Key=Guid.NewGuid(),Username="p0-ci-viewer",
+                Namespaces=new(){{"InventoryItems",true}},Namespaces2=new(){{"InventoryItems",PermittedActions.View}}});
+        }
         Check(index==100,"demo count"); Balanced(catalog);
         Pass("100 synthetic items, 10 categories, 90 generated thumbnails, native purchase balances");
     }
@@ -395,6 +399,20 @@ try {
     if (!string.IsNullOrWhiteSpace(exportDir)) {
         Directory.CreateDirectory(Path.Combine(exportDir,"Businesses"));
         foreach(var file in Directory.GetFiles(Path.Combine(root,"Businesses"))) File.Copy(file,Path.Combine(exportDir,"Businesses",Path.GetFileName(file)),false);
+        // Credentials are generated only for disposable loopback CI fixtures, never application defaults.
+        if (Environment.GetEnvironmentVariable("MANDI_CI_NETWORK") == "1") {
+            var secret=Environment.GetEnvironmentVariable("MANDI_CI_NETWORK_PASSWORD");
+            Check(!string.IsNullOrWhiteSpace(secret)&&secret.Length>=16,"network fixture password required");
+            var userDir=Path.Combine(exportDir,"Users"); Directory.CreateDirectory(userDir);
+            foreach(var user in new[]{
+                new UserRecord{Username="administrator",Name="Synthetic administrator",Type=UserType.Administrator},
+                new UserRecord{Username="p0-ci-viewer",Name="Synthetic viewer",Type=UserType.Restricted,Businesses=["MANDI-DEMO-100"]}
+            }) {
+                user.Password=BCrypt.Net.BCrypt.HashPassword(secret);
+                using var userFile=new FileStream(Path.Combine(userDir,user.Username),FileMode.CreateNew);
+                ProtoBuf.Serializer.Serialize(userFile,user);
+            }
+        }
     }
     Console.WriteLine($"INVENTORY PERSISTENCE: {passed} cases passed; one process, synthetic fixtures, no browser or full financial statement comparison.");
 } finally {

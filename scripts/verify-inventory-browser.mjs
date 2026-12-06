@@ -155,6 +155,18 @@ try{
    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())));
  })()`);
  assert.deepEqual(readback,originalPrimary,'previous primary unchanged and new gallery images readable');
+ if(process.env.MANDI_RESTART_EVIDENCE){
+   const evidence=await evalPage(`(async()=>{
+     const urls=[document.querySelector('#mandi-item-profile .mi-photo img').src,...Array.from(document.querySelectorAll(${JSON.stringify(secondarySelector)}),e=>e.src)];
+     const images=await Promise.all(urls.map(async url=>{
+       const r=await fetch(url,{signal:AbortSignal.timeout(10000)});
+       if(!r.ok)throw Error('image read before restart '+r.status);
+       return {url,sha256:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('')};
+     }));
+     return {itemUrl:location.href,uploadUrl:new URL(document.querySelector(${JSON.stringify(uploadSelector)}).getAttribute('action'),document.baseURI).href,images};
+   })()`);
+   fs.writeFileSync(process.env.MANDI_RESTART_EVIDENCE,JSON.stringify(evidence),{mode:0o600,flag:'wx'});
+ }
  await click('document.querySelector("#tabInventoryItems")','inventory responsive after uploads');
  await until(()=>evalPage('document.readyState==="complete" && Boolean(document.querySelector("#tabInventoryItems"))'),'inventory navigation after uploads');
  console.log('PASS actual browser HTTP consecutive JPEG/PNG, malformed rejection, unchanged primary, gallery persistence and concurrent navigation probes');

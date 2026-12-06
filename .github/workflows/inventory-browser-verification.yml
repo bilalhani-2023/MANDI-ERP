@@ -25,14 +25,20 @@ jobs:
           set -euo pipefail
           fixture="$(mktemp -d "$RUNNER_TEMP/mandi-browser-XXXXXX")"
           echo "MANDI_BROWSER_FIXTURE=$fixture" >> "$GITHUB_ENV"
-          MANDI_CI_ALL_TABS=1 MANDI_PREVIEW_CATALOG=1 MANDI_CI_FIXTURE_EXPORT="$fixture" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c ${{ matrix.configuration }}
+          password="$(openssl rand -hex 24):ci-only"
+          echo "::add-mask::$password"
+          echo "MANDI_CI_NETWORK_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "MANDI_CI_NETWORK=1" >> "$GITHUB_ENV"
+          echo "MANDI_RESTART_EVIDENCE=$RUNNER_TEMP/mandi-restart-evidence.json" >> "$GITHUB_ENV"
+          MANDI_CI_NETWORK=1 MANDI_CI_NETWORK_PASSWORD="$password" MANDI_CI_ALL_TABS=1 MANDI_PREVIEW_CATALOG=1 MANDI_CI_FIXTURE_EXPORT="$fixture" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c ${{ matrix.configuration }}
           test -s "$fixture/Businesses/MANDI-DEMO-100.manager"
       - name: Actual browser language and layout verification
         run: |
           set -euo pipefail
           chrome="$(command -v google-chrome || command -v chromium)"
           profile="$(mktemp -d "$RUNNER_TEMP/mandi-chrome-XXXXXX")"
-          dotnet run --no-build --project Source/ManagerServer/ManagerServer.csproj -c ${{ matrix.configuration }} -- --edition=desktop --urls http://127.0.0.1:15995 --path "$MANDI_BROWSER_FIXTURE" > "$RUNNER_TEMP/mandi-browser-server.log" 2>&1 &
+          dll="$PWD/Source/ManagerServer/bin/${{ matrix.configuration }}/net10.0/ManagerServer.dll"
+          dotnet "$dll" --edition=desktop --urls http://127.0.0.1:15995 --path "$MANDI_BROWSER_FIXTURE" > "$RUNNER_TEMP/mandi-browser-server.log" 2>&1 &
           server=$!
           "$chrome" --headless --disable-gpu --remote-debugging-address=127.0.0.1 --remote-debugging-port=19222 --user-data-dir="$profile" about:blank > "$RUNNER_TEMP/mandi-chrome.log" 2>&1 &
           browser=$!
@@ -46,4 +52,22 @@ jobs:
             tail -n 100 "$RUNNER_TEMP/mandi-browser-server.log"
             exit 1
           fi
+          # Restart the actual process on the same synthetic files, now with native authentication.
+          kill -TERM "$server"
+          wait "$server" || true
+          test -s "$MANDI_RESTART_EVIDENCE"
+          dotnet "$dll" --edition=desktop --path="$MANDI_BROWSER_FIXTURE" --mandi-accounting-snapshot="$RUNNER_TEMP/accounting-before.json"
+          dotnet "$dll" --urls http://127.0.0.1:15995 --path "$MANDI_BROWSER_FIXTURE" > "$RUNNER_TEMP/mandi-auth-server.log" 2>&1 &
+          server=$!
+          for n in $(seq 1 60); do
+            kill -0 "$server"
+            if curl -fsS -o /dev/null http://127.0.0.1:15995/; then break; fi
+            sleep 1
+          done
+          node scripts/verify-private-network.mjs
+          kill -TERM "$server"
+          wait "$server" || true
+          dotnet "$dll" --edition=desktop --path="$MANDI_BROWSER_FIXTURE" --mandi-accounting-snapshot="$RUNNER_TEMP/accounting-after.json"
+          cmp "$RUNNER_TEMP/accounting-before.json" "$RUNNER_TEMP/accounting-after.json"
+          echo "PASS exact logical accounting snapshot unchanged across restart and authorized media mutation"
         # Desktop mode here is synthetic, loopback-only CI; never expose it through Codespaces.
