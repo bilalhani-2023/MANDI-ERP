@@ -41,3 +41,32 @@ for(let n=1;n<=32;n++){
 }
 assert.equal(nAtoms,omega.atomicRequirementCount);
 console.log('PASS OMEGA structural coverage: 32 axes; '+nAtoms+' source statements classified as requirements. Not functional acceptance.');
+
+const integration=d.executionProtocol.unifiedIntegration;
+assert(integration&&integration.mandatory===true,'unified integration gate missing');
+const requiredPoints=["accounting","items","warehouses","purchasing","sales","production","transfers","stocktaking","reports","settings","permissions","localization","search-filters","notifications","audit","import-export","print-pdf","design-ui","backup-recovery-updates"];
+assert.deepEqual(integration.points,requiredPoints,'integration point set changed');
+for(const f of d.features){
+ assert(f.integration&&f.integration.points,f.id+' integration review missing');
+ assert.deepEqual(Object.keys(f.integration.points).sort(),[...requiredPoints].sort(),f.id+' integration coverage incomplete');
+ for(const [point,v] of Object.entries(f.integration.points)){
+  assert(integration.states.includes(v.state),f.id+' '+point+' invalid state');
+  if(v.state!=='unreviewed')assert(typeof v.reason==='string'&&v.reason.trim(),f.id+' '+point+' missing rationale');
+  if(v.state==='verified'){
+   assert(v.evidenceRun&&sha.test(v.commit),f.id+' '+point+' evidence missing');
+   assert(f.testEvidence.some(e=>e.run===v.evidenceRun&&e.commit===v.commit&&e.result==='pass'),f.id+' '+point+' no matching passing evidence');
+  }
+  if(f.status==='approved'){
+   assert(['verified','not-applicable'].includes(v.state),f.id+' '+point+' unresolved integration');
+   if(v.state==='verified')assert.equal(v.commit,f.liveCommit,f.id+' '+point+' evidence differs from live commit');
+  }
+ }
+ if(f.status==='approved'){
+  for(const child of d.features.filter(x=>(x.parents||[]).includes(f.id)||x.parent===f.id))assert.equal(child.status,'approved',f.id+' unresolved child '+child.id);
+  if(f.omega){
+   const axis=omega.axes.find(a=>a.id===f.omega.axis);assert(axis,f.id+' missing OMEGA axis');
+   for(const atom of axis.requirements.filter(x=>x.kind==='requirement'))assert(atom.status==='approved'&&atom.independentApproval&&atom.ownerApproval&&!atom.remaining.length,f.id+' unresolved atomic requirement '+atom.key);
+  }
+ }
+}
+console.log('PASS unified integration structure: '+d.features.length+' features x '+requiredPoints.length+' points; no functional acceptance implied.');
