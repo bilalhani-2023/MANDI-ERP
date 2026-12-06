@@ -28,7 +28,7 @@
       "requirement": "استقرار الصور والمرفقات",
       "acceptance": "JPEG/PNG thumbnails، الضغط، تزامن المحاسبة، حدود الموارد، صلاحيات، ترقية، استرداد، تشغيل Codespaces مثبت",
       "scope": "active-inventory",
-      "status": "needs-changes",
+      "status": "partial-evidence",
       "files": [
         "Source/ManagerServer/Core/MandiGalleryStorage.cs",
         "Source/ManagerServer/Core/MandiImageValidation.cs",
@@ -40,7 +40,8 @@
       ],
       "implementationCommits": [
         "6b5154ec8a73773f03fdac52cee61d2107843b0d",
-        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+        "19bac85e871a2e8f6230aff554cefe07e061fe93",
+        "09aa5187263adc40f5f4a01cff2b317a45e79c8e"
       ],
       "testEvidence": [
         {
@@ -56,14 +57,21 @@
           "run": 47593717980,
           "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47593717980",
           "coverage": "مرشح JPEG مستقل فشل البناء CS1674؛ لم يدمج"
+        },
+        {
+          "result": "partial-pass",
+          "commit": "09aa5187263adc40f5f4a01cff2b317a45e79c8e",
+          "run": 47595037053,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47595037053",
+          "coverage": "Isolated JPEG candidate: build 0 errors; NuGet reports no vulnerable packages given current sources; valid PNG thumbnail <=256; explicit busy; 256 in-process requests, 32 completed, 224 busy, 0 false corrupt, 21.24ms, process peak RSS 62529536 bytes; mixed native gallery/ledger passes. Does not demonstrate large JPEG, HTTP retries, permissions, source review, full SEC or live acceptance."
         }
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات ← فتح صنف اصطناعي ← الصور",
       "remaining": [
-        "CS1674 corrected in isolated candidate 01b2bd18e79f914683253bfbb629fd408040affd; retest triggered by 09aa5187263adc40f5f4a01cff2b317a45e79c8e; results not yet confirmed",
-        "تدقيق المكتبة والأمان",
-        "اختبارات الضغط والصور الكبيرة وصلاحيات HTTP",
-        "التحقق من Commit المشغل واستقرار الرفع داخل Codespaces"
+        "مراجعة مستقلة لمصدر مكتبة فك JPEG واختبار الصور الكبيرة والمعطوبة ومسار HTTP وإعادة المحاولة؛ 224 من 256 طلباً مشغولاً، اختبار in-process على عينة واحدة لا يثبت الأداء الكلي",
+        "عدم دمج المرشح حتى مراجعة المخاطر واختبارات القبول اللازمة",
+        "إثبات تشغيل Commit واختبار رفع الصور والاسترداد في Codespaces مع بيانات اصطناعية فقط",
+        "اعتماد المدقق وصاحب المشروع"
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -3579,6 +3587,15 @@
         "axis": "INV-32",
         "atomicRequirements": 18
       }
+    }
+  ],
+  "traceabilityEvidence": [
+    {
+      "commit": "c3b81ecbb9e28d768cb2517bd23e21a2ae909f8e",
+      "run": 47595203603,
+      "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47595203603",
+      "result": "pass",
+      "coverage": "Node structural check passed; 32 OMEGA axes and source statement presence, not functional completeness."
     }
   ]
 }
