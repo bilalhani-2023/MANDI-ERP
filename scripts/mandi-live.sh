@@ -73,7 +73,7 @@ while sleep 60; do
     git merge --ff-only "$target"
     active="$target"; status unchanged "$active"; continue
   fi
-  if ! printf '%s\n' "$changes" | grep -qEv '^Source/ManagerServer/wwwroot/resources/(custom/mandi-catalog-v068\.(css|js)|select2vue/select2vue\.js)$'; then
+  if ! printf '%s\n' "$changes" | grep -qEv '^Source/ManagerServer/wwwroot/resources/(custom/(mandi-catalog-v068\.(css|js)|mandi-design-system\.css)|select2vue/select2vue\.js)$'; then
     git merge --ff-only "$target"
     active="$target"; failed=; status hot-reload "$active"; continue
   fi

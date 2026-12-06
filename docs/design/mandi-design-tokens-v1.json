@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "colors": {
+    "brand-950": "#570D16", "brand-800": "#681825", "brand-700": "#861A28",
+    "gold": "#B88A40", "gold-soft": "#F1CD92", "canvas": "#FBF2E8",
+    "surface": "#FFFCF8", "border": "#E6D6C4", "ink": "#292529", "muted": "#655B56",
+    "success": "#166534", "warning": "#925000", "danger": "#B91C1C", "info": "#1D4ED8"
+  },
+  "spacingPx": [4,8,12,16,24,32,48],
+  "radiusPx": {"control":8,"card":12,"pill":999},
+  "layoutPx": {"sidebar":248,"topbar":60,"pagePadding":24,"mobileBreakpoint":768,"tabletBreakpoint":1100},
+  "font": {"arabic":"Noto Sans Arabic, Tahoma, Arial, sans-serif","latin":"Inter, Arial, sans-serif","bodyPx":14,"pageTitlePx":28}
+}

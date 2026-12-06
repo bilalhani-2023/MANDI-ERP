@@ -34,6 +34,7 @@ namespace ManagerServer
         }
 
         internal static bool IsEditableAsset(string path) => path == "/resources/select2vue/select2vue.js"
+            || path == "/resources/custom/mandi-design-system.css"
             || path == "/resources/custom/mandi-catalog-v068.css"
             || path == "/resources/custom/mandi-catalog-v068.js";
     }

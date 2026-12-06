@@ -1,0 +1,62 @@
+/* MANDI ERP Design Kit V1.0 — source colors from design-tokens.json.
+   Color integration only. Native layout, permissions, forms, print documents unchanged. */
+:root {
+ --mandi-brand-950:#570D16; --mandi-brand-800:#681825; --mandi-brand-700:#861A28;
+ --mandi-gold:#B88A40; --mandi-gold-soft:#F1CD92; --mandi-canvas:#FBF2E8;
+ --mandi-surface:#FFFCF8; --mandi-border:#E6D6C4; --mandi-ink:#292529; --mandi-muted:#655B56;
+ --mandi-success:#166534; --mandi-warning:#925000; --mandi-danger:#B91C1C; --mandi-info:#1D4ED8;
+}
+@media screen {
+ :root:not(.dark) {
+  --background:var(--mandi-canvas); --foreground:var(--mandi-ink); --border:var(--mandi-border);
+  --primary-foreground:var(--mandi-brand-700); --accent:#fff7e5; --accent-foreground:var(--mandi-brand-950);
+  --selection:var(--mandi-brand-800); --selection-foreground:#fff;
+  --card:var(--mandi-surface); --card-border:var(--mandi-border); --card-foreground:var(--mandi-ink);
+  --muted:#f8f0e7; --muted-border:var(--mandi-border); --muted-foreground:var(--mandi-muted);
+  --input:#fff; --input-border:var(--mandi-border); --input-foreground:var(--mandi-ink);
+ }
+ #mandi-topbar {background:var(--mandi-brand-800);color:white;border-block-end:2px solid var(--mandi-gold)}
+ #mandi-topbar .navbar-item {color:#fff}
+ #mandi-topbar .navbar-item:is(.active,:hover) {background:var(--mandi-gold-soft);color:var(--mandi-brand-950);border-radius:8px}
+ #mandi-topbar>button,#mandi-topbar button[onclick*="localStorage.theme"] {color:var(--mandi-gold-soft)}
+ #mandi-topbar .dropdown-menu {color:var(--card-foreground)}
+ #sidebar {background:linear-gradient(160deg,var(--mandi-brand-950),var(--mandi-brand-800));border-inline-end:2px solid var(--mandi-gold)}
+ #sidebar>a[id^="tab"] {background:transparent;color:white;border-color:#ffffff24;box-shadow:none}
+ #sidebar>a[id^="tab"]>span i {color:var(--mandi-gold-soft);opacity:1}
+ #sidebar>a[id^="tab"][class*="bg-[var(--card)]"] {background:var(--mandi-gold-soft);color:var(--mandi-brand-950)}
+ #sidebar>a[id^="tab"][class*="bg-[var(--card)]"]>span i {color:var(--mandi-brand-950)}
+ #sidebar>a[id^="tab"]:hover:not([class*="bg-[var(--card)]"]) {background:#ffffff16;color:white}
+ .btn-primary,.btn-primary.active {background:var(--mandi-brand-700);border-color:var(--mandi-brand-700);color:white}
+ .btn-primary:hover,.btn-primary.active:hover {background:var(--mandi-brand-950);border-color:var(--mandi-brand-950);color:white}
+ .btn-success {background:var(--mandi-success);border-color:var(--mandi-success);color:#fff}
+ .btn-danger {background:var(--mandi-danger);border-color:var(--mandi-danger);color:#fff}
+ :root:not(.dark) .btn-outline {border-color:var(--mandi-gold);color:var(--mandi-brand-950)}
+ :root:not(.dark) .card-title {color:var(--mandi-brand-950);opacity:1;text-shadow:none}
+ :root:not(.dark) .card-table thead th {background:var(--mandi-brand-800);color:#fff;border-color:var(--mandi-brand-700);box-shadow:none}
+ :root:not(.dark) .card-table thead th :is(a,i){color:#fff;opacity:1;text-shadow:none}
+ :root:not(.dark) .card-table tbody tr:hover {background:#f5e7d7}
+ :root:not(.dark) #mandi-catalog {
+  --mc-primary:var(--mandi-brand-700); --mc-line:var(--mandi-border); --mc-ink:var(--mandi-ink);
+  --mc-muted:var(--mandi-muted); --mc-bg:var(--mandi-canvas); --mc-surface:var(--mandi-surface); --mc-danger:var(--mandi-danger);
+ }
+ :root.dark #mandi-catalog {--mc-primary:var(--mandi-gold-soft);--mc-line:var(--border);--mc-ink:var(--card-foreground);--mc-muted:var(--muted-foreground);--mc-bg:var(--background);--mc-surface:var(--card)}
+ :root:not(.dark) #mandi-catalog .mc-grid:not([data-layout=list]) .mc-card {background:var(--mandi-surface)}
+ :root:not(.dark) #mandi-catalog .mc-grid:not([data-layout=list]) .mc-photo {background:#f8f0e7;color:var(--mandi-muted)}
+ :root:not(.dark) #mandi-catalog .mc-global-search input {background:var(--input)}
+ :root:not(.dark) #mandi-catalog .mc-detail-panel {background:var(--mandi-surface)}
+ :root:not(.dark) #mandi-catalog .mc-grid:not([data-layout=list]) .mc-stock {background:#f8f0e7;border-color:var(--mandi-border)}
+ :root:not(.dark) #mandi-catalog .mc-grid:not([data-layout=list]) .mc-stock a {color:var(--mandi-brand-800)}
+ #mandi-catalog .mc-grid:not([data-layout=list]) .mc-card {--state-ink:var(--mandi-success);--state-bg:#dcfce7;--state-border:#bbf7d0}
+ #mandi-catalog .mc-card[data-status~="low"] {--state-ink:var(--mandi-warning);--state-bg:#fef3c7;--state-border:#f4dca6}
+ #mandi-catalog .mc-card[data-status~="out"] {--state-ink:var(--mandi-danger);--state-bg:#fee2e2;--state-border:#edcfd2}
+ #mandi-catalog .mc-card[data-status~="inactive"] {--state-ink:#655B56;--state-bg:#eee9e4;--state-border:#ddd3cb}
+ #mandi-catalog .mc-card[data-status~="negative"] {--state-ink:var(--mandi-danger);--state-bg:#fee2e2;--state-border:#e9a9a9}
+ #mandi-catalog .mc-counters button {background:#dbeafe;color:var(--mandi-info);border-color:#c7d9f0}
+ #mandi-catalog .mc-counters button[data-status-filter="sellable"] {background:#dcfce7;color:var(--mandi-success);border-color:#bbf7d0}
+ #mandi-catalog .mc-counters button[data-status-filter="low"] {background:#fef3c7;color:var(--mandi-warning);border-color:#f4dca6}
+ #mandi-catalog .mc-counters button:is([data-status-filter="out"],[data-status-filter="negative"]) {background:#fee2e2;color:var(--mandi-danger);border-color:#edcfd2}
+ #mandi-catalog .mc-counters button[data-status-filter="inactive"] {background:#eee9e4;color:#655B56;border-color:#ddd3cb}
+ #mandi-catalog :is(.mc-counters,.mc-categories,.mc-layout) button[aria-pressed=true] {background:var(--mandi-gold-soft);color:var(--mandi-brand-950);border-color:var(--mandi-gold)}
+ #mandi-catalog :is(.mc-primary,.mc-detail-trigger) {background:var(--mandi-brand-700);color:white;border-color:var(--mandi-brand-700)}
+ #mandi-catalog :is(.mc-primary,.mc-detail-trigger):hover {background:var(--mandi-brand-950);color:white}
+}

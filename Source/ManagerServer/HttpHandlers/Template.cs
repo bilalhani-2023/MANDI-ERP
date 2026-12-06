@@ -154,6 +154,7 @@ namespace ManagerServer.HttpHandlers
                     Link(rel: "stylesheet", type: "text/css", href: "resources/fontawesome/fontawesome.css?version=" + typeof(Template).Assembly.GetName().Version.ToString());
                     Link(rel: "stylesheet", type: "text/css", href: "resources/fontawesome/solid.css?version=" + typeof(Template).Assembly.GetName().Version.ToString());
                     Link(rel: "stylesheet", type: "text/css", href: "resources/tailwind/output.css?version=" + typeof(Template).Assembly.GetName().Version.ToString());                    
+                    Link(rel: "stylesheet", type: "text/css", href: "resources/custom/mandi-design-system.css?version=1.0");
                     Script("resources/htmx/htmx.js?version=" + typeof(Template).Assembly.GetName().Version.ToString());
                     Script("resources/htmx-extensions/pdf.js?version=" + typeof(Template).Assembly.GetName().Version.ToString());
                     Script("resources/htmx-extensions/form.js?version=mandi066-" + typeof(Template).Assembly.GetName().Version.ToString());
@@ -246,7 +247,7 @@ namespace ManagerServer.HttpHandlers
 
                     var currentUser = this.GetCurrentUser();
 
-                    using (Div(@class: "p-4 lg:px-8 flex items-center justify-between gap-2 print:hidden inset-shadow-[var(--inset)] overflow-x-auto lg:overflow-visible no-scrollbar"))
+                    using (Div(@class: "p-4 lg:px-8 flex items-center justify-between gap-2 print:hidden inset-shadow-[var(--inset)] overflow-x-auto lg:overflow-visible no-scrollbar", id: "mandi-topbar"))
                     {
                         using (Div())
                         {
