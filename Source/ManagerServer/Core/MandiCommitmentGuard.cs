@@ -43,7 +43,7 @@ namespace ManagerServer
                     if (newAvailable < 0m && newAvailable < oldAvailable)
                     {
                         var name = newGroups[item].Concat(oldGroups[item]).First().InventoryItem.NameWithCode;
-                        throw new BadRequestException($"الالتزامات المخزنية تتجاوز المتاح: {name}\nإجمالي الشركة — لا يمثل مخزناً محدداً\nالتاريخ: {day:yyyy-MM-dd}\nالمتاح قبل التعديل: {oldAvailable}\nالمتاح بعد التعديل: {newAvailable}\nلم تحفظ العملية.");
+                        throw new BadRequestException(string.Format(System.Globalization.CultureInfo.CurrentCulture, ManagerServer.Globalization.Strings.MandiCommitmentExceeded, name, day, oldAvailable, newAvailable));
                     }
                 }
             }

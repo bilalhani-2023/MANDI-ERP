@@ -69,7 +69,7 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         { Response.StatusCode = 413; return; }
         // Bound admission before reading multipart bodies; do not queue image buffers.
         if (!await UploadSlots.WaitAsync(0, Request.HttpContext.RequestAborted))
-        { Response.StatusCode = 429; Response.Headers["Retry-After"] = "3"; await Response.WriteAsync("معالجة الصور مشغولة، أعد المحاولة."); return; }
+        { Response.StatusCode = 429; Response.Headers["Retry-After"] = "3"; await Response.WriteAsync(ManagerServer.Globalization.Strings.MandiImageBusy); return; }
         try
         {
         var form = await Request.ReadFormAsync(Request.HttpContext.RequestAborted);
@@ -78,13 +78,13 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         if (action == "add")
         {
             if (form.Files.Count < 1 || form.Files.Count > MandiGalleryStorage.MaxBatch || form.Files.Any(f => f.Name != "photo" || f.Length <= 0 || f.Length > MandiGalleryStorage.MaxBytes) || form.Files.Sum(f => f.Length) > MandiGalleryStorage.MaxBatchBytes)
-                throw new BadRequestException("اختر حتى أربع صور، كل صورة بحد أقصى 5 ميغابايت.");
+                throw new BadRequestException(ManagerServer.Globalization.Strings.MandiFourImagesSize);
             foreach (var file in form.Files) {
                 using var stream = new MemoryStream();
                 await file.CopyToAsync(stream, Request.HttpContext.RequestAborted);
                 images.Add(stream.ToArray());
             }
-        } else if (form.Files.Count != 0) throw new BadRequestException("عملية صور غير صحيحة.");
+        } else if (form.Files.Count != 0) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiInvalidImageOperation);
         ApplicationData.Businesses.ChangeMandiItemPhotos(Business, Item, action, Photo, images.ToArray(), GetUserName());
         Response.Redirect(new InventoryItemView { Business = Business, Key = Item, Referrer = new InventoryItems { Business = Business }.ToUrl() }.ToUrl());
         }
@@ -92,7 +92,7 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         {
             Response.StatusCode = 429;
             Response.Headers["Retry-After"] = "3";
-            await Response.WriteAsync("معالجة الصور مشغولة، أعد المحاولة.");
+            await Response.WriteAsync(ManagerServer.Globalization.Strings.MandiImageBusy);
         }
         catch (BadRequestException)
         {
@@ -106,7 +106,7 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         catch (Exception ex) when (ex is IOException || ex is InvalidDataException)
         {
             Console.Error.WriteLine("[MANDI-MEDIA] upload I/O failure: " + ex.GetType().Name);
-            if (!Response.HasStarted) { Response.StatusCode = 400; await Response.WriteAsync("تعذر قراءة الصورة. لم تكتمل العملية."); }
+            if (!Response.HasStarted) { Response.StatusCode = 400; await Response.WriteAsync(ManagerServer.Globalization.Strings.MandiImageReadFailure); }
         }
         finally { UploadSlots.Release(); }
     }

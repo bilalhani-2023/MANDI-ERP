@@ -1,3 +1,5 @@
+/* Native localization bridge. */
+function mandiText(key, fallback) { return (typeof window !== 'undefined' && window.mandiNativeStrings && window.mandiNativeStrings[key]) || fallback; }
 Vue.component("select2", {
     props: ['value', 'multiple', 'autocompleteFilter', 'autocompleteSubtext', 'width', 'autocompleteUrl', 'autocompleteOnChange', 'noMatchesText', 'searchingText', 'placeholder', 'mandiStock', 'mandiVisual', 'mandiStockMode', 'mandiLocation', 'mandiContext', 'mandiLine'],
     data: function () {
@@ -26,8 +28,8 @@ Vue.component("select2", {
                     if (vm.mandiStock === 'true' && item.MandiAvailable != null) {
                         var color = item.disabled ? '#64748b' : '#15803d';
                         var limit = vm.mandiContext ? vm.mandiContext.limit(item, vm.mandiLine) : null;
-                        var remaining = limit && limit.kind === 'stock' ? limit.max : 'غير متحقق';
-                        var details = $('<div>').css({'min-width':'0','flex':'1'}).append($('<div>').text(item.UniqueName), $('<div>').css({'color': color, 'font-size':'11px','font-weight':'bold'}).text((vm.mandiStockMode === 'sales-physical' ? 'حد البيع والتسليم: ' : vm.mandiStockMode === 'physical' ? 'رصيد المخزن: ' : 'الرصيد المملوك: ') + item.MandiAvailable + ' | المتاح للإضافة: ' + remaining + (item.disabled ? (limit && limit.kind === 'unknown' ? ' — غير متحقق' : ' — مستنفد') : '')));
+                        var remaining = limit && limit.kind === 'stock' ? limit.max : mandiText("MandiUnverified","Unverified");
+                        var details = $('<div>').css({'min-width':'0','flex':'1'}).append($('<div>').text(item.UniqueName), $('<div>').css({'color': color, 'font-size':'11px','font-weight':'bold'}).text((vm.mandiStockMode === 'sales-physical' ? mandiText("MandiSaleDeliveryLimit","Sales and delivery limit: ") : vm.mandiStockMode === 'physical' ? mandiText("MandiWarehouseStock","Warehouse stock: ") : mandiText("MandiOwnedStock","Owned stock: ")) + item.MandiAvailable + mandiText("MandiAvailableToAdd"," | Available to add: ") + remaining + (item.disabled ? (limit && limit.kind === 'unknown' ? mandiText("MandiUnverifiedSuffix"," — Unverified") : mandiText("MandiExhaustedSuffix"," — Exhausted")) : '')));
                         var row = $('<div>').css({'display':'flex','align-items':'center','gap':'8px','min-height':'44px'});
                         // Only the native same-origin authorized inventory image route may be used.
                         if (mandiIsInventoryImageUrl(item.MandiImageUrl)) {
@@ -37,7 +39,7 @@ Vue.component("select2", {
                         }
                         return $('<div>').append(row.append(details)).html();
                     }
-                    if (vm.mandiStock === 'true' && item.MandiInventory && item.MandiAvailable == null) return $('<div>').text(item.UniqueName + ' — الرصيد غير متحقق').html();
+                    if (vm.mandiStock === 'true' && item.MandiInventory && item.MandiAvailable == null) return $('<div>').text(item.UniqueName + mandiText("MandiUnverifiedBalanceSuffix"," — Balance unverified")).html();
                     return output;
                 },
                 formatSelection: function (item) { return item.UniqueName; },
@@ -65,7 +67,7 @@ Vue.component("select2", {
                 var choice = event.object || event.choice;
                 if (!vm.mandiContext.canSelect(choice, vm.mandiLine)) {
                     event.preventDefault();
-                    mandiNotice(this, 'الصنف غير متاح بهذه الكمية في المستند الحالي.');
+                    mandiNotice(this, mandiText("MandiItemUnavailableQty","This item is not available in this quantity in the current document."));
                 }
             })
             // Also check change events that did not originate in dropdown selection.
@@ -74,7 +76,7 @@ Vue.component("select2", {
                 var priorQty = vm.mandiLine && vm.mandiLine.Qty;
                 if (vm.mandiContext && next && !vm.mandiContext.canSelect(next, vm.mandiLine)) {
                     $(this).select2('data', vm.data);
-                    mandiNotice(this, 'الصنف غير متاح بهذه الكمية في المستند الحالي.');
+                    mandiNotice(this, mandiText("MandiItemUnavailableQty","This item is not available in this quantity in the current document."));
                     return;
                 }
                 var limit = vm.mandiContext && vm.mandiContext.limit(next, vm.mandiLine);
@@ -85,7 +87,7 @@ Vue.component("select2", {
                 // Manager can set a default Qty when selecting an item. Never accept a default above the limit.
                 if (limit && limit.kind === 'stock' && !mandiQtyAllowed(vm.mandiLine.Qty, limit)) {
                     vm.mandiLine.Qty = priorQty != null && mandiQtyAllowed(priorQty, limit) ? priorQty : null;
-                    mandiNotice(this, 'الكمية الافتراضية تتجاوز المتاح — أدخل الكمية المطلوبة ضمن الحد: ' + limit.max);
+                    mandiNotice(this, mandiText("MandiDefaultQtyExceeds","Default quantity exceeds availability — enter a quantity within the limit: ") + limit.max);
                 }
             });        
     },
@@ -151,7 +153,7 @@ Vue.component("input-decimal", {
                     $(this).parent().addClass('has-error');
                     if (vm.mandiContext && vm.mandiLine) {
                         mandiMarkRejected(this, true);
-                        mandiNotice(this, 'أدخل كمية رقمية صحيحة.');
+                        mandiNotice(this, mandiText("MandiValidNumber","Enter a valid numeric quantity."));
                     }
                 }
                 else {
@@ -167,7 +169,7 @@ Vue.component("input-decimal", {
                         this.value = vm.number == null || !mandiQtyAllowed(vm.number, limit)
                             ? '' : String(vm.number).replace('.', vm.decimalSeparator);
                         mandiMarkRejected(this, true);
-                        mandiNotice(this, limit.kind === 'unknown' ? 'أعد اختيار الصنف لتحديث الرصيد.' : 'رُفضت الكمية ' + candidate + ' | الحد المتاح: ' + limit.max + ' — أدخل كمية صحيحة قبل الحفظ.');
+                        mandiNotice(this, limit.kind === 'unknown' ? mandiText("MandiReselectItem","Reselect the item to refresh its balance.") : mandiText("MandiRejectedQty","Rejected quantity ") + candidate + mandiText("MandiAvailableLimit"," | Available limit: ") + limit.max + mandiText("MandiEnterQtyBeforeSave"," — Enter a valid quantity before saving."));
                         return;
                     }
                     mandiMarkRejected(this, false);
@@ -276,8 +278,8 @@ function mandiStockSummaries(lines, itemField, location, mode, date) {
     mode = mode || 'owned';
     const warehouse = mode !== 'owned';
     const locationKey = mandiLocationKey(location);
-    const locationName = location && (location.UniqueName || location.Name) || 'بدون موقع محدد';
-    const scope = warehouse ? 'المخزن: ' + locationName : 'إجمالي الشركة (الرصيد المملوك)';
+    const locationName = location && (location.UniqueName || location.Name) || mandiText("MandiNoLocation","No specific location");
+    const scope = warehouse ? mandiText("MandiWarehousePrefix","Warehouse: ") + locationName : mandiText("MandiOwnedCompany","Company total (owned stock)");
     const groups = new Map();
     const result = lines.map(() => ({ balance: '', warning: '' }));
     for (let i = 0; i < lines.length; i++) {
@@ -304,18 +306,18 @@ function mandiStockSummaries(lines, itemField, location, mode, date) {
     for (const group of groups.values()) {
         let balance = '', warning = '';
         if (group.invalid) {
-            warning = 'تعذر احتساب الكمية — تحقق من المدخلات.';
+            warning = mandiText("MandiQtyCalculationFailed","Could not calculate the quantity — check the inputs.");
         } else if (group.stale) {
-            warning = 'تغير المخزن أو نوع العملية أو التاريخ — أعد اختيار الصنف في الأسطر المتأثرة لتحديث الرصيد.';
+            warning = mandiText("MandiContextChanged","Warehouse, operation or date changed — reselect affected items to refresh balances.");
         } else if (group.stock !== null) {
             const projected = group.stock.minus(group.total);
-            const label = mode === 'sales-physical' ? 'حد البيع والتسليم' : warehouse ? 'رصيد المخزن' : 'الرصيد المملوك';
-            balance = scope + ' | ' + label + ': ' + group.stock + ' | إجمالي المطلوب: ' + group.total + ' | الرصيد المتوقع: ' + projected;
+            const label = mode === 'sales-physical' ? mandiText("MandiSaleDeliveryLabel","Sales and delivery limit") : warehouse ? mandiText("MandiWarehouseStockLabel","Warehouse stock") : mandiText("MandiOwnedStockLabel","Owned stock");
+            balance = scope + ' | ' + label + ': ' + group.stock + mandiText("MandiTotalRequested"," | Total requested: ") + group.total + mandiText("MandiProjectedBalance"," | Projected balance: ") + projected;
             if (projected.lt(0)) {
-                balance += ' | المتاح للإضافة: 0 | العجز: ' + projected.negated();
-                warning = 'الكمية غير كافية — خفّض إجمالي المطلوب.';
+                balance += mandiText("MandiShortageZero"," | Available to add: 0 | Shortage: ") + projected.negated();
+                warning = mandiText("MandiInsufficientQty","Insufficient quantity — reduce the total requested.");
             } else {
-                balance += ' | المتاح للإضافة: ' + projected;
+                balance += mandiText("MandiAvailableToAdd"," | Available to add: ") + projected;
             }
         }
         for (const index of group.indexes) result[index] = { balance, warning };
@@ -391,7 +393,7 @@ function mandiCreateContext(lines, field, mode, location, date) {
         try { return limit.kind === 'stock' && new Decimal(limit.max).gt(0) && mandiQtyAllowed(mandiPositiveQty(line.Qty).times(2),limit); }
         catch (_) {return false;}
     };
-    context.copyWarning = function() { window.alert('لا يمكن تكرار السطر بهذه الكمية — الرصيد غير كافٍ أو يحتاج إلى تحديث.'); };
+    context.copyWarning = function() { window.alert(mandiText("MandiCannotCopyLine","Cannot duplicate this line — stock is insufficient or needs refreshing.")); };
     return context;
 }
 function mandiQtyAllowed(value,limit) {
@@ -429,52 +431,52 @@ function mandiNotice(element,message) {
 // Preview only; no ledger or saved document changes. Actual posting still uses Manager's guard.
 function mandiProductionPreview(model, requested) {
     var oldOutput = new Decimal(model.Qty), nextOutput = new Decimal(requested);
-    if (oldOutput.lte(0) || nextOutput.lte(0)) throw Error('أدخل كمية إنتاج حالية وجديدة أكبر من صفر.');
-    if (!mandiItemKey(model.FinishedInventoryItem)) throw Error('اختر المنتج النهائي أولاً.');
+    if (oldOutput.lte(0) || nextOutput.lte(0)) throw Error(mandiText("MandiPositiveProduction","Enter current and new production quantities greater than zero."));
+    if (!mandiItemKey(model.FinishedInventoryItem)) throw Error(mandiText("MandiChooseFinished","Select the finished item first."));
     function exactNumber(d) {
         var n = Number(d.toString());
-        if (!Number.isFinite(n) || !new Decimal(n).eq(d)) throw Error('الكمية خارج دقة حقل الإدخال.');
+        if (!Number.isFinite(n) || !new Decimal(n).eq(d)) throw Error(mandiText("MandiQtyPrecision","Quantity exceeds input precision."));
         return n;
     }
     var output = exactNumber(nextOutput), lines = [], changes = [];
     var source = model.BillOfMaterials || [];
     for (var i=0;i<source.length;i++) {
         var line=source[i], item=line.BillOfMaterials, q=new Decimal(line.Qty || 0);
-        if (q.lt(0)) throw Error('كمية مادة أولية غير صحيحة.');
+        if (q.lt(0)) throw Error(mandiText("MandiInvalidMaterialQty","Invalid raw material quantity."));
         if (!mandiItemKey(item)) {
-            if (q.gt(0)) throw Error('حدد صنف المادة الأولية أولاً.');
+            if (q.gt(0)) throw Error(mandiText("MandiChooseMaterial","Select the raw material first."));
             lines.push(Object.assign({},line)); continue;
         }
-        if (mandiItemKey(item) === mandiItemKey(model.FinishedInventoryItem)) throw Error('لا يمكن تحجيم أمر يستهلك المنتج النهائي نفسه.');
-        if (q.lte(0)) throw Error('كمية المادة الأولية يجب أن تكون أكبر من صفر.');
+        if (mandiItemKey(item) === mandiItemKey(model.FinishedInventoryItem)) throw Error(mandiText("MandiSelfConsumingProduction","Cannot scale an order that consumes its own finished item."));
+        if (q.lte(0)) throw Error(mandiText("MandiPositiveMaterial","Raw material quantity must be greater than zero."));
         var scaled=q.times(nextOutput).div(oldOutput).toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
-        if (scaled.lte(0)) throw Error('كمية المادة بعد التقريب أصبحت صفراً.');
+        if (scaled.lte(0)) throw Error(mandiText("MandiRoundedZero","Material quantity became zero after rounding."));
         var value=exactNumber(scaled);
         lines.push(Object.assign({},line,{Qty:value}));
         changes.push({index:i,name:item.UniqueName || item.Name || mandiItemKey(item),from:q.toString(),to:scaled.toString()});
     }
-    if (!changes.length) throw Error('أضف مواد أولية قبل التحجيم.');
+    if (!changes.length) throw Error(mandiText("MandiAddMaterials","Add raw materials before scaling."));
     var ctx=mandiCreateContext(lines,'BillOfMaterials','physical',model.InventoryLocation,model.Date);
     for (var row of lines) {
         if (!mandiItemKey(row.BillOfMaterials)) continue;
         var limit=ctx.limit(row.BillOfMaterials,row);
-        if (limit.kind !== 'stock') throw Error('أعد اختيار المواد لتحديث رصيد المخزن والتاريخ قبل التحجيم.');
-        if (!mandiQtyAllowed(row.Qty,limit)) throw Error('الرصيد غير كافٍ للمادة: '+(row.BillOfMaterials.UniqueName || mandiItemKey(row.BillOfMaterials))+' | الحد المتاح لهذا السطر: '+limit.max);
+        if (limit.kind !== 'stock') throw Error(mandiText("MandiRefreshMaterials","Reselect materials to refresh warehouse stock and date before scaling."));
+        if (!mandiQtyAllowed(row.Qty,limit)) throw Error(mandiText("MandiMaterialInsufficient","Insufficient stock for material: ")+(row.BillOfMaterials.UniqueName || mandiItemKey(row.BillOfMaterials))+mandiText("MandiLineLimit"," | Available limit for this line: ")+limit.max);
     }
     return {output:output,changes:changes};
 }
 function mandiProductionScale(model) {
-    if (document.querySelector('#v-model-form [data-mandi-rejected="true"]')) { window.alert('صحّح الكمية المرفوضة أولاً.'); return; }
-    var requested=window.prompt('كمية الإنتاج الجديدة (استخدم النقطة للكسور):',String(model.Qty || ''));
+    if (document.querySelector('#v-model-form [data-mandi-rejected="true"]')) { window.alert(mandiText("MandiCorrectRejected","Correct the rejected quantity first.")); return; }
+    var requested=window.prompt(mandiText("MandiNewProductionQty","New production quantity (use a decimal point):"),String(model.Qty || ''));
     if (requested == null) return;
     try {
         var preview=mandiProductionPreview(model,requested);
         var details=preview.changes.map(function(x){return x.name+': '+x.from+' ← '+x.to;}).join('\n');
-        if (!window.confirm('كمية الإنتاج: '+model.Qty+' ← '+preview.output+'\n'+details+'\nالتقريب إلى 6 منازل عشرية. المصاريف الإضافية لا تتغير. تطبيق؟')) return;
+        if (!window.confirm(mandiText("MandiProductionQtyPrefix","Production quantity: ")+model.Qty+' ← '+preview.output+'\n'+details+'\n'+mandiText("MandiConfirmScaling","Rounded to 6 decimal places. Additional expenses are unchanged. Apply?"))) return;
         // Validate all lines first; only then apply to the editable new form.
         for (var change of preview.changes) model.BillOfMaterials[change.index].Qty=Number(change.to);
         model.Qty=preview.output;
-    } catch(e) { window.alert(e.message || 'تعذر تحجيم الإنتاج.'); }
+    } catch(e) { window.alert(e.message || mandiText("MandiScaleFailed","Could not scale production.")); }
 }
 
 // ITEM03: reject absolute, protocol-relative or non-inventory image addresses.
@@ -486,18 +488,18 @@ function mandiIsInventoryImageUrl(value) {
 function mandiPackageDecimal(value) {
     var s = String(value == null ? '' : value).trim().replace(/[٠-٩]/g, c => String(c.charCodeAt(0)-0x660)).replace(/[۰-۹]/g, c => String(c.charCodeAt(0)-0x6f0)).replace('٫','.');
     var m = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(s);
-    if (!m || s.length > 40) throw Error('أدخل رقماً موجباً صحيحاً باستخدام النقطة العشرية.');
+    if (!m || s.length > 40) throw Error(mandiText("MandiPositiveNumber","Enter a valid positive number using a decimal point."));
     var exponent = Number(m[3] || 0);
-    if (!Number.isInteger(exponent) || Math.abs(exponent)>24) throw Error('الرقم خارج نطاق الدقة.');
+    if (!Number.isInteger(exponent) || Math.abs(exponent)>24) throw Error(mandiText("MandiPrecisionRange","The number exceeds the precision range."));
     var n = BigInt(m[1]+(m[2]||'')), scale=(m[2]||'').length-exponent;
     if (scale<0) { n*=10n**BigInt(-scale);scale=0; }
     while (scale>0 && n%10n===0n) {n/=10n;scale--;}
-    if (n<=0n || scale>12 || n.toString().length>12) throw Error('الكمية موجبة وبحد أقصى 12 رقماً ودقة 12 منزلة.');
+    if (n<=0n || scale>12 || n.toString().length>12) throw Error(mandiText("MandiPositivePrecision","Quantity must be positive, with at most 12 digits and 12 decimal places."));
     return {n,scale};
 }
 function mandiPackageNumeric(n,scale) {
     while(scale>0 && n%10n===0n){n/=10n;scale--;}
-    if(n<=0n || scale>12 || n.toString().length>12) throw Error('الناتج خارج الدقة المسموحة؛ استخدم الوحدة الأساسية.');
+    if(n<=0n || scale>12 || n.toString().length>12) throw Error(mandiText("MandiResultPrecision","Result exceeds allowed precision; use the base unit."));
     var s=n.toString().padStart(scale+1,'0');
     if(scale) s=s.slice(0,-scale)+'.'+s.slice(-scale);
     return Number(s);
@@ -507,11 +509,11 @@ function mandiPackageConvert(quantity,factor) {
     return {quantity:mandiPackageNumeric(q.n,q.scale),factor:mandiPackageNumeric(f.n,f.scale),base:mandiPackageNumeric(q.n*f.n,q.scale+f.scale)};
 }
 function mandiApplyPackaging(line,unit,quantity,context) {
-    if(!line || !line.Item || !line.Item.Key || !unit || !String(unit.MandiUnitName||'').trim() || !String(line.Item.UnitName||'').trim()) throw Error('اختر الصنف ووحدة التعبئة أولاً.');
+    if(!line || !line.Item || !line.Item.Key || !unit || !String(unit.MandiUnitName||'').trim() || !String(line.Item.UnitName||'').trim()) throw Error(mandiText("MandiChooseItemPackaging","Choose the item and packaging unit first."));
     var valid = (line.Item.MandiPackagingUnits||[]).some(x=>x===unit || (x && x.MandiUnitName===unit.MandiUnitName && String(x.MandiFactor)===String(unit.MandiFactor)));
-    if(!valid) throw Error('وحدة التعبئة غير مسجلة للصنف.');
+    if(!valid) throw Error(mandiText("MandiPackagingNotRegistered","Packaging unit is not registered for this item."));
     var converted=mandiPackageConvert(quantity,unit.MandiFactor);
-    if(context && !mandiQtyAllowed(converted.base,context.limit(line.Item,line))) throw Error('الكمية بعد التحويل تتجاوز الحد المتاح أو تحتاج تحديث الرصيد.');
+    if(context && !mandiQtyAllowed(converted.base,context.limit(line.Item,line))) throw Error(mandiText("MandiConvertedQtyExceeds","Converted quantity exceeds availability or requires a balance refresh."));
     // All checks before any mutation. Native per-base-unit price is intentionally unchanged.
     line.Qty=converted.base;
     line.MandiPackageName=String(unit.MandiUnitName).trim();
@@ -529,24 +531,24 @@ Vue.component('mandi-packaging-line',{
     methods:{apply:function(){try{var context=this.context && ((this.$root && this.$root.mandiContext)||this.context);mandiApplyPackaging(this.line,this.units[Number(this.selected)],this.quantity,context);this.error='';this.open=false;}catch(e){this.error=e.message;}},
       clear:function(){this.line.MandiPackageName=null;this.line.MandiPackageFactor=null;this.line.MandiPackageQuantity=null;this.line.MandiPackageBaseUnit=null;this.line.MandiPackageItemKey=null;this.open=false;this.error='';}},
     watch:{line:function(){this.open=false;this.selected='';this.error='';},'line.Item':function(next,prev){if(mandiItemKey(next)!==mandiItemKey(prev)){this.open=false;this.selected='';this.error='';}}},
-    template:`<div :data-mandi-rejected="error || stale ? 'true' : null" tabindex="-1" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;direction:rtl">
-      <button v-if="units.length" type="button" class="btn btn-outline" @click="open=!open;error=''">وحدة التعبئة</button>
-      <span v-if="line.MandiPackageName">{{line.MandiPackageQuantity}} {{line.MandiPackageName}} × {{line.MandiPackageFactor}} {{line.MandiPackageBaseUnit}} — السعر بالوحدة الأساسية</span>
-      <button v-if="line.MandiPackageName" type="button" class="btn btn-outline" @click="clear">إزالة التحويل</button>
-      <template v-if="open"><select class="form-control" style="width:auto" v-model="selected"><option disabled value="">اختر الوحدة</option><option v-for="(u,i) in units" :key="i" :value="String(i)">{{u.MandiUnitName}} = {{u.MandiFactor}} {{line.Item.UnitName}}</option></select><input class="form-control" style="width:90px" inputmode="decimal" v-model="quantity" aria-label="كمية التعبئة"><button type="button" class="btn btn-outline" :disabled="selected===''" @click="apply">تطبيق</button></template>
-      <span v-if="error" role="alert" style="color:#991b1b">{{error}}</span><span v-if="stale" role="alert" style="color:#991b1b">الكمية تغيرت: أعد تطبيق التحويل أو أزله قبل الحفظ.</span>
+    template:`<div :data-mandi-rejected="error || stale ? 'true' : null" tabindex="-1" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;direction:inherit">
+      <button v-if="units.length" type="button" class="btn btn-outline" @click="open=!open;error=''">${mandiText("MandiPackagingUnit","Packaging unit")}</button>
+      <span v-if="line.MandiPackageName">{{line.MandiPackageQuantity}} {{line.MandiPackageName}} × {{line.MandiPackageFactor}} {{line.MandiPackageBaseUnit}}${mandiText("MandiPriceBaseUnit"," — Price per base unit")}</span>
+      <button v-if="line.MandiPackageName" type="button" class="btn btn-outline" @click="clear">${mandiText("MandiRemoveConversion","Remove conversion")}</button>
+      <template v-if="open"><select class="form-control" style="width:auto" v-model="selected"><option disabled value="">${mandiText("MandiChooseUnit","Choose unit")}</option><option v-for="(u,i) in units" :key="i" :value="String(i)">{{u.MandiUnitName}} = {{u.MandiFactor}} {{line.Item.UnitName}}</option></select><input class="form-control" style="width:90px" inputmode="decimal" v-model="quantity" aria-label="${mandiText("MandiPackagingQuantity","Package quantity")}"><button type="button" class="btn btn-outline" :disabled="selected===''" @click="apply">${mandiText("MandiApply","Apply")}</button></template>
+      <span v-if="error" role="alert" style="color:#991b1b">{{error}}</span><span v-if="stale" role="alert" style="color:#991b1b">${mandiText("MandiQuantityChanged","Quantity changed: reapply or remove the conversion before saving.")}</span>
     </div>`
 });
 
 // VISUAL01: reuse the native Select2 results, selection events, paging and keyboard handling.
 // Never post a movement or bypass the quantity guard when tapping a card.
 function mandiVisualStatus(item, context, line, mode) {
-    if (!context) return {text:'اختر الصنف ثم الوحدة والكمية', disabled:!!item.disabled};
+    if (!context) return {text:mandiText("MandiChooseItemUnitQty","Choose item, then unit and quantity"), disabled:!!item.disabled};
     var limit = context.limit(item, line);
-    if (limit.kind === 'none') return {text:'صنف غير مخزني', disabled:!!item.disabled};
-    if (limit.kind !== 'stock') return {text:'الرصيد غير متحقق', disabled:true};
+    if (limit.kind === 'none') return {text:mandiText("MandiNonInventoryItem","Non-inventory item"), disabled:!!item.disabled};
+    if (limit.kind !== 'stock') return {text:mandiText("MandiBalanceUnverified","Balance unverified"), disabled:true};
     var disabled = !!item.disabled || new Decimal(limit.max).lte(0);
-    var label = mode === 'physical' ? 'حد المخزن: ' : mode === 'sales-physical' ? 'حد البيع والتسليم: ' : 'حد الملكية: ';
+    var label = mode === 'physical' ? mandiText("MandiWarehouseLimit","Warehouse limit: ") : mode === 'sales-physical' ? mandiText("MandiSaleDeliveryLimit","Sales and delivery limit: ") : mandiText("MandiOwnershipLimit","Ownership limit: ");
     return {text:label+limit.max+(item.UnitName ? ' '+item.UnitName : ''),disabled:disabled};
 }
 function mandiVisualResult(item, vm) {
@@ -554,12 +556,12 @@ function mandiVisualResult(item, vm) {
     var state = mandiVisualStatus(item, context, vm.mandiLine, vm.mandiStockMode);
     var card = $('<div class="mandi-pick-card">').attr('style','width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden');
     if (mandiIsInventoryImageUrl(item.MandiImageUrl)) {
-        var picture = $('<img>').attr({src:item.MandiImageUrl,alt:'صورة الصنف',loading:'lazy',decoding:'async',width:'112',height:'80'}).attr('style','display:block!important;width:112px!important;height:80px!important;max-width:100%!important;max-height:80px!important;object-fit:contain!important;flex:none!important;');
+        var picture = $('<img>').attr({src:item.MandiImageUrl,alt:mandiText("MandiItemImage","Item image"),loading:'lazy',decoding:'async',width:'112',height:'80'}).attr('style','display:block!important;width:112px!important;height:80px!important;max-width:100%!important;max-height:80px!important;object-fit:contain!important;flex:none!important;');
         card.append(picture);
-    } else card.append($('<span class="mandi-pick-placeholder">').text('بدون صورة'));
+    } else card.append($('<span class="mandi-pick-placeholder">').text(mandiText("MandiNoImage","No image")));
     card.append($('<strong>').text(item.UniqueName || item.Name || ''));
     if (item.ItemCode) card.append($('<small>').text(item.ItemCode));
-    if (item.UnitName) card.append($('<small>').text('الوحدة الأساسية: '+item.UnitName));
+    if (item.UnitName) card.append($('<small>').text(mandiText("MandiBaseUnitPrefix","Base unit: ")+item.UnitName));
     card.append($('<span class="mandi-pick-status">').toggleClass('mandi-pick-unavailable',state.disabled).text(state.text));
     return $('<div>').append(card).html();
 }

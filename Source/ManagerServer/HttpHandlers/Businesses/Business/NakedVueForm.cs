@@ -439,7 +439,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business
             if (field.GetCustomAttribute<LongAttribute>() != null) minWidth = 600;
             if (typeof(T) == typeof(InventoryItem) && (field.Name == nameof(InventoryItem.UnitName) || field.Name == nameof(InventoryItem.MandiPackagingUnit.MandiUnitName)))
             {
-                InputText(v_model: prefix + field.Name, @class: "form-control", style: "min-width:120px;max-width:100%", placeholder: "اختر أو اكتب وحدة", list: "mandi-unit-catalog");
+                InputText(v_model: prefix + field.Name, @class: "form-control", style: "min-width:120px;max-width:100%", placeholder: ManagerServer.Globalization.Strings.MandiTypeUnit, list: "mandi-unit-catalog");
             }
             else if (field.GetCustomAttribute<TypeaheadAttribute>() != null)
             {
@@ -579,7 +579,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business
             {
                 if (typeof(T) == typeof(InventoryItem) && field.Name == nameof(InventoryItem.MandiPackagingUnits))
                 {
-                    Write("<div style='padding:9px;border:1px solid var(--border);border-radius:6px;font-size:13px;line-height:1.7'><b>الوحدة الأساسية الحالية: {{ UnitName || 'لم تحدد' }}</b><br>أضف وحدات أخرى فقط، واكتب كم وحدة أساسية في الواحدة. مثال إذا كانت الأساسية كغم: كيس 30، طن 1000، غم 0.001.</div>");
+                    Write("<div style='padding:9px;border:1px solid var(--border);border-radius:6px;font-size:13px;line-height:1.7'><b>" + System.Net.WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiCurrentBaseUnit) + "</b> <span v-if=\"UnitName\">{{ UnitName }}</span><span v-else>" + System.Net.WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiUnitNotSet) + "</span><br>" + System.Net.WebUtility.HtmlEncode(ManagerServer.Globalization.Strings.MandiPackagingHint) + "</div>");
                 }
                 using (Div(@class: "hidden not-supports-[grid-template-rows:subgrid]:block border p-4"))
                 {

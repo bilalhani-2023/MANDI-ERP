@@ -155,6 +155,7 @@ namespace ManagerServer.HttpHandlers
                     Link(rel: "stylesheet", type: "text/css", href: "resources/fontawesome/solid.css?version=" + typeof(Template).Assembly.GetName().Version.ToString());
                     Link(rel: "stylesheet", type: "text/css", href: "resources/tailwind/output.css?version=" + typeof(Template).Assembly.GetName().Version.ToString());                    
                     Link(rel: "stylesheet", type: "text/css", href: "resources/custom/mandi-design-system.css?version=1.0");
+                    using (Script()) { Write("window.mandiNativeStrings=" + System.Text.Json.JsonSerializer.Serialize(ManagerServer.Globalization.Strings.MandiBrowserResources()) + ";"); }
                     Script("resources/htmx/htmx.js?version=" + typeof(Template).Assembly.GetName().Version.ToString());
                     Script("resources/htmx-extensions/pdf.js?version=" + typeof(Template).Assembly.GetName().Version.ToString());
                     Script("resources/htmx-extensions/form.js?version=mandi066-" + typeof(Template).Assembly.GetName().Version.ToString());

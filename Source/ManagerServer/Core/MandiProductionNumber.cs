@@ -64,7 +64,7 @@ namespace ManagerServer
             var orders = actions.OfType<ApplicationData.CreateOrUpdateAction>().Select(a => a.Object)
                 .OfType<ProductionOrder>().Where(o => o.Key != Prototype).ToArray();
             if (orders.Where(o => o.Key != Guid.Empty).GroupBy(o => o.Key).Any(g => g.Count() > 1))
-                throw new BadRequestException("لا يمكن تعديل أمر الإنتاج نفسه أكثر من مرة في الدفعة الواحدة.");
+                throw new BadRequestException(ManagerServer.Globalization.Strings.MandiDuplicateProduction);
             var automatic = new List<ProductionOrder>();
             foreach (var order in orders)
             {
@@ -86,10 +86,10 @@ namespace ManagerServer
                 if (string.Equals(reference, old?.Reference?.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
                 var key = ReferenceKey(reference);
                 if (reserved.TryGetValue(key, out var owner) && owner != order.Key)
-                    throw new BadRequestException("رقم أمر الإنتاج مستخدم مسبقاً أو محفوظ في السجل التاريخي: " + reference);
+                    throw new BadRequestException(ManagerServer.Globalization.Strings.MandiProductionReferenceUsed + reference);
                 if (orders.Any(other => !object.ReferenceEquals(other, order) && other.Key != order.Key &&
                     !other.AutomaticReference && string.Equals(other.Reference?.Trim(), reference, StringComparison.OrdinalIgnoreCase)))
-                    throw new BadRequestException("رقم أمر الإنتاج مكرر في الدفعة: " + reference);
+                    throw new BadRequestException(ManagerServer.Globalization.Strings.MandiProductionReferenceDuplicate + reference);
                 reserved[key] = order.Key;
                 touched.Add(key);
             }
@@ -115,7 +115,7 @@ namespace ManagerServer
                 if (long.TryParse(reference.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var n))
                     max = Math.Max(max, n);
             }
-            if (max == long.MaxValue) throw new BadRequestException("تم بلوغ الحد الأقصى لترقيم أوامر الإنتاج.");
+            if (max == long.MaxValue) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiProductionReferenceLimit);
             return prefix + (max + 1).ToString("D6", CultureInfo.InvariantCulture);
         }
     }

@@ -27,7 +27,7 @@ namespace ManagerServer
                     if (category.Key == Guid.Empty) category.Key = Guid.CreateVersion7();
                     category.Name = category.Name?.Trim();
                     if (string.IsNullOrWhiteSpace(category.Name) || category.Name.Length > 100 || category.Name.Contains(" / "))
-                        throw new BadRequestException("أدخل اسم تصنيف لا يتجاوز 100 حرف، دون فاصل المسار / .");
+                        throw new BadRequestException(ManagerServer.Globalization.Strings.MandiCategoryNameInvalid);
                     categories[category.Key] = category;
                     updates[category.Key] = category;
                 }
@@ -39,9 +39,9 @@ namespace ManagerServer
                 {
                     var parent = category.Parent ?? Guid.Empty;
                     if (category.Parent.HasValue && !categories.ContainsKey(parent))
-                        throw new BadRequestException("لا يمكن حذف تصنيف مرتبط بتصنيف فرعي. انقل التصنيفات الفرعية أولاً.");
+                        throw new BadRequestException(ManagerServer.Globalization.Strings.MandiCategoryHasChildren);
                     if (!names.TryGetValue(parent, out var set)) names[parent] = set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    if (!set.Add(category.Name?.Trim() ?? "")) throw new BadRequestException("اسم التصنيف مكرر ضمن نفس المستوى.");
+                    if (!set.Add(category.Name?.Trim() ?? "")) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiCategoryDuplicate);
                 }
                 // Linear graph traversal with memoized completed paths; no recursion or arbitrary depth limit.
                 var done = new HashSet<Guid>();
@@ -51,14 +51,14 @@ namespace ManagerServer
                     Guid? key = start;
                     while (key.HasValue && !done.Contains(key.Value))
                     {
-                        if (!path.Add(key.Value)) throw new BadRequestException("لا يمكن إنشاء علاقة دائرية بين التصنيفات.");
+                        if (!path.Add(key.Value)) throw new BadRequestException(ManagerServer.Globalization.Strings.MandiCategoryCycle);
                         key = categories[key.Value].Parent;
                     }
                     done.UnionWith(path);
                 }
                 foreach (var update in updates.Values)
                     if (update.Parent.HasValue && update.Parent != database.SingleOrDefault<MandiInventoryCategory>(update.Key)?.Parent && IsArchived(update.Parent.Value, categories))
-                        throw new BadRequestException("لا يمكن اختيار تصنيف أعلى مؤرشف.");
+                        throw new BadRequestException(ManagerServer.Globalization.Strings.MandiArchivedParent);
                 // A delete is allowed only when all remaining item references are intact.
                 var touched = actions.Select(a => a.Key).ToHashSet();
                 foreach (var item in database.OfType<InventoryItem>().Where(i => !touched.Contains(i.Key)))
@@ -70,14 +70,14 @@ namespace ManagerServer
             {
                 EnsureExists(item, categories);
                 if (item.MandiCategory.HasValue && IsArchived(item.MandiCategory.Value, categories))
-                    throw new BadRequestException("لا يمكن تعيين صنف لتصنيف مؤرشف أو فرع منه.");
+                    throw new BadRequestException(ManagerServer.Globalization.Strings.MandiArchivedCategory);
             }
         }
 
         private static void EnsureExists(InventoryItem item, IReadOnlyDictionary<Guid, MandiInventoryCategory> categories)
         {
             if (item.MandiCategory.HasValue && !categories.ContainsKey(item.MandiCategory.Value))
-                throw new BadRequestException("التصنيف غير موجود أو مرتبط بصنف. انقل الأصناف قبل حذف التصنيف.");
+                throw new BadRequestException(ManagerServer.Globalization.Strings.MandiCategoryInUse);
         }
 
         internal static bool IsArchived(Guid key, IReadOnlyDictionary<Guid, MandiInventoryCategory> categories)
@@ -99,7 +99,7 @@ namespace ManagerServer
             Guid? current = key;
             while (current.HasValue)
             {
-                if (!seen.Add(current.Value) || !categories.TryGetValue(current.Value, out var category)) return "تصنيف غير صالح — راجع الإعدادات";
+                if (!seen.Add(current.Value) || !categories.TryGetValue(current.Value, out var category)) return ManagerServer.Globalization.Strings.MandiCategoryInvalid;
                 names.Add(category.Name ?? "—");
                 current = category.Parent;
             }

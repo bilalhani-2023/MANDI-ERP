@@ -300,10 +300,16 @@ namespace ManagerServer.HttpHandlers.Businesses.Business
                             {
                                 using (Span(@class: "flex gap-3 items-center"))
                                 {
-                                    using (Span()) I(@class: "text-[var(--muted-foreground)] opacity-25 fas fa-fw fa-ruler-combined");
-                                    using (Span(@class: "whitespace-nowrap compact:hidden")) Write("وحدات القياس");
+                                    using (Span()) I(@class: "text-[var(--muted-foreground)] opacity-25 fas fa-fw " + Icons.GetIcon(nameof(Settings.MandiMeasurementUnits)));
+                                    using (Span(@class: "whitespace-nowrap compact:hidden")) Write(Strings.MandiMeasurementUnits);
                                 }
-                                using (Div(@class: "absolute z-100 py-0.5 px-2 ltr:left-22 rtl:right-22 bg-neutral-900 text-white rounded hidden compact:lg:group-hover:block drop-shadow")) Write("وحدات القياس");
+                                var unitCount = TabsExtensions.GetAuthorizedMeasurementUnitCount(ApplicationData.Businesses.Get(Business), userPermissions);
+                                if (unitCount.HasValue)
+                                {
+                                    using (Div(@class: "flex items-center gap-2 compact:hidden"))
+                                    using (Span(@class: "bg-[var(--input)] border border-[var(--input-border)] text-[var(--input-foreground)] text-xs whitespace-nowrap py-0 px-2 rounded tabular-nums observer:blur-sm observer:hover:blur-none observer:hover:transition")) Write(unitCount.Value.ToString("N0", System.Threading.Thread.CurrentThread.CurrentCulture));
+                                }
+                                using (Div(@class: "absolute z-100 py-0.5 px-2 ltr:left-22 rtl:right-22 bg-neutral-900 text-white rounded hidden compact:lg:group-hover:block drop-shadow")) Write(Strings.MandiMeasurementUnits);
                             }
                         }
                     }

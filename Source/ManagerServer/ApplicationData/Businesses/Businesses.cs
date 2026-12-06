@@ -201,7 +201,7 @@ namespace ManagerServer
         }
 
         internal static string LoadFailureMessage(Database business) =>
-            "تعذر تحميل العمل التجاري. لم يُعتمد أي رصيد من التحميل غير المكتمل. أغلق الخادم وراجع سجل الخطأ قبل إعادة المحاولة. رمز التشخيص: " + business.LoadFailureReference;
+            ManagerServer.Globalization.Strings.MandiBusinessLoadFailure + business.LoadFailureReference;
 
         void EnsureNotFresh(Database business, string entityId)
         {
@@ -324,12 +324,12 @@ namespace ManagerServer
         internal void Process(string entityId, ApplicationData.Action[] actions, string user)
         {
             var business = Get(entityId);
-            if (business == null) throw new ManagerServer.Endpoints.BadRequestException("العمل التجاري غير موجود.");
+            if (business == null) throw new ManagerServer.Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiBusinessMissing);
 
             lock (business)
             {
                 if (business.Status != Database.DatabaseStatus.Ready)
-                    throw new ManagerServer.Endpoints.BadRequestException("العمل التجاري غير جاهز للحفظ. أعد فتحه وتحقق من السجل.");
+                    throw new ManagerServer.Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiBusinessSaveUnavailable);
                 try
                 {
                     MandiCategoryRules.Validate(business, actions);
@@ -421,18 +421,18 @@ namespace ManagerServer
                 var reference = Guid.NewGuid().ToString("N");
                 business.SetLoadFailed(reference);
                 Console.Error.WriteLine($"[MANDI-POST] committed but cache refresh failed {reference}\n{ex}");
-                throw new InvalidOperationException("حُفظت المعاملة في قاعدة البيانات لكن تعذر تحديث الأرصدة في الذاكرة. لا تكرر العملية؛ أعد تشغيل الخادم وتحقق من سجل العملية. رمز التشخيص: " + reference, ex);
+                throw new InvalidOperationException(ManagerServer.Globalization.Strings.MandiBusinessCommittedMemoryFailure + reference, ex);
             }
         }
 
         internal bool Undo(string entityId, Guid key)
         {
             var business = Get(entityId);
-            if (business == null) throw new ManagerServer.Endpoints.BadRequestException("العمل التجاري غير موجود.");
+            if (business == null) throw new ManagerServer.Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiBusinessMissing);
             lock (business)
             {
                 if (business.Status != Database.DatabaseStatus.Ready)
-                    throw new ManagerServer.Endpoints.BadRequestException("العمل التجاري غير جاهز للتراجع. أعد فتحه وتحقق من السجل.");
+                    throw new ManagerServer.Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiBusinessUndoUnavailable);
                 var utcNow = DateTime.UtcNow;
                 using (var db = SQLiteConnection(entityId))
                 {
@@ -597,7 +597,7 @@ namespace ManagerServer
                 lock (business)
                 {
                     if (business.SingleOrDefault<Model.InventoryItem>(item) == null)
-                        throw new Endpoints.BadRequestException("الصنف غير موجود.");
+                        throw new Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiItemMissing);
                     using var read = SQLiteConnection(fileId);
                     previous = read.Find<ApplicationData.Image>(item);
                     var candidateKey = action == "primary" ? photo : MandiGalleryStorage.List(read,item).FirstOrDefault();
@@ -606,12 +606,12 @@ namespace ManagerServer
                 if (candidate != null)
                 {
                     var value = MandiImageValidation.Prepare(candidate.Content);
-                    if (value.Type == null) throw new Endpoints.BadRequestException("الصورة التالية تالفة أو غير مدعومة. عيّن صورة سليمة أولاً.");
+                    if (value.Type == null) throw new Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiNextImageInvalid);
                     var oldPreview = action == "primary" ? MandiImageValidation.Thumbnail(previous?.Content) : null;
                     promotion = new MandiGalleryStorage.Promotion(candidate.Key,candidate.Timestamp,
                         new MandiGalleryStorage.PreparedPhoto(candidate.Content,value.Type,value.Preview),previous?.Timestamp ?? 0,oldPreview);
                 }
-                else if (action == "primary") throw new Endpoints.BadRequestException("الصورة غير موجودة.");
+                else if (action == "primary") throw new Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiImageMissing);
                 // Deleting the only primary must recheck the version after releasing the lock.
                 else if (previous != null)
                     promotion = new MandiGalleryStorage.Promotion(Guid.Empty,0,null,previous.Timestamp,null);
@@ -619,7 +619,7 @@ namespace ManagerServer
             lock (business)
             {
                 if (business.SingleOrDefault<Model.InventoryItem>(item) == null)
-                    throw new Endpoints.BadRequestException("الصنف غير موجود.");
+                    throw new Endpoints.BadRequestException(ManagerServer.Globalization.Strings.MandiItemMissing);
                 using var conn = SQLiteConnection(fileId);
                 if (MandiGalleryStorage.ChangePrepared(conn, item, action, photo, prepared, user, promotion))
                 {

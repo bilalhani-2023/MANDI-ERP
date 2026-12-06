@@ -46,20 +46,20 @@ namespace ManagerServer
                     if (line.Name == null && line.Factor == null && line.Units == null && line.BaseUnit == null && line.ItemKey == null) continue;
                     if (!line.Item.HasValue || !Guid.TryParse(line.ItemKey, out var itemKey) || itemKey != line.Item.Value || string.IsNullOrWhiteSpace(line.Name) || string.IsNullOrWhiteSpace(line.BaseUnit) ||
                         line.Factor is null or <= 0m || line.Units is null or <= 0m || line.BaseQty is null or <= 0m)
-                        throw new BadRequestException("بيانات التعبئة ناقصة. أعد اختيار الوحدة أو امسح تعريف التعبئة من السطر.");
+                        throw new BadRequestException(ManagerServer.Globalization.Strings.MandiPackagingIncomplete);
                     try
                     {
                         if (!FitsTransport(line.Factor.Value) || !FitsTransport(line.Units.Value) || !FitsTransport(line.BaseQty.Value) ||
                             checked(line.Factor.Value * line.Units.Value) != line.BaseQty.Value)
-                            throw new BadRequestException("الكمية الأساسية لا تطابق وحدة التعبئة. أعد تطبيق التحويل أو امسح تعريف التعبئة.");
+                            throw new BadRequestException(ManagerServer.Globalization.Strings.MandiPackagingMismatch);
                     }
-                    catch (OverflowException) { throw new BadRequestException("كمية التعبئة خارج النطاق المسموح."); }
+                    catch (OverflowException) { throw new BadRequestException(ManagerServer.Globalization.Strings.MandiPackagingOverflow); }
                     // The old document may retain a historical factor even if the item definition changes.
                     if (historical.TryGetValue(line, out var remaining) && remaining > 0) { historical[line] = remaining - 1; continue; }
                     var item = database.SingleOrDefault<InventoryItem>(line.Item.Value);
                     if (item == null || !string.Equals(item.UnitName?.Trim(), line.BaseUnit, StringComparison.Ordinal) ||
                         !(item.MandiPackagingUnits ?? []).Any(x => x != null && string.Equals(x.MandiUnitName?.Trim(), line.Name, StringComparison.Ordinal) && x.MandiFactor == line.Factor))
-                        throw new BadRequestException("تعريف التعبئة تغيّر أو لم يعد موجوداً. أعد اختيار الوحدة الحالية قبل الحفظ.");
+                        throw new BadRequestException(ManagerServer.Globalization.Strings.MandiPackagingChanged);
                 }
             }
         }

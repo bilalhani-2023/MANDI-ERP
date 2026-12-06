@@ -1,8 +1,8 @@
 name: Inventory traceability structure
 on:
   push:
-    branches: ['p0/first-update-internal']
-    paths: ['docs/audit/**','scripts/check-feature-register.cjs','.github/workflows/inventory-traceability.yml']
+    branches: ['p0/first-update-internal', 'p0/combined-acceptance']
+    paths: ['Source/ManagerServer/**','docs/audit/**','scripts/check-feature-register.cjs','.github/workflows/inventory-traceability.yml']
   workflow_dispatch:
 permissions:
   contents: read

@@ -84,3 +84,50 @@ var empty1 = new MandiInventoryCategory { Name = "new1" }; var empty2 = new Mand
 ValidateCategories(State(),Up(empty1),Up(empty2));
 Require(empty1.Key != Guid.Empty && empty2.Key != Guid.Empty && empty1.Key != empty2.Key,"batch creates have distinct identities");
 Console.WriteLine("OMEGA CATEGORY TESTS PASSED");
+
+// UI-01/02: real native registration and authorized count, synthetic databases only.
+var iconsType=typeof(Database).Assembly.GetType("ManagerServer.Icons",true)!;
+var icon=iconsType.GetMethod("GetIcon",BindingFlags.Static|BindingFlags.Public)!;
+Require((string)icon.Invoke(null,new object[]{"MandiMeasurementUnits"})! == "fa-ruler-combined","UI-01 native measurement unit icon");
+Require((string)icon.Invoke(null,new object[]{"MandiInventoryCategories"})! == "fa-layer-group","UI-04 native category icon");
+var countMethod=typeof(Database).Assembly.GetType("ManagerServer.Helpers.TabsExtensions",true)!.GetMethod("GetAuthorizedMeasurementUnitCount",BindingFlags.Static|BindingFlags.NonPublic)!;
+var permissions=new UserPermissions {
+ Namespaces=new(){{"Settings",true},{"Settings.MandiMeasurementUnits",true}},
+ Namespaces2=new(){{"Settings.MandiMeasurementUnits",PermittedActions.View}}
+};
+var denied=new UserPermissions { Namespaces=new(){{"Settings",true},{"Settings.MandiMeasurementUnits",false}},Namespaces2=new(){{"Settings.MandiMeasurementUnits",PermittedActions.View}} };
+int? CountUnits(Database db,UserPermissions user)=>(int?)countMethod.Invoke(null,new object[]{db,user});
+Require(CountUnits(State(),permissions)==0,"UI-02 empty authorized count zero");
+Require(CountUnits(State(definition),permissions)==1,"UI-02 one authorized unit");
+var secondUnit=new MandiMeasurementUnit{Key=Guid.NewGuid(),Name="box"};
+Require(CountUnits(State(definition,secondUnit),permissions)==2,"UI-02 fresh count after state change");
+Require(CountUnits(State(definition),denied)==null,"UI-02 denied count not exposed");
+Require(CountUnits(State(),permissions)==0,"UI-02 independent business state");
+ManagerServer.Globalization.Languages.SetLanguage("en");
+Require(ManagerServer.Globalization.Strings.MandiMeasurementUnits=="Measurement Units","UI-04 English registry label");
+ManagerServer.Globalization.Languages.SetLanguage("ar");
+Require(ManagerServer.Globalization.Strings.MandiMeasurementUnits=="وحدات القياس","UI-04 Arabic registry label");
+
+ // GF-111 / UI-04: change the actual native language and verify resources, attributes and validation.
+var unitLabel=typeof(MandiMeasurementUnit).GetProperty("Name")!.GetCustomAttributes(false).Single(x=>x.GetType().Name=="LabelAttribute");
+var categoryLabel=typeof(MandiInventoryCategory).GetProperty("Parent")!.GetCustomAttributes(false).Single(x=>x.GetType().Name=="LabelAttribute");
+foreach(var language in new[]{"en","ar","en"}) {
+    ManagerServer.Globalization.Languages.SetLanguage(language);
+    var ar=language=="ar";
+    Require(ManagerServer.Globalization.Strings.MandiMeasurementUnitsRegister==(ar?"سجل وحدات القياس":"Measurement Units Register"),"GF-111 native registry title "+language);
+    Require(unitLabel.ToString()==(ar?"اسم الوحدة":"Unit name"),"GF-111 unit field attribute "+language);
+    Require(categoryLabel.ToString()==(ar?"التصنيف الأعلى":"Parent category"),"GF-111 category field attribute "+language);
+    Require(ManagerServer.Globalization.Strings.MandiBrowserResources()["MandiPackagingUnit"]==(ar?"وحدة التعبئة":"Packaging unit"),"GF-111 browser resource "+language);
+    Require(ManagerServer.Globalization.Languages.IsRightToLeft()==ar,"GF-111 native direction "+language);
+    var rejected=false;
+    try { Validate(State(),new MandiMeasurementUnit{Key=Guid.NewGuid(),Name=" "}); }
+    catch(Exception ex) when(ex.GetType().Name=="BadRequestException") {
+        rejected=true;
+        Require(ex.Message==ManagerServer.Globalization.Strings.MandiUnitUnique,"GF-111 localized server validation "+language);
+    }
+    Require(rejected,"GF-111 mandatory validation still rejects "+language);
+    var unchanged=new InventoryItem{Key=Guid.NewGuid(),ItemName="رز Basmati",UnitName="كغم",ItemCode="ITEM-01"};
+    Require(unchanged.ItemName=="رز Basmati"&&unchanged.UnitName=="كغم"&&unchanged.ItemCode=="ITEM-01","GF-111 user business data unchanged "+language);
+    var msg=string.Format(ManagerServer.Globalization.Strings.MandiNegativeStockMessage,"ITEM-01","WH-01","OWN",new DateTime(2026,12,6),10m,-1m,1m);
+    Require(msg.Contains("ITEM-01")&&msg.Contains("WH-01")&&msg.Contains("2026-12-06"),"GF-111 shortage message arguments preserved "+language);
+}

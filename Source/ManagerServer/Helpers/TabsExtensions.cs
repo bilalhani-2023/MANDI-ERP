@@ -20,6 +20,13 @@ namespace ManagerServer.Helpers
             return database.GetCount<T>();
         }
 
+        // Same native count as the registry table; permission check before accessing the count.
+        internal static int? GetAuthorizedMeasurementUnitCount(Database database, UserPermissions permissions)
+        {
+            if (!permissions.CanView(typeof(HttpHandlers.Businesses.Business.Settings.MandiMeasurementUnits.MandiMeasurementUnits).Namespace)) return null;
+            return GetCount<MandiMeasurementUnit>(database);
+        }
+
         private static int GetPendingCount<T>(Database database) where T : ManagerServer.Model.Object, ManagerServer.Model.IRecurringTransaction, new()
         {
             if (database.Any<T>())

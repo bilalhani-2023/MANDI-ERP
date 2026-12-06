@@ -86,7 +86,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.Settings
 
                         e2.Referrer = referrer;
 
-                        using (A(href: e2.ToUrl(), @class: $"basis-72 flex items-center gap-4 p-4 hover:bg-(--card-foreground)/5 hover:rounded-xl {(e2.IsEmpty(tabs) ? "opacity-50 hover:opacity-100" : null)}"))
+                        using (A(href: e2.ToUrl(), @class: $"mandi-settings-link basis-72 flex items-center gap-4 p-4 hover:bg-(--card-foreground)/5 hover:rounded-xl {(e2.IsEmpty(tabs) ? "opacity-50 hover:opacity-100" : null)}"))
                         {
                             I(@class: "text-3xl text-(--card-foreground)/25 fas fa-fw " + Icons.GetIcon(key));
                             using (Span()) Write(Strings.GetPropertyValue(key));

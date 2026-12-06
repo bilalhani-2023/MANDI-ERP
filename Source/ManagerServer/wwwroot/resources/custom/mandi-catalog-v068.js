@@ -1,3 +1,5 @@
+/* Native localization bridge. */
+function mandiText(key, fallback) { return (typeof window !== 'undefined' && window.mandiNativeStrings && window.mandiNativeStrings[key]) || fallback; }
 /* Page-local visual catalog only. Native Manager remains authoritative. */
 function mandiCatalogNormalize(value) {
     return String(value || '').normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/\s+/g,' ').trim();
@@ -85,9 +87,9 @@ function mandiCatalogInitPresentation() {
     });
     var layout = root.querySelector('.mc-layout');
     if (layout) {
-        var group = document.createElement('div'); group.className='mc-density'; group.setAttribute('role','group'); group.setAttribute('aria-label',root.dir==='rtl'?'كثافة العرض':'Density');
-        var label = document.createElement('span'); label.className='mc-density-label'; label.textContent=root.dir==='rtl'?'كثافة العرض':'Density'; group.append(label);
-        (root.dir==='rtl'?[['comfortable','مريح'],['compact','مضغوط']]:[['comfortable','Comfortable'],['compact','Compact']]).forEach(([value,title]) => {
+        var group = document.createElement('div'); group.className='mc-density'; group.setAttribute('role','group'); group.setAttribute('aria-label',mandiText("MandiDensity","Density"));
+        var label = document.createElement('span'); label.className='mc-density-label'; label.textContent=mandiText("MandiDensity","Density"); group.append(label);
+        ([['comfortable',mandiText("MandiComfortable","Comfortable")],['compact',mandiText("MandiCompact","Compact")]]).forEach(([value,title]) => {
             var button = document.createElement('button'); button.type='button'; button.className='mc-link'; button.dataset.densityOption=value; button.textContent=title;
             button.addEventListener('click',() => mandiCatalogSetDensity(value)); group.append(button);
         });
@@ -106,8 +108,8 @@ function mandiCatalogOpenDetails(button) {
     if(!panel){
         panel=document.createElement('dialog');panel.className='mc-detail-panel';
         const head=document.createElement('div');head.className='mc-detail-head';
-        const title=document.createElement('strong');title.textContent=root.dir==='rtl'?'تفاصيل الصنف':'Item details';
-        const close=document.createElement('button');close.type='button';close.className='mc-link';close.textContent=root.dir==='rtl'?'إغلاق':'Close';close.addEventListener('click',()=>panel.close());
+        const title=document.createElement('strong');title.textContent=mandiText("MandiItemDetails","Item details");
+        const close=document.createElement('button');close.type='button';close.className='mc-link';close.textContent=mandiText("MandiClose","Close");close.addEventListener('click',()=>panel.close());
         head.append(title,close);const content=document.createElement('div');content.className='mc-detail-content';
         panel.append(head,content);root.append(panel);
     }

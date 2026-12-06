@@ -78,3 +78,26 @@
  }
  @media(max-width:767px){#mandi-topbar{min-height:60px;flex-wrap:wrap}#mandi-catalog .mc-global-search input{min-width:min(140px,100%)}}
 }
+
+/* UI-03: screen-only legibility. Empty settings are enabled links, not disabled controls.
+   Do not remove native observer blurring or alter print/PDF rules. */
+:root {
+ --mandi-font-family:"Noto Sans Arabic","Inter",Tahoma,"Segoe UI",Arial,sans-serif;
+ --mandi-font-body:14px;--mandi-font-label:13px;--mandi-font-title:16px;
+ --mandi-font-normal:400;--mandi-font-medium:600;--mandi-line-body:1.55;
+ --mandi-on-brand:#FFFFFF;--mandi-on-gold:#570D16;
+ --mandi-settings-ink:#570D16;--mandi-settings-icon:#861A28;
+}
+@media screen {
+ body{font-family:var(--mandi-font-family)}
+ .mandi-settings-link:not([aria-disabled=true]){opacity:1;color:var(--mandi-settings-ink);font-size:var(--mandi-font-body);font-weight:var(--mandi-font-medium);line-height:var(--mandi-line-body)}
+ .mandi-settings-link:not([aria-disabled=true])>i{color:var(--mandi-settings-icon);opacity:1}
+ :root.dark .mandi-settings-link:not([aria-disabled=true]){color:var(--card-foreground)}
+ :root.dark .mandi-settings-link:not([aria-disabled=true])>i{color:var(--mandi-gold-soft)}
+ #sidebar>a[id^="tab"][href]{color:var(--mandi-on-brand);font-size:var(--mandi-font-label);line-height:var(--mandi-line-body)}
+ #sidebar>a[id^="tab"][href][class*="bg-[var(--card)]"]{color:var(--mandi-on-gold)}
+ #sidebar>a[id^="tab"][href] .tabular-nums{background:var(--mandi-surface);color:var(--mandi-brand-950);border-color:var(--mandi-border);opacity:1;font-weight:var(--mandi-font-medium)}
+ #mandi-topbar .navbar-item{line-height:var(--mandi-line-body)}
+ .mandi-settings-link:focus-visible{outline:2px solid var(--mandi-settings-icon);outline-offset:2px}
+ :root.dark .mandi-settings-link:focus-visible{outline-color:var(--mandi-gold-soft)}
+}

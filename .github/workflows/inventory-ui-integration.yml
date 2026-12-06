@@ -1,0 +1,30 @@
+name: Inventory UI integration candidate
+on:
+  push:
+    branches: ['p0/inventory-ui-integration', 'p0/combined-acceptance']
+    paths: ['.github/workflows/inventory-ui-integration.yml', 'Source/ManagerServer/**', 'Source/MandiTests/ItemMetadata/**', 'scripts/test-inventory-ui-contrast.cjs']
+concurrency:
+  group: mandi-inventory-ui-integration-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Native localization resource coverage
+        run: |
+          node scripts/check-mandi-localization.cjs
+          node --check Source/ManagerServer/wwwroot/resources/select2vue/select2vue.js
+          node --check Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js
+      - name: Design token contrast
+        run: node scripts/test-inventory-ui-contrast.cjs
+      - name: Existing metadata runner with UI integration checks (builds server)
+        run: dotnet run --project Source/MandiTests/ItemMetadata/ItemMetadata.csproj -c Debug
