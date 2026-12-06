@@ -135,7 +135,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             }
             var image = ApplicationData.Businesses.GetMandiPrimaryPreview(Business, key) ?? ApplicationData.Businesses.GetImage(Business, key);
             if (image == null) { Response.StatusCode = 404; return; }
-            var type = MandiGalleryStorage.ImageType(image.Item1);
+            var type = MandiMediaReadValidation.GetType(image.Item1);
             if (type == null) { Response.StatusCode = 415; return; }
             var bytes = image.Item1;
             // The saved preview is used when available; never regenerate on GET.

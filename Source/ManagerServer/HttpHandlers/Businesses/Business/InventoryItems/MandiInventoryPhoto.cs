@@ -30,7 +30,7 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         if (photo == null) { Response.StatusCode = 404; return; }
         // Legacy primary images may have been uploaded with a non-image content type.
         var content = photo.Content;
-        var type = MandiGalleryStorage.ImageType(content);
+        var type = MandiMediaReadValidation.GetType(content);
         if (type == null) { Response.StatusCode = 415; return; }
         Response.Headers["Cache-Control"] = "private, no-store";
         Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -85,6 +85,20 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         } else if (form.Files.Count != 0) throw new BadRequestException("عملية صور غير صحيحة.");
         ApplicationData.Businesses.ChangeMandiItemPhotos(Business, Item, action, Photo, images.ToArray(), GetUserName());
         Response.Redirect(new InventoryItemView { Business = Business, Key = Item, Referrer = new InventoryItems { Business = Business }.ToUrl() }.ToUrl());
+        }
+        catch (BadRequestException)
+        {
+            Console.Error.WriteLine("[MANDI-MEDIA] rejected gallery operation");
+            throw;
+        }
+        catch (OperationCanceledException) when (Request.HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            Console.Error.WriteLine("[MANDI-MEDIA] upload cancelled");
+        }
+        catch (Exception ex) when (ex is IOException || ex is InvalidDataException)
+        {
+            Console.Error.WriteLine("[MANDI-MEDIA] upload I/O failure: " + ex.GetType().Name);
+            if (!Response.HasStarted) { Response.StatusCode = 400; await Response.WriteAsync("تعذر قراءة الصورة. لم تكتمل العملية."); }
         }
         finally { UploadSlots.Release(); }
     }

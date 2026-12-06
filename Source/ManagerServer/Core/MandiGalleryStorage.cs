@@ -56,15 +56,47 @@ internal static class MandiGalleryStorage
     }
 
     internal static bool ChangeBatch(SQLiteConnection db, Guid item, string action, Guid photo, byte[][] images, string user)
-        => ChangePrepared(db,item,action,photo,PrepareBatch(action,images),user);
+        {
+        Promotion promotion = null;
+        if (action == "primary" || action == "delete-primary")
+        {
+            var primary = db.Find<ApplicationData.Image>(item);
+            var keys = action == "primary" ? new[]{photo} : List(db,item);
+            foreach (var key in keys)
+            {
+                var row = Read(db,item,key);
+                if (row == null) continue;
+                var value = MandiImageValidation.Prepare(row.Content);
+                if (value.Type == null) continue;
+                promotion = new Promotion(key,row.Timestamp,new PreparedPhoto(row.Content,value.Type,value.Preview),primary?.Timestamp ?? 0, MandiImageValidation.Thumbnail(primary?.Content));
+                break;
+            }
+        }
+        return ChangePrepared(db,item,action,photo,PrepareBatch(action,images),user,promotion);
+    }
 
-    internal static bool ChangePrepared(SQLiteConnection db, Guid item, string action, Guid photo, PreparedPhoto[] prepared, string user)
+    internal sealed record Promotion(Guid Key, long Timestamp, PreparedPhoto Image, long PrimaryTimestamp, byte[] PreviousPreview);
+    internal static bool ChangePrepared(SQLiteConnection db, Guid item, string action, Guid photo, PreparedPhoto[] prepared, string user, Promotion promotion = null)
     {
         var images = prepared.Select(x=>x.Bytes).ToArray();
         var types = prepared.Select(x=>x.Type).ToArray();
         using var tx = db.BeginTransaction();
         var changed = false;
         var primary = db.Find<ApplicationData.Image>(item);
+        void SavePrimary(PreparedPhoto value)
+        {
+            var timestamp = DateTime.UtcNow.Ticks;
+            tx.InsertOrReplace(new ApplicationData.Image { Key=item, ContentType=value.Type, Content=value.Bytes, Timestamp=timestamp });
+            if (value.Preview != null) tx.InsertOrReplace(new ApplicationData.MandiPrimaryPreview { Key=item, Timestamp=timestamp, Content=value.Preview });
+            else tx.Delete<ApplicationData.MandiPrimaryPreview>(item);
+        }
+        void EnsureSnapshot(ApplicationData.MandiItemPhoto row)
+        {
+            if (promotion == null || row == null || row.Key != promotion.Key || row.Timestamp != promotion.Timestamp ||
+                (primary?.Timestamp ?? 0) != promotion.PrimaryTimestamp ||
+                !row.Content.SequenceEqual(promotion.Image.Bytes))
+                throw new BadRequestException("تغيرت الصورة أثناء المعالجة. أعد المحاولة.");
+        }
         void Audit(string operation, Guid key) => tx.Insert(new ApplicationData.MandiItemPhotoAudit { Key = Guid.CreateVersion7(), Item = item, Photo = key, Action = operation, User = user ?? string.Empty, Timestamp = DateTime.UtcNow.Ticks });
         if (action == "add") {
             if (List(db,item).Length + images.Length - (primary == null ? 1 : 0) > MaxSecondary)
@@ -86,29 +118,30 @@ internal static class MandiGalleryStorage
             var row=Read(db,item,photo);
             if (row == null) throw new BadRequestException("الصورة غير موجودة ضمن هذا الصنف.");
             if (action == "primary") {
-                var type=ImageType(row.Content);
-                if (type == null) throw new BadRequestException("هذه الصورة غير مدعومة أو تالفة.");
+                EnsureSnapshot(row);
                 tx.Delete<ApplicationData.MandiItemPhoto>(row.Key);
-                tx.InsertOrReplace(new ApplicationData.Image { Key=item, ContentType=type, Content=row.Content, Timestamp=DateTime.UtcNow.Ticks });
+                SavePrimary(promotion.Image);
                 if (primary != null) {
                     var previous=Guid.CreateVersion7();
-                    tx.Insert(new ApplicationData.MandiItemPhoto { Key=previous, Item=item, ContentType=primary.ContentType, Content=primary.Content, Timestamp=primary.Timestamp, Thumbnail=MandiImageValidation.Thumbnail(primary.Content) }); Audit("retain-previous-primary",previous);
+                    tx.Insert(new ApplicationData.MandiItemPhoto { Key=previous, Item=item, ContentType=primary.ContentType, Content=primary.Content, Timestamp=primary.Timestamp, Thumbnail=promotion.PreviousPreview }); Audit("retain-previous-primary",previous);
                 }
                 Audit("promote-primary",row.Key); changed=true;
             } else { tx.Delete<ApplicationData.MandiItemPhoto>(row.Key); Audit("delete-secondary",row.Key); }
         } else if (action == "delete-primary") {
             if (photo != Guid.Empty || primary == null) throw new BadRequestException("لا توجد صورة رئيسية.");
-            var next=List(db,item).Select(key=>Read(db,item,key)).FirstOrDefault(x=>x!=null && ImageType(x.Content)!=null);
+            var next=promotion == null || promotion.Key == Guid.Empty ? null : Read(db,item,promotion.Key);
             if (next != null) {
-                tx.InsertOrReplace(new ApplicationData.Image { Key=item, ContentType=ImageType(next.Content), Content=next.Content, Timestamp=DateTime.UtcNow.Ticks });
+                EnsureSnapshot(next);
+                SavePrimary(promotion.Image);
                 tx.Delete<ApplicationData.MandiItemPhoto>(next.Key); Audit("promote-after-delete",next.Key);
             } else {
+                if (promotion != null && primary.Timestamp != promotion.PrimaryTimestamp) throw new BadRequestException("تغيرت الصورة أثناء المعالجة. أعد المحاولة.");
                 if (List(db,item).Length>0) throw new BadRequestException("احذف الصور الإضافية التالفة أو عيّن صورة سليمة أولاً.");
                 tx.Delete<ApplicationData.Image>(item);
+                tx.Delete<ApplicationData.MandiPrimaryPreview>(item);
             }
             Audit("delete-primary",item); changed=true;
         } else throw new BadRequestException("عملية غير معروفة.");
-        if (changed && action != "add") tx.Delete<ApplicationData.MandiPrimaryPreview>(item);
         tx.Commit(); return changed;
     }
 }

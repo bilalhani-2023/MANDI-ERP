@@ -589,12 +589,39 @@ namespace ManagerServer
         {
             var prepared = MandiGalleryStorage.PrepareBatch(action, images);
             var business = Get(fileId);
+            MandiGalleryStorage.Promotion promotion = null;
+            if (action == "primary" || action == "delete-primary")
+            {
+                ApplicationData.Image previous;
+                ApplicationData.MandiItemPhoto candidate;
+                lock (business)
+                {
+                    if (business.SingleOrDefault<Model.InventoryItem>(item) == null)
+                        throw new Endpoints.BadRequestException("الصنف غير موجود.");
+                    using var read = SQLiteConnection(fileId);
+                    previous = read.Find<ApplicationData.Image>(item);
+                    var candidateKey = action == "primary" ? photo : MandiGalleryStorage.List(read,item).FirstOrDefault();
+                    candidate = candidateKey == Guid.Empty ? null : MandiGalleryStorage.Read(read,item,candidateKey);
+                }
+                if (candidate != null)
+                {
+                    var value = MandiImageValidation.Prepare(candidate.Content);
+                    if (value.Type == null) throw new Endpoints.BadRequestException("الصورة التالية تالفة أو غير مدعومة. عيّن صورة سليمة أولاً.");
+                    var oldPreview = action == "primary" ? MandiImageValidation.Thumbnail(previous?.Content) : null;
+                    promotion = new MandiGalleryStorage.Promotion(candidate.Key,candidate.Timestamp,
+                        new MandiGalleryStorage.PreparedPhoto(candidate.Content,value.Type,value.Preview),previous?.Timestamp ?? 0,oldPreview);
+                }
+                else if (action == "primary") throw new Endpoints.BadRequestException("الصورة غير موجودة.");
+                // Deleting the only primary must recheck the version after releasing the lock.
+                else if (previous != null)
+                    promotion = new MandiGalleryStorage.Promotion(Guid.Empty,0,null,previous.Timestamp,null);
+            }
             lock (business)
             {
                 if (business.SingleOrDefault<Model.InventoryItem>(item) == null)
                     throw new Endpoints.BadRequestException("الصنف غير موجود.");
                 using var conn = SQLiteConnection(fileId);
-                if (MandiGalleryStorage.ChangePrepared(conn, item, action, photo, prepared, user))
+                if (MandiGalleryStorage.ChangePrepared(conn, item, action, photo, prepared, user, promotion))
                 {
                     if (conn.Find<ApplicationData.Image>(item) != null) business.SetImage(item);
                     else business.RemoveImage(item);
