@@ -65,20 +65,40 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
         }
 
         // Filter only item metadata before native pagination; never calculate ledger columns for all matches.
+        // A single native category projection for both global search and card display.
+        private string[] GetCatalogCategories(InventoryItem[] rows)
+        {
+            var database = ApplicationData.Businesses.Get(Business);
+            var categoryFields = database.OfType<TextCustomField>()
+                .Where(x => x.Placement != null && x.Placement.Contains(new Guid("0dbdbf8a-d80c-48e6-b453-bb7862445b7c")))
+                .Where(x => string.Equals(x.Name, "Category", StringComparison.OrdinalIgnoreCase) || x.Name == "التصنيف").ToArray();
+            var nativeCategories = database.OfType<MandiInventoryCategory>().ToDictionary(x => x.Key);
+            string Category(InventoryItem item)
+            {
+                if (item.MandiCategory.HasValue) return MandiCategoryRules.Path(item.MandiCategory.Value, nativeCategories);
+                if (categoryFields.Length == 1 && item.CustomFields2?.Strings != null && item.CustomFields2.Strings.TryGetValue(categoryFields[0].Key, out var value) && !string.IsNullOrWhiteSpace(value)) return value.Trim();
+                return Languages.IsRightToLeft() ? "غير مصنف" : "Uncategorized";
+            }
+            return rows.Select(Category).ToArray();
+        }
+
         protected override InventoryItem[] OnGetRows(InventoryItem[] rows)
         {
             if (!IsMandiVisual || string.IsNullOrWhiteSpace(MandiCatalogTerm)) return rows;
             var words = NormalizeCatalogSearch(MandiCatalogTerm).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return rows.Where(x => {
-                var value = NormalizeCatalogSearch(x.ItemName + " " + x.ItemCode + " " + x.UnitName);
+            var categories = GetCatalogCategories(rows);
+            return rows.Where((x,i) => {
+                var value = NormalizeCatalogSearch(x.ItemName + " " + x.ItemCode + " " + x.UnitName + " " + categories[i]);
                 return words.All(w => value.Contains(w, StringComparison.Ordinal));
             }).ToArray();
         }
 
         internal static string NormalizeCatalogSearch(string value)
         {
-            return System.Text.RegularExpressions.Regex.Replace((value ?? "").Normalize(System.Text.NormalizationForm.FormKC).ToLowerInvariant(), "[\\u064B-\\u065F\\u0670\\u0640]", "")
+            var normalized = System.Text.RegularExpressions.Regex.Replace((value ?? "").Normalize(System.Text.NormalizationForm.FormKC).ToLowerInvariant(), "[\\u064B-\\u065F\\u0670\\u0640]", "")
                 .Replace('أ','ا').Replace('إ','ا').Replace('آ','ا').Replace('ٱ','ا').Replace('ى','ي');
+            for (int i = 0; i < 10; i++) normalized = normalized.Replace((char)('٠'+i),(char)('0'+i)).Replace((char)('۰'+i),(char)('0'+i));
+            return normalized;
         }
 
         protected override void OnAfterHeader(Context context)
@@ -173,17 +193,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             var available = GetQtyAvailable(rows);
             var views = GetView(rows);
             var edits = permissions.CanUpdate(GetType().Namespace) ? GetEdit(rows) : new BusinessTemplate[rows.Length];
-            var categoryFields = database.OfType<TextCustomField>()
-                .Where(x => x.Placement != null && x.Placement.Contains(new Guid("0dbdbf8a-d80c-48e6-b453-bb7862445b7c")))
-                .Where(x => string.Equals(x.Name, "Category", StringComparison.OrdinalIgnoreCase) || x.Name == "التصنيف").ToArray();
-            var nativeCategories = database.OfType<MandiInventoryCategory>().ToDictionary(x => x.Key);
-            string Category(InventoryItem item)
-            {
-                if (item.MandiCategory.HasValue) return MandiCategoryRules.Path(item.MandiCategory.Value, nativeCategories);
-                if (categoryFields.Length == 1 && item.CustomFields2?.Strings != null && item.CustomFields2.Strings.TryGetValue(categoryFields[0].Key, out var value) && !string.IsNullOrWhiteSpace(value)) return value.Trim();
-                return T("غير مصنف", "Uncategorized");
-            }
-            var categories = rows.Select(Category).ToArray();
+            var categories = GetCatalogCategories(rows);
             var timestamps = rows.Select(x => database.GetImage(x.Key)).ToArray();
             var health = rows.Select((x, i) => MandiStockStatus(x.Inactive, physical[i].Item1, owned[i].Item1, available[i], x.GetQtyDesired())).ToArray();
             var statuses = rows.Select((x, i) => health[i] +
@@ -198,7 +208,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             Write("<div class='mc-heading'><div><h2>" + T("أصناف المخزون", "Inventory items") + "</h2><p>" + T("أرصدة إجمالي الشركة · وليست رصيد مستودع منفرد", "Company-wide quantities · not a single warehouse balance") + "</p></div><a class='mc-link mc-primary' href='" + E(table.ToUrl()) + "'>" + T("الجدول المحاسبي", "Accounting table") + "</a></div>");
             var searchPage = (InventoryItems)MemberwiseClone(); searchPage.Skip = 0; searchPage.Term = null; searchPage.MandiCatalogTerm = null;
             var clearSearch = (InventoryItems)searchPage.MemberwiseClone(); clearSearch.MandiCatalogTerm = null;
-            Write("<form class='mc-global-search' method='post' action='" + E(searchPage.ToUrl()) + "'><label for='mc-global-term'>" + T("بحث شامل في أصناف الشركة", "Search all company items") + "</label><input id='mc-global-term' name='Term' type='search' maxlength='200' autocomplete='off' value='" + E(MandiCatalogTerm) + "' placeholder='" + T("الاسم أو الرمز أو الوحدة", "Name, code or unit") + "'><button class='mc-link mc-primary' type='submit'>" + T("بحث", "Search") + "</button><a class='mc-link' href='" + E(clearSearch.ToUrl()) + "'>" + T("الكل", "All") + "</a></form>");
+            Write("<form class='mc-global-search' method='post' action='" + E(searchPage.ToUrl()) + "'><label for='mc-global-term'>" + T("بحث شامل في أصناف الشركة", "Search all company items") + "</label><input id='mc-global-term' name='Term' type='search' maxlength='200' autocomplete='off' value='" + E(MandiCatalogTerm) + "' placeholder='" + T("الاسم أو الرمز أو الوحدة أو التصنيف", "Name, code, unit or category") + "'><button class='mc-link mc-primary' type='submit'>" + T("بحث", "Search") + "</button><a class='mc-link' href='" + E(clearSearch.ToUrl()) + "'>" + T("الكل", "All") + "</a></form>");
             Write("<div class='mc-layout' role='group' aria-label='" + T("طريقة العرض", "Layout") + "'><button type='button' class='mc-link' data-layout-option='grid' aria-pressed='true' onclick='mandiCatalogSetLayout(this.dataset.layoutOption)'>" + T("بطاقات", "Cards") + "</button><button type='button' class='mc-link' data-layout-option='list' aria-pressed='false' onclick='mandiCatalogSetLayout(this.dataset.layoutOption)'>" + T("قائمة مختصرة", "Compact list") + "</button></div>");
             Write("<div class='mc-counters' role='group' aria-label='" + T("حالة أصناف الصفحة", "Page stock status") + "'><button type='button' data-status-filter='' onclick='mandiCatalogStatus(this)' aria-pressed='true'><small>" + T("أصناف الصفحة", "Page items") + "</small><b>" + rows.Length + "</b></button>");
             foreach (var status in new[] { ("sellable", T("متاح للبيع", "Available")), ("out", T("غير متاح", "Unavailable")), ("low", T("أقل من حد الطلب", "Below reorder level")), ("negative", T("رصيد سالب", "Negative stock")), ("missing", T("بدون صورة", "No image")), ("inactive", T("غير نشط", "Inactive")) })
@@ -206,7 +216,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
                 var stockStatus = status.Item1 != "missing" && status.Item1 != "inactive";
                 Write("<button type='button' data-status-filter='" + status.Item1 + "' onclick='mandiCatalogStatus(this)' aria-pressed='false'" + (stockStatus ? " class='observer:blur-sm observer:hover:blur-none'" : "") + "><small>" + status.Item2 + "</small><b>" + statuses.Count(x => x.Split(' ').Contains(status.Item1)) + "</b></button>");
             }
-            Write("</div><div class='mc-tools'><label class='mc-search-label' for='mandi-card-search'>" + T("تصفية الصفحة الحالية", "Filter current page") + "</label><input id='mandi-card-search' type='search' class='form-control' dir='auto' autocomplete='off' placeholder='" + T("الاسم أو الكود", "Name or code") + "' oninput='mandiCatalogFilter()'><button type='button' class='mc-link' onclick='mandiCatalogReset()'>" + T("إعادة ضبط", "Reset") + "</button></div>");
+            Write("</div><div class='mc-tools'><label class='mc-search-label' for='mandi-card-search'>" + T("تصفية الصفحة الحالية", "Filter current page") + "</label><input id='mandi-card-search' type='search' class='form-control' dir='auto' autocomplete='off' placeholder='" + T("الاسم أو الرمز أو الوحدة أو التصنيف", "Name, code, unit or category") + "' oninput='mandiCatalogFilter()'><button type='button' class='mc-link' onclick='mandiCatalogReset()'>" + T("إعادة ضبط", "Reset") + "</button></div>");
             Write("<div class='mc-categories' role='group' aria-label='" + T("تصنيفات الصفحة", "Page categories") + "'><button type='button' data-category-filter='' aria-pressed='true' onclick='mandiCatalogCategory(this)'>" + T("كل التصنيفات", "All categories") + "</button>");
             foreach (var group in categories.GroupBy(x => x).OrderBy(x => x.Key))
                 Write("<button type='button' data-category-filter='" + E(group.Key) + "' aria-pressed='false' onclick='mandiCatalogCategory(this)'><bdi>" + E(group.Key) + "</bdi> <small>" + group.Count() + "</small></button>");
@@ -215,7 +225,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
                 Write("<a class='mc-settings' data-mandi-category-management href='" + E(new Settings.MandiInventoryCategories.MandiInventoryCategories() { Business = Business, Referrer = this.ToUrl() }.ToUrl()) + "'>" + T("إدارة تصنيفات المخزون", "Manage inventory categories") + "</a>");
             if (permissions.CanView(typeof(Settings.CustomFields.CustomFields).Namespace))
                 Write("<a class='mc-settings' data-mandi-category-fields href='" + E(new Settings.CustomFields.CustomFields() { Business = Business }.ToUrl()) + "'>" + T("إعدادات حقول التصنيف", "Category field settings") + "</a>");
-            Write("</div><div class='mc-count'><span>" + T("نتائج التصفية:", "Filtered results:") + " <b id='mandi-card-count'>" + rows.Length + "</b> / " + rows.Length + "</span><span>" + T("عرض", "Showing") + " " + start + "–" + end + " / " + total + " · " + T("البحث الشامل بالاسم والرمز والوحدة يحافظ على البطاقات.", "Company search keeps the card view.") + "</span></div>");
+            Write("</div><div class='mc-count'><span>" + T("نتائج التصفية:", "Filtered results:") + " <b id='mandi-card-count'>" + rows.Length + "</b> / " + rows.Length + "</span><span>" + T("عرض", "Showing") + " " + start + "–" + end + " / " + total + " · " + T("البحث الشامل يشمل الاسم والرمز والوحدة والتصنيف.", "Company search includes name, code, unit and category.") + "</span></div>");
             // Keep pagination visible before the grid as well as in the native footer.
             var currentSize = PageSize ?? 100;
             var nav = (InventoryItems)MemberwiseClone();
@@ -243,7 +253,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             for (int i = 0; i < rows.Length; i++)
             {
                 var item = rows[i]; var name = item.ItemName ?? item.GetName(); var status = statuses[i];
-                Write("<article data-mandi-card data-search='" + E(name + " " + item.ItemCode) + "' data-category='" + E(categories[i]) + "' data-status='" + status + "' class='mc-card'>");
+                Write("<article data-mandi-card data-search='" + E(name + " " + item.ItemCode + " " + item.UnitName + " " + categories[i]) + "' data-category='" + E(categories[i]) + "' data-status='" + status + "' class='mc-card'>");
                 if (timestamps[i].HasValue)
                     Write("<div class='mc-photo'><img loading='lazy' decoding='async' width='160' height='96' alt='" + E(name) + "' src='" + E(imageUrl + "&Image=" + item.Key + "&Timestamp=" + timestamps[i].Value + "&MandiThumbnail=1") + "'><small class='mc-image-fallback' hidden>" + T("الصورة غير متاحة", "Image unavailable") + "</small></div>");
                 else Write("<div class='mc-photo mc-placeholder'><span aria-hidden='true'>—</span><small>" + T("بدون صورة", "No image") + "</small></div>");
@@ -262,6 +272,10 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
                 Write("<div class='mc-available observer:blur-sm observer:hover:blur-none'><small>" + T("المتاح للبيع", "Available to sell") + "</small><b dir='ltr'" + (available[i] < 0 ? " class='mc-negative-value'" : "") + ">" + Q(available[i]) + "</b></div>");
                 Write("<div class='mc-stock observer:blur-sm observer:hover:blur-none'><a href='" + E(physical[i].Item2.ToUrl()) + "'>" + T("الموجود فعلياً", "Physical on hand") + "</a><b dir='ltr'" + (physical[i].Item1 < 0 ? " class='mc-negative-value'" : "") + ">" + Q(physical[i].Item1) + "</b></div>");
                 Write("<div class='mc-stock observer:blur-sm observer:hover:blur-none'><a href='" + E(owned[i].Item2.ToUrl()) + "'>" + T("المملوك محاسبياً", "Accounting owned") + "</a><b dir='ltr'" + (owned[i].Item1 < 0 ? " class='mc-negative-value'" : "") + ">" + Q(owned[i].Item1) + "</b></div>");
+                // Read-only reorder threshold from the native item configuration, not a purchase suggestion.
+                var desired = item.GetQtyDesired();
+                if (health[i] == "low" && desired.HasValue)
+                    Write("<div class='mc-reorder observer:blur-sm observer:hover:blur-none'><small>" + T("حد إعادة الطلب", "Reorder threshold") + "</small><b dir='ltr'>" + Q(desired.Value) + "</b><span>" + E(item.UnitName ?? "") + "</span></div>");
                 Write("<div class='mc-actions'>");
                 if (views[i] != null) Write("<button type='button' class='mc-detail-trigger' onclick='mandiCatalogOpenDetails(this)'>" + T("تفاصيل", "Details") + "</button><a href='" + E(views[i].ToUrl()) + "'>" + T("عرض", "View") + "</a>");
                 if (edits[i] != null) Write("<a href='" + E(edits[i].ToUrl()) + "'>" + T("تحرير", "Edit") + "</a>");

@@ -1,0 +1,5 @@
+# SRS 1.0 / Global Features Register V1 — integration checkpoint
+Source: MANDI_ERP_SRS_AR_V1, 25 November 2026, pages 4, 7, 9; MANDI_Global_Features_Register_V1, sheet سجل المزايا, GF-001..GF-112.
+Register: 112 proposed requirements (67 P0, 39 P1, 4 P2, 2 P3). Not a claim of implementation.
+This increment: SRS UX-01/02/03/04/05 central palette, token radii, focus and touch target refinements; ITEM-01 server-side category/unit/name/code search, Arabic and Persian digit normalization; ITEM-04 native reorder threshold on low items, not an automated purchase proposal. GF-088 reuse existing authorized ledger drill-down; GF-090 preserve company/page scope labels; GF-107 retain native ledger as single authority; GF-110 retain permissions and business isolation.
+Do not interpret this as completion of those IDs. Barcodes, expiry lots, FEFO, purchase matching, budgets, full POS and other modules are not added in this increment. Do not infer prices or costs from mockups. Existing native functions reused, no duplicate ledger or new schema. No private data or files uploaded. P0 media closure and live visual acceptance remain pending. 

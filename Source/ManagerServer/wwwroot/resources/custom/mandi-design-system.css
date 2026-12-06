@@ -60,3 +60,21 @@
  #mandi-catalog :is(.mc-primary,.mc-detail-trigger) {background:var(--mandi-brand-700);color:white;border-color:var(--mandi-brand-700)}
  #mandi-catalog :is(.mc-primary,.mc-detail-trigger):hover {background:var(--mandi-brand-950);color:white}
 }
+
+/* SRS UX-02/03/04/05: shared design tokens, readable focus, mobile touch targets.
+   Only screen UI; no forced changes to accounting print documents. */
+:root {--mandi-control-radius:8px;--mandi-card-radius:12px;--mandi-page-gap:24px;--mandi-touch-target:44px}
+@media screen {
+ :root:not(.dark) body{font-family:"Noto Sans Arabic","Inter",Tahoma,"Segoe UI",Arial,sans-serif}
+ :root:not(.dark) .card{border-radius:var(--mandi-card-radius)}
+ :root:not(.dark) .btn:not(.btn-xs):not(.btn-sm){border-radius:var(--mandi-control-radius)}
+ :root:not(.dark) :is(.card-header,.card-form){border-color:var(--mandi-border)}
+ #mandi-topbar{min-height:60px}
+ #sidebar>a[id^="tab"]:focus-visible{outline:2px solid var(--mandi-gold-soft);outline-offset:-3px}
+ :is(.btn,.mc-link,input,select,textarea):focus-visible{outline:2px solid var(--mandi-brand-700);outline-offset:2px}
+ :root.dark :is(.btn,.mc-link,input,select,textarea):focus-visible{outline-color:var(--mandi-gold-soft)}
+ @media (pointer:coarse) {
+  #sidebar>a[id^="tab"],#mandi-topbar .navbar-item,.btn:not(.btn-xs):not(.btn-sm),#mandi-catalog :is(.mc-link,.mc-detail-trigger,.mc-counters button,.mc-categories button){min-height:var(--mandi-touch-target)}
+ }
+ @media(max-width:767px){#mandi-topbar{min-height:60px;flex-wrap:wrap}#mandi-catalog .mc-global-search input{min-width:min(140px,100%)}}
+}

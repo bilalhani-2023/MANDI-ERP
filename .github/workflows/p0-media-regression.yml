@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Build actual server
+      - name: Build actual server (SRS integration checkpoint)
         run: dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug
       - name: Existing gallery regressions and read-path microbenchmark
         run: /usr/bin/time -v dotnet run --project Source/MandiTests/ItemGallery/ItemGallery.csproj -c Debug
