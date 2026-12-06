@@ -37,5 +37,9 @@ jobs:
             if curl -fsS -o /dev/null http://127.0.0.1:15995/; then break; fi
             sleep 1
           done
-          node --experimental-websocket scripts/verify-inventory-browser.mjs
+          if ! node --experimental-websocket scripts/verify-inventory-browser.mjs; then
+            echo "Synthetic browser server diagnostics (last 100 lines):"
+            tail -n 100 "$RUNNER_TEMP/mandi-browser-server.log"
+            exit 1
+          fi
         # Desktop mode here is synthetic, loopback-only CI; never expose it through Codespaces.
