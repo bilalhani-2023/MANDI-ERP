@@ -34,7 +34,7 @@ internal static class MandiLiveStatus
         {
             var root = MandiDevelopmentMode.Root;
             var state = Path.Combine(root, ".git", "mandi-live");
-            var running = Environment.GetEnvironmentVariable("MANDI_RUNNING_COMMIT");
+            var running = MandiDevelopmentMode.BuildCommit;
             var latest = Read(Path.Combine(state, "latest.txt"), 128).Trim();
             var status = Read(Path.Combine(state, "status.txt"), 1024).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var sync = status.Length > 1 ? status[1] : unknown;

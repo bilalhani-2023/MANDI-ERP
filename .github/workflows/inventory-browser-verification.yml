@@ -30,7 +30,7 @@ jobs:
           echo "MANDI_CI_NETWORK_PASSWORD=$password" >> "$GITHUB_ENV"
           echo "MANDI_CI_NETWORK=1" >> "$GITHUB_ENV"
           echo "MANDI_RESTART_EVIDENCE=$RUNNER_TEMP/mandi-restart-evidence.json" >> "$GITHUB_ENV"
-          MANDI_CI_NETWORK=1 MANDI_CI_NETWORK_PASSWORD="$password" MANDI_CI_ALL_TABS=1 MANDI_PREVIEW_CATALOG=1 MANDI_CI_FIXTURE_EXPORT="$fixture" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c ${{ matrix.configuration }}
+          MANDI_CI_NETWORK=1 MANDI_CI_NETWORK_PASSWORD="$password" MANDI_CI_ALL_TABS=1 MANDI_PREVIEW_CATALOG=1 MANDI_CI_FIXTURE_EXPORT="$fixture" dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c ${{ matrix.configuration }} -p:MandiBuildCommit="$GITHUB_SHA"
           test -s "$fixture/Businesses/MANDI-DEMO-100.manager"
       - name: Actual browser language and layout verification
         run: |

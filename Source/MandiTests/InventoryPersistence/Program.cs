@@ -102,6 +102,12 @@ Guid CommitFor(string id, Guid key) {
 }
 try {
     Reopen();
+    if(Environment.GetEnvironmentVariable("MANDI_CI_NETWORK")=="1") {
+        var mode=typeof(ApplicationData).Assembly.GetType("ManagerServer.MandiDevelopmentMode",true)!;
+        var compiled=(string?)mode.GetProperty("BuildCommit",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null);
+        Check(compiled==Environment.GetEnvironmentVariable("GITHUB_SHA")&&!string.IsNullOrEmpty(compiled),"compiled server commit must match CI candidate");
+        Pass("P0 actual assembly metadata matches tested Commit SHA");
+    }
     // Exercise the shared HTTP middleware without adding a fault-injection route.
     var httpErrors=typeof(ApplicationData).Assembly.GetType("ManagerServer.MandiHttpErrors",true)!.GetMethod("Invoke",BindingFlags.Static|BindingFlags.NonPublic)!;
     var errorContext=new DefaultHttpContext();

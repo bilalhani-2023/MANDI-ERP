@@ -133,6 +133,18 @@ namespace ManagerServer
             }
 
             app.UseResponseCompression();
+            if (MandiDevelopmentMode.Enabled)
+            {
+                app.Use((context, next) =>
+                {
+                    context.Response.OnStarting(() =>
+                    {
+                        context.Response.Headers["X-Mandi-Running-Commit"] = MandiDevelopmentMode.BuildCommit;
+                        return Task.CompletedTask;
+                    });
+                    return next();
+                });
+            }
 
             app.Use((context, next) => MandiHttpErrors.Invoke(context, next));
 

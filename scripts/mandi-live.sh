@@ -122,7 +122,7 @@ build() {
   local ok=0
   # Exact clean tracked source, isolated from the user's working tree and business files.
   if [[ "$(git -C "$work" rev-parse HEAD)" == "$commit" ]] &&
-     (cd "$work" && dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug) &&
+     (cd "$work" && dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug -p:MandiBuildCommit="$commit") &&
      mkdir -p "$state/slot$slot_id" &&
      rsync -a --delete "$work/Source/ManagerServer/bin/Debug/net10.0/" "$state/slot$slot_id/" &&
      printf '%s\n' "$commit" > "$state/slot$slot_id/.mandi-commit" &&
@@ -130,6 +130,14 @@ build() {
      slot_ok "$slot_id" "$commit"; then ok=1; fi
   git worktree remove --force "$work" || return 1
   [[ "$ok" == 1 ]]
+}
+probe() {
+  local expected="$1" headers code actual
+  headers="$(curl -s --max-time 3 -D - -o /dev/null http://127.0.0.1:15994/)" || return 1
+  code="$(printf '%s\n' "$headers" | awk '/^HTTP\// {code=$2} END {print code}')"
+  actual="$(printf '%s\n' "$headers" | awk 'tolower($1)=="x-mandi-running-commit:" {gsub(/\r/,"",$2); print $2}')"
+  [[ "$code" =~ ^[23][0-9][0-9]$ && "$actual" == "$expected" ]] || return 1
+  printf '%s' "$code"
 }
 start() {
   slot_ok "$1" "$2" || return 1
@@ -139,7 +147,7 @@ start() {
   pid=$!
   for i in {1..30}; do
     kill -0 "$pid" 2>/dev/null || return 1
-    code="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:15994/ || true)"
+    code="$(probe "$2" || true)"
     [[ "$code" =~ ^[23][0-9][0-9]$ ]] && return 0
     sleep 1
   done
@@ -203,7 +211,7 @@ while sleep 60; do
     status recovered "$active"
     continue
   fi
-  health_code="$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:15994/ || true)"
+  health_code="$(probe "$binary_commit" || true)"
   { printf "%s pid=%s binary=%s http=%s\n" "$(date -Is)" "$pid" "$binary_commit" "$health_code"; ps -p "$pid" -o pid=,stat=,pcpu=,rss=,etime= || true; } > "$state/health.tmp"
   mv -f "$state/health.tmp" "$state/health.txt"
   if [[ ! "$health_code" =~ ^[23][0-9][0-9]$ ]]; then

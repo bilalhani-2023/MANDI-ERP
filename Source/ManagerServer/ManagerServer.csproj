@@ -16,6 +16,10 @@
     <GenerateDocumentationFile>False</GenerateDocumentationFile>
   </PropertyGroup>
 
+  <ItemGroup Condition="'$(MandiBuildCommit)' != ''">
+    <AssemblyMetadata Include="MandiBuildCommit" Value="$(MandiBuildCommit)" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Include="wwwroot\**\*" />
   </ItemGroup>

@@ -25,9 +25,13 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Restore candidate dependency and audit
         run: |
-          dotnet restore Source/ManagerServer/ManagerServer.csproj -p:NuGetAudit=true -p:NuGetAuditMode=all '-p:NuGetAuditLevel=low' '-p:WarningsAsErrors=NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905'
-          dotnet list Source/ManagerServer/ManagerServer.csproj package --vulnerable --include-transitive --format json --no-restore > "$RUNNER_TEMP/mandi-nuget-audit.json"
-          node -e 'const a=require(process.argv[1]);if(!Array.isArray(a.projects)||!a.projects.length||a.problems?.length)process.exit(1);for(const p of a.projects){if(!Array.isArray(p.frameworks)||!p.frameworks.length)process.exit(1);for(const f of p.frameworks)for(const x of [...(f.topLevelPackages||[]),...(f.transitivePackages||[])])if(x.vulnerabilities?.length)process.exit(1)}' "$RUNNER_TEMP/mandi-nuget-audit.json"
+          set -euo pipefail
+          dotnet restore Source/ManagerServer/ManagerServer.csproj --force -p:NuGetAudit=true -p:NuGetAuditMode=all '-p:NuGetAuditLevel=low' '-p:WarningsAsErrors=NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905' | tee "$RUNNER_TEMP/mandi-restore.log"
+          if grep -Eq 'NU190[0-5]' "$RUNNER_TEMP/mandi-restore.log"; then echo "NuGet audit warning or vulnerability"; exit 1; fi
+          dotnet list Source/ManagerServer/ManagerServer.csproj package --include-transitive --format json --output-version 1 --no-restore > "$RUNNER_TEMP/mandi-nuget-graph.json"
+          dotnet list Source/ManagerServer/ManagerServer.csproj package --vulnerable --include-transitive --format json --output-version 1 --no-restore > "$RUNNER_TEMP/mandi-nuget-audit.json"
+          node scripts/security/check-nuget-audit.cjs --self-test
+          node scripts/security/check-nuget-audit.cjs "$RUNNER_TEMP/mandi-nuget-graph.json" "$RUNNER_TEMP/mandi-nuget-audit.json"
           node Tests/mandi-security-gate.test.cjs
           node Tests/mandi-network-policy.test.cjs
       - name: Build actual server (SRS integration checkpoint)

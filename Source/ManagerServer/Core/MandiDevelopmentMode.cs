@@ -17,12 +17,19 @@ namespace ManagerServer
             }
         }
 
+        internal static string BuildCommit => typeof(MandiDevelopmentMode).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .Cast<System.Reflection.AssemblyMetadataAttribute>()
+            .SingleOrDefault(a => a.Key == "MandiBuildCommit")?.Value;
+
         internal static string Root => Environment.GetEnvironmentVariable("MANDI_DEV_ROOT");
         internal static string AssetRoot => Path.Combine(Root, "Source", "ManagerServer", "wwwroot");
 
         internal static void Validate(string[] args)
         {
             if (!Enabled) return;
+            if (string.IsNullOrEmpty(BuildCommit) || !System.Text.RegularExpressions.Regex.IsMatch(BuildCommit, "^[0-9a-f]{40}$") || BuildCommit != Environment.GetEnvironmentVariable("MANDI_RUNNING_COMMIT"))
+                throw new InvalidOperationException("Development build identity is missing or does not match the approved commit.");
             if (string.IsNullOrWhiteSpace(Root) || args.Length != 4 || args.Count(x => x == "--path") != 1 || args.Count(x => x == "--urls") != 1)
                 throw new InvalidOperationException("Development requires an explicit isolated data path and loopback URL.");
             var expected = Path.GetFullPath(Path.Combine(Root, "Data", "Development"));
