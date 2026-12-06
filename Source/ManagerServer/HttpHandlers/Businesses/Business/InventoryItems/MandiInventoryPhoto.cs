@@ -88,6 +88,12 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         ApplicationData.Businesses.ChangeMandiItemPhotos(Business, Item, action, Photo, images.ToArray(), GetUserName());
         Response.Redirect(new InventoryItemView { Business = Business, Key = Item, Referrer = new InventoryItems { Business = Business }.ToUrl() }.ToUrl());
         }
+        catch (MandiImageValidation.JpegBusyException)
+        {
+            Response.StatusCode = 429;
+            Response.Headers["Retry-After"] = "3";
+            await Response.WriteAsync("معالجة الصور مشغولة، أعد المحاولة.");
+        }
         catch (BadRequestException)
         {
             Console.Error.WriteLine("[MANDI-MEDIA] rejected gallery operation");

@@ -1,13 +1,13 @@
 name: P0 media independent regression (synthetic only)
 on:
   push:
-    branches: ['p0/first-update-internal']
-    paths: ['.github/workflows/p0-media-regression.yml']
+    branches: ['p0/first-update-internal', 'p0/jpeg-preview-validation', 'p0/combined-acceptance']
+    paths: ['.github/workflows/p0-media-regression.yml', 'Source/ManagerServer/ManagerServer.csproj', 'Source/ManagerServer/Core/MandiImageValidation.cs', 'Source/MandiTests/ItemGallery/Program.cs', 'Source/MandiTests/InventoryPersistence/Program.cs', 'Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/MandiInventoryPhoto.cs']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: mandi-p0-media-regression
+  group: mandi-p0-media-regression-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   regressions:
@@ -23,6 +23,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Restore candidate dependency and audit
+        run: |
+          dotnet restore Source/ManagerServer/ManagerServer.csproj
+          dotnet list Source/ManagerServer/ManagerServer.csproj package --vulnerable --include-transitive
       - name: Build actual server (SRS integration checkpoint)
         run: dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug
       - name: Existing gallery regressions and read-path microbenchmark

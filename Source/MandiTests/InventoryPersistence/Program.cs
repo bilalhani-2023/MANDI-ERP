@@ -1,3 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Http;
+using ManagerServer.Authentication;
 using System.Reflection;
 using System.Security.Cryptography;
 using ManagerServer;
@@ -210,6 +213,84 @@ try {
     Eq(Physical(mediaCompany,item,a),92m,"media reopen physical");
     Check(LedgerFingerprint(mediaCompany)==beforePhoto,"media reopen ledger unchanged");
     Pass("concurrent native photo writes, reads, deletions and sales; company isolation and reopen");
+    // Invoke actual HTTP handler methods with synthetic request contexts and native authorization.
+    // This exercises handler boundaries, not real Kestrel transport, login middleware or browser.
+    var handlerType=typeof(Database).Assembly.GetType("ManagerServer.HttpHandlers.Businesses.Business.InventoryItems.MandiInventoryPhoto",true)!;
+    using var mediaServices=new ServiceCollection().AddSingleton(ApplicationData.Instance).AddLogging().BuildServiceProvider();
+    var viewer=new UserRecord{Username="p0-viewer",Type=UserType.Restricted,Businesses=[mediaCompany]};
+    Save(mediaCompany,new UserPermissions{Key=Guid.NewGuid(),Username=viewer.Username,
+        Namespaces=new(){{"InventoryItems",true}},Namespaces2=new(){{"InventoryItems",PermittedActions.View}}});
+    var admin=new UserRecord{Username="p0-admin",Type=UserType.Administrator};
+    (ManagerServer.HttpHandlers.HttpHandler Handler,DefaultHttpContext Context) MediaRequest(string company,UserRecord user,bool write=false,string origin="http://127.0.0.1:15994") {
+        var ctx=new DefaultHttpContext { RequestServices=mediaServices };
+        ctx.Response.Body=new MemoryStream();
+        ctx.Request.Scheme="http";ctx.Request.Host=new HostString("127.0.0.1",15994);
+        ctx.Request.Method=write?"POST":"GET";
+        ctx.Request.Headers["Origin"]=origin;
+        ctx.Connection.RemoteIpAddress=System.Net.IPAddress.Loopback;
+        if(user!=null)ctx.SetManagerUser(user);
+        if(write) {
+            const string boundary="mandi-synthetic-p0";
+            ctx.Request.ContentType="multipart/form-data; boundary="+boundary;
+            var body=new MemoryStream();
+            void Part(string value)=>body.Write(System.Text.Encoding.UTF8.GetBytes(value));
+            Part("--"+boundary+"\r\nContent-Disposition: form-data; name=\"action\"\r\n\r\nadd\r\n");
+            Part("--"+boundary+"\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"sample.png\"\r\nContent-Type: image/png\r\n\r\n");
+            body.Write(sample);Part("\r\n--"+boundary+"--\r\n");body.Position=0;
+            ctx.Request.Body=body;ctx.Request.ContentLength=body.Length;
+        }
+        var handler=(ManagerServer.HttpHandlers.HttpHandler)Activator.CreateInstance(handlerType,true)!;
+        handler.HttpContext=ctx;
+        handlerType.GetField("Business")!.SetValue(handler,company);
+        handlerType.GetField("Item")!.SetValue(handler,item.Key);
+        return (handler,ctx);
+    }
+    // Gallery handler addresses secondary photo keys, not the native primary image.
+    Call(mediaChange,mediaCompany,item.Key,"add",Guid.Empty,new byte[][]{sample},"media-test");
+    Guid secondary;
+    using(var sql=new SQLiteConnection(Path.Combine(root,"Businesses",mediaCompany+".manager"))) {
+        secondary=sql.Table<ApplicationData.MandiItemPhoto>().ToArray().Single(x=>x.Item==item.Key).Key;
+    }
+    var read=MediaRequest(mediaCompany,viewer);
+    handlerType.GetField("Photo")!.SetValue(read.Handler,secondary);
+    await read.Handler.Get();
+    Check(read.Context.Response.StatusCode==200&&((MemoryStream)read.Context.Response.Body).ToArray().SequenceEqual(sample),"authorized secondary handler returns image; status="+read.Context.Response.StatusCode);
+    var unauthorized=MediaRequest(otherCompany,viewer);
+    handlerType.GetField("Photo")!.SetValue(unauthorized.Handler,secondary);
+    await unauthorized.Handler.Get();
+    Check(unauthorized.Context.Response.StatusCode==403&&unauthorized.Context.Response.Body.Length==0,"cross-company handler read denied");
+    var crossItem=MediaRequest(mediaCompany,admin);
+    handlerType.GetField("Item")!.SetValue(crossItem.Handler,finished.Key);
+    handlerType.GetField("Photo")!.SetValue(crossItem.Handler,secondary);
+    await crossItem.Handler.Get();
+    Check(crossItem.Context.Response.StatusCode==404,"cross-item photo key denied");
+    var forbidden=MediaRequest(mediaCompany,viewer,true);
+    await forbidden.Handler.Post();
+    Check(forbidden.Context.Response.StatusCode==403,"view-only handler mutation denied");
+    var originRejected=MediaRequest(mediaCompany,admin,true,"https://unapproved.invalid");
+    await originRejected.Handler.Post();
+    Check(originRejected.Context.Response.StatusCode==403,"unapproved origin denied");
+    var missingOrigin=MediaRequest(mediaCompany,admin,true,"");
+    await missingOrigin.Handler.Post();
+    Check(missingOrigin.Context.Response.StatusCode==403,"missing origin denied");
+    var oversized=MediaRequest(mediaCompany,admin,true);
+    oversized.Context.Request.ContentLength=21*1024*1024;
+    await oversized.Handler.Post();
+    Check(oversized.Context.Response.StatusCode==413,"oversized multipart request denied");
+    var uploadSlots=(SemaphoreSlim)handlerType.GetField("UploadSlots",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;
+    uploadSlots.Wait();uploadSlots.Wait();
+    try {
+        var busyUpload=MediaRequest(mediaCompany,admin,true);
+        await busyUpload.Handler.Post();
+        Check(busyUpload.Context.Response.StatusCode==429&&busyUpload.Context.Response.Headers["Retry-After"]=="3","HTTP admission busy returns 429 with retry header");
+    } finally {uploadSlots.Release(2);}
+    Check(LedgerFingerprint(mediaCompany)==beforePhoto,"handler rejections leave ledger unchanged");
+    var successful=MediaRequest(otherCompany,admin,true);
+    await successful.Handler.Post();
+    Check(successful.Context.Response.StatusCode==302,"authorized multipart handler upload redirects");
+    Check(((Tuple<byte[],string>)Call(mediaRead,otherCompany,item.Key)!).Item1.SequenceEqual(sample),"authorized handler persists correct company image");
+    Pass("P0 native media handler authorization, origin, size, busy and multipart save");
+
     var persisted=Fingerprint(concurrent); var journal=LedgerFingerprint(concurrent);
     Reopen(); Eq(Physical(concurrent,item,a),4m,"reopen physical"); Eq(Owned(concurrent,item),4m,"reopen ownership"); Check(Fingerprint(concurrent)==persisted,"reopen changed persisted records"); Check(LedgerFingerprint(concurrent)==journal,"reopen changed ledger"); Balanced(concurrent); Pass("restart/reopen SQLite and reconcile native ledger");
     // Opt-in synthetic preview catalog; never runs in ordinary release fixture generation.
