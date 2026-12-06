@@ -47,7 +47,15 @@ internal static class MandiImageValidation
             if (jpeg) throw new JpegBusyException();
             throw new MandiGalleryStorage.MediaBusyException();
         }
-        try { return MandiMediaWorker.Run(b, true); }
+        try {
+            var result = MandiMediaWorker.Run(b, true);
+            if(result.Type != null && result.Preview != null)
+            {
+                MandiMediaReadValidation.Remember(b,result.Type);
+                MandiMediaReadValidation.Remember(result.Preview,"image/png");
+            }
+            return result;
+        }
         catch (MandiGalleryStorage.MediaBusyException) when (jpeg) { throw new JpegBusyException(); }
         finally { slots.Release(); }
     }

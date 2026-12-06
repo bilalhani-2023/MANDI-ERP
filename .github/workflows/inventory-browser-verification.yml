@@ -21,6 +21,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Run existing fixture exporter and build server once
+        id: fixture
         run: |
           set -euo pipefail
           fixture="$(mktemp -d "$RUNNER_TEMP/mandi-browser-XXXXXX")"
@@ -72,6 +73,6 @@ jobs:
           echo "PASS exact logical accounting snapshot unchanged across restart and authorized media mutation"
         # Desktop mode here is synthetic, loopback-only CI; never expose it through Codespaces.
       - name: PM-008 independent local developer startup (reuse Debug build)
-        if: matrix.configuration == 'Debug'
+        if: ${{ !cancelled() && matrix.configuration == 'Debug' && steps.fixture.outcome == 'success' }}
         shell: pwsh
         run: ./scripts/start-local-development.ps1 -SmokeTest -ReuseBuild

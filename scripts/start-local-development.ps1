@@ -35,7 +35,7 @@ try {
     }
     $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,15994)
     try {$listener.Start()} finally {$listener.Stop()}
-    foreach($key in @('MANDI_CI_NETWORK','MANDI_CI_NETWORK_PASSWORD','MANDI_CI_FIXTURE_EXPORT','MANDI_PREVIEW_CATALOG','MANDI_CI_ALL_TABS','MANDI_DEV_MODE','MANDI_DEV_LOCAL','MANDI_DEV_ROOT','MANDI_RUNNING_COMMIT','DOTNET_CLI_TELEMETRY_OPTOUT')){
+    foreach($key in @('MANDI_CI_NETWORK','MANDI_CI_NETWORK_PASSWORD','MANDI_CI_FIXTURE_EXPORT','MANDI_PREVIEW_CATALOG','MANDI_CI_ALL_TABS','MANDI_DEV_MODE','MANDI_DEV_LOCAL','MANDI_DEV_ROOT','MANDI_RUNNING_COMMIT','DOTNET_CLI_TELEMETRY_OPTOUT','GITHUB_SHA')){
         $old[$key]=[Environment]::GetEnvironmentVariable($key,'Process')
     }
     $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
@@ -87,7 +87,10 @@ try {
             Start-Sleep -Seconds 1
         }
         if(!$ready){throw 'Local running commit not verified'}
-        Write-Host "PASS PM-008 actual independent local server startup and exact running SHA $sha"
+        $auth='Basic '+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("administrator:"+$secret))
+        $home=Invoke-WebRequest -Uri "$url/" -Headers @{Authorization=$auth} -TimeoutSec 10
+        if($home.StatusCode -ne 200 -or $home.Content -notmatch 'MANDI-DEMO-100'){throw 'Native authenticated synthetic company not found'}
+        Write-Host "PASS PM-008 actual independent local server startup, authenticated synthetic company and exact running SHA $sha"
         # CI only disposable local data; no live data or credentials are published.
     }
 } finally {

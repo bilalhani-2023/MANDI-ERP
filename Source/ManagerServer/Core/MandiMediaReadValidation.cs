@@ -17,6 +17,23 @@ internal static class MandiMediaReadValidation
     // Call only after native company/item permission checks.
     internal sealed class BusyException : Exception { }
 
+    // Only called with exact bytes validated successfully by the isolated worker.
+    internal static void Remember(byte[] bytes,string type)
+    {
+        if (bytes==null || bytes.Length<24 || bytes.Length>MandiGalleryStorage.MaxBytes || type is not ("image/jpeg" or "image/png")) return;
+        Store(Convert.ToHexString(SHA256.HashData(bytes)),type);
+    }
+
+    private static void Store(string key,string type)
+    {
+        lock (Gate)
+        {
+            if (Types.ContainsKey(key)) return;
+            while (Types.Count >= Capacity) Types.Remove(Order.Dequeue());
+            Types.Add(key,type); Order.Enqueue(key);
+        }
+    }
+
     internal static string GetType(byte[] bytes)
     {
         if (bytes == null || bytes.Length < 24 || bytes.Length > MandiGalleryStorage.MaxBytes) return null;
@@ -29,14 +46,7 @@ internal static class MandiMediaReadValidation
             string type;
             try { type = MandiMediaWorker.Run(bytes,false).Type; }
             catch (MandiGalleryStorage.MediaBusyException) { throw new BusyException(); }
-            lock (Gate)
-            {
-                if (!Types.ContainsKey(key))
-                {
-                    while (Types.Count >= Capacity) Types.Remove(Order.Dequeue());
-                    Types.Add(key,type); Order.Enqueue(key);
-                }
-            }
+            Store(key,type);
             return type;
         }
         finally { Slots.Release(); }

@@ -116,6 +116,11 @@ var jpegSlots=(SemaphoreSlim)validator.GetField("JpegSlots",BindingFlags.Static|
 var jpegPreview=((string Type,byte[] Preview))prepare.Invoke(null,new object[]{jpeg})!;
 Require(jpegPreview.Type=="image/jpeg" && jpegPreview.Preview!=null,"JPEG creates a persisted PNG preview candidate");
 Require((string)direct.Invoke(null,new object[]{jpegPreview.Preview})! == "image/png","JPEG preview is valid PNG");
+// A successfully decoded image and its preview must be readable even while the worker is busy.
+slots.Wait(); slots.Wait();
+try {
+    Require((string)getType.Invoke(null,new object[]{jpegPreview.Preview})! =="image/png","prepared thumbnail cache works under read-slot congestion");
+} finally { slots.Release(2); }
 Require(System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(jpegPreview.Preview.AsSpan(16,4))<=256 && System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(jpegPreview.Preview.AsSpan(20,4))<=256,"JPEG preview dimensions bounded");
 jpegSlots.Wait();
 try {

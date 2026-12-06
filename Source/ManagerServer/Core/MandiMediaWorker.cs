@@ -66,7 +66,8 @@ internal static class MandiMediaWorker
     internal static (string Type, byte[] Preview) RunControlled(byte[] bytes,bool prepare,Action<int> started)
     {
         if (bytes==null || bytes.Length<24 || bytes.Length>MandiGalleryStorage.MaxBytes) return (null,null);
-        if (!Slots.Wait(0)) throw new MandiGalleryStorage.MediaBusyException();
+        // Short bounded admission absorbs an overlapping validated-image read, never queues an unbounded decode.
+        if (!Slots.Wait(500)) throw new MandiGalleryStorage.MediaBusyException();
         Process child=null;
         var clock=Stopwatch.StartNew();
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(13));
@@ -82,6 +83,7 @@ internal static class MandiMediaWorker
         }
         finally
         {
+            bool terminated=false;
             try
             {
                 if(child!=null && !child.HasExited)
@@ -90,8 +92,9 @@ internal static class MandiMediaWorker
                     if(!child.WaitForExit(1500)) throw new InvalidOperationException("Media worker termination not confirmed");
                     Console.Error.WriteLine($"[MANDI-MEDIA] worker-terminated elapsed_ms={clock.ElapsedMilliseconds}");
                 }
+                terminated=true;
             }
-            finally { child?.Dispose(); Slots.Release(); }
+            finally { child?.Dispose(); if(terminated) Slots.Release(); }
         }
     }
 
