@@ -11757,11 +11757,13 @@
       "requirement": "إعادة هندسة بطاقات الأصناف والهوية البصرية",
       "acceptance": "مطابقة Design System 2050؛ صور وأسماء وأرصدة مقروءة ومتناسقة",
       "scope": "active-inventory",
-      "status": "partial-evidence",
+      "status": "code-saved",
       "files": [
         "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
         "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
-        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css"
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
       ],
       "implementationCommits": [
         "648b46a6b8b9d15ff5fde3d65128c0387fa56d83",
@@ -11779,7 +11781,8 @@
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "اختبار الألوان والأبعاد فعلياً؛ إعادة هندسة مركزية بعد P0"
+        "اختبار الألوان والأبعاد فعلياً؛ إعادة هندسة مركزية بعد P0",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -11872,11 +11875,12 @@
       "requirement": "تحسين أنماط العرض وكثافة البطاقات واستغلال الشاشة",
       "acceptance": "أحجام متجاوبة دون قص أو تداخل، اختبار العرض الفعلي على الدقات والتكبير المتفق عليه",
       "scope": "active-inventory",
-      "status": "partial-evidence",
+      "status": "code-saved",
       "files": [
         "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
         "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
-        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs"
       ],
       "implementationCommits": [
         "648b46a6b8b9d15ff5fde3d65128c0387fa56d83",
@@ -11894,7 +11898,8 @@
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "اختبار 1366/1920/2560 × مستويات التكبير؛ أحجام وأنماط متعددة"
+        "اختبار 1366/1920/2560 × مستويات التكبير؛ أحجام وأنماط متعددة",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -11987,10 +11992,12 @@
       "requirement": "تحسين البحث والفلاتر الموجودة ضمن نطاق الوظائف الحالية",
       "acceptance": "بحث الخادم في كامل الأصناف؛ الفصل بين إجمالي النتائج وتصفية الصفحة",
       "scope": "active-inventory",
-      "status": "partial-evidence",
+      "status": "code-saved",
       "files": [
         "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
-        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css"
       ],
       "implementationCommits": [
         "19bac85e871a2e8f6230aff554cefe07e061fe93"
@@ -12006,7 +12013,8 @@
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات ← البحث الشامل",
       "remaining": [
-        "اختبار البحث عبر 405+؛ فلاتر الخادم والترتيب وحفظ الحالة"
+        "اختبار البحث عبر 405+؛ فلاتر الخادم والترتيب وحفظ الحالة",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -12576,13 +12584,19 @@
       "requirement": "Smart Card Sizing",
       "acceptance": "180/220/260/320/380px مرجعية ومخصص وتلقائي؛ عرض وارتفاع وصورة وخط ومسافات وكثافة وأعمدة قابلة للضبط",
       "scope": "active-inventory",
-      "status": "unassessed",
-      "files": [],
+      "status": "code-saved",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css"
+      ],
       "implementationCommits": [],
       "testEvidence": [],
       "trialPath": null,
       "remaining": [
-        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -12675,11 +12689,12 @@
       "requirement": "Adaptive View Engine",
       "acceptance": "ثمانية أنماط من معرض الصور إلى الجدول الأصلي؛ مصدر بيانات موحد وحفظ حالة البحث والفلاتر والتمرير",
       "scope": "active-inventory",
-      "status": "partial-evidence",
+      "status": "code-saved",
       "files": [
         "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
         "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
-        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css"
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs"
       ],
       "implementationCommits": [
         "19bac85e871a2e8f6230aff554cefe07e061fe93"
@@ -12695,7 +12710,8 @@
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "الأنماط الثمانية وحفظ حالة العرض"
+        "الأنماط الثمانية وحفظ حالة العرض",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -12788,13 +12804,19 @@
       "requirement": "Display Studio",
       "acceptance": "معاينة فورية؛ تطبيق وإلغاء واستعادة ونسخ وحذف وحفظ الأنماط وترتيب آمن",
       "scope": "active-inventory",
-      "status": "unassessed",
-      "files": [],
+      "status": "code-saved",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css"
+      ],
       "implementationCommits": [],
       "testEvidence": [],
       "trialPath": null,
       "remaining": [
-        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -12887,11 +12909,12 @@
       "requirement": "Intelligent Card Content",
       "acceptance": "وحدات الصورة والتعريف والمخزون والمال والإجراءات؛ بيانات أصلية مصرح بها ووحدات وتحذيرات لا تسبب التباساً",
       "scope": "active-inventory",
-      "status": "partial-evidence",
+      "status": "code-saved",
       "files": [
         "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
         "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
-        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs"
       ],
       "implementationCommits": [
         "19bac85e871a2e8f6230aff554cefe07e061fe93"
@@ -12907,7 +12930,8 @@
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "وحدات قابلة للتخصيص؛ الحقول المالية المخولة ومصغرات JPEG"
+        "وحدات قابلة للتخصيص؛ الحقول المالية المخولة ومصغرات JPEG",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -13112,13 +13136,19 @@
       "requirement": "Smart Presets",
       "acceptance": "أنماط المخزن والمشتريات والمحاسب ومدير المطعم والجرد والمصور والمضغوط والشخصي دون تجاوز صلاحيات",
       "scope": "active-inventory",
-      "status": "unassessed",
-      "files": [],
+      "status": "code-saved",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css"
+      ],
       "implementationCommits": [],
       "testEvidence": [],
       "trialPath": null,
       "remaining": [
-        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -13211,9 +13241,12 @@
       "requirement": "Persistent Preferences",
       "acceptance": "إعدادات مستقلة لكل مستخدم وشركة؛ قابلة للترقية ودون إنترنت، تبقى بعد الإغلاق والتحديث",
       "scope": "active-inventory",
-      "status": "needs-changes",
+      "status": "code-saved",
       "files": [
-        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css"
       ],
       "implementationCommits": [
         "19bac85e871a2e8f6230aff554cefe07e061fe93"
@@ -13221,7 +13254,8 @@
       "testEvidence": [],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "localStorage الحالي غير مستقل لكل مستخدم وشركة؛ لا يعتمد"
+        "localStorage الحالي غير مستقل لكل مستخدم وشركة؛ لا يعتمد",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -13314,10 +13348,12 @@
       "requirement": "Smart Discovery",
       "acceptance": "بحث خادمي شامل؛ فلاتر وترتيب وحفظ المجموعات؛ وضوح نتائج الشركة والصفحة",
       "scope": "active-inventory",
-      "status": "partial-evidence",
+      "status": "code-saved",
       "files": [
         "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
-        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css"
       ],
       "implementationCommits": [
         "19bac85e871a2e8f6230aff554cefe07e061fe93"
@@ -13333,7 +13369,8 @@
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "فلاتر وترتيب خادمي واختبار كل الصفحات"
+        "فلاتر وترتيب خادمي واختبار كل الصفحات",
+        "PM-015 batch: scoped browser preferences, display presets, metadata/photo visibility, native reservation, server metadata sort/category; exact-commit tests and full requirement acceptance pending. Browser-local only; no cross-device persistence or financial permission expansion."
       ],
       "independentApproval": null,
       "ownerApproval": null,
@@ -18095,7 +18132,7 @@
       "Module Integration Contract"
     ],
     "resources": "Existing free resources only, no new installers or paid dependencies, synthetic test data only, preserve current 405 items. No unrelated module work before inventory acceptance.",
-    "resume": "PM-013: preserve original strategic vision and provisional line crosswalk; continue PM-012 isolated INV-01 development and AUDIT-004 stability track. No future axis activation, merge, production data, release or COM-01 implementation without approvals.",
+    "resume": "PM-015: grouped isolated INV-01 UI/metadata development; AUDIT-004 stability separate; no merge/release/real data; all acceptance gates preserved.",
     "localizationGate": {
       "mandatory": true,
       "referenceIds": [

@@ -42,6 +42,31 @@ function mandiCatalogReset(){
     mandiCatalogFilter();
 }
 
+// Central presentation preference adapter. Only enumerated UI settings are stored.
+function mandiCatalogPreferenceKey(root) {
+    const scope=root?.dataset.preferenceScope;
+    return /^[A-F0-9]{64}$/.test(scope||'') ? 'mandi.ui.catalog.v2.'+scope : null;
+}
+function mandiCatalogPreferences(root) {
+    const defaults={layout:'grid',density:'comfortable',photos:true,metadata:true};
+    try { const key=mandiCatalogPreferenceKey(root); if(!key)return defaults;
+        const value=JSON.parse(localStorage.getItem(key)||'{}');
+        return {layout:value.layout==='list'?'list':'grid',density:value.density==='compact'?'compact':'comfortable',photos:value.photos!==false,metadata:value.metadata!==false};
+    } catch (_) {return defaults;}
+}
+function mandiCatalogSavePreferences(root, patch) {
+    try { const key=mandiCatalogPreferenceKey(root);if(key)localStorage.setItem(key,JSON.stringify({...mandiCatalogPreferences(root),...patch})); } catch (_) {}
+}
+function mandiCatalogContent(root,photos,metadata,remember=true) {
+    root.dataset.photos=String(photos);root.dataset.metadata=String(metadata);
+    root.querySelectorAll('[data-content-option]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.contentOption==='photos'?photos:metadata)));
+    if(remember)mandiCatalogSavePreferences(root,{photos,metadata});
+}
+function mandiCatalogPreset(root,preset) {
+    const values=preset==='stock'?{layout:'grid',density:'compact',photos:false,metadata:true}:preset==='photo'?{layout:'grid',density:'comfortable',photos:true,metadata:false}:{layout:'grid',density:'comfortable',photos:true,metadata:true};
+    mandiCatalogSetLayout(values.layout,false);mandiCatalogSetDensity(values.density,false);mandiCatalogContent(root,values.photos,values.metadata,false);
+    mandiCatalogSavePreferences(root,values);
+}
 // Only a presentation preference; no accounting data is stored in the browser.
 function mandiCatalogSetLayout(layout, remember = true) {
     if (layout !== 'grid' && layout !== 'list') return;
@@ -50,12 +75,11 @@ function mandiCatalogSetLayout(layout, remember = true) {
     if (!grid) return;
     grid.dataset.layout = layout;
     root.querySelectorAll('[data-layout-option]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layoutOption === layout)));
-    if (remember) { try { localStorage.setItem('mandi-catalog-layout', layout); } catch (_) {} }
+    if (remember) mandiCatalogSavePreferences(root,{layout});
 }
 function mandiCatalogRestoreLayout() {
-    var layout = 'grid';
-    try { if (localStorage.getItem('mandi-catalog-layout') === 'list') layout = 'list'; } catch (_) {}
-    mandiCatalogSetLayout(layout, false);
+    const root=document.getElementById('mandi-catalog');if(!root)return;
+    mandiCatalogSetLayout(mandiCatalogPreferences(root).layout, false);
     mandiCatalogInitPresentation();
 }
 
@@ -66,7 +90,7 @@ function mandiCatalogSetDensity(density, remember = true) {
     if (!root) return;
     root.dataset.density = density;
     root.querySelectorAll('[data-density-option]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.densityOption === density)));
-    if (remember) { try { localStorage.setItem('mandi-catalog-density', density); } catch (_) {} }
+    if (remember) mandiCatalogSavePreferences(root,{density});
 }
 function mandiCatalogInitPresentation() {
     var root = document.getElementById('mandi-catalog');
@@ -95,9 +119,19 @@ function mandiCatalogInitPresentation() {
         });
         layout.append(group);
     }
-    var density='comfortable';
-    try { if (localStorage.getItem('mandi-catalog-density') === 'compact') density='compact'; } catch (_) {}
-    mandiCatalogSetDensity(density,false);
+    const preferences=mandiCatalogPreferences(root);
+    if(layout){
+        const studio=document.createElement('div');studio.className='mc-display-studio';studio.setAttribute('role','group');studio.setAttribute('aria-label',mandiText("MandiCatalogPreset","Display presets"));
+        const make=(title,callback)=>{const b=document.createElement('button');b.type='button';b.className='mc-link';b.textContent=title;b.addEventListener('click',callback);studio.append(b);return b;};
+        make(mandiText("MandiCatalogStockFocus","Stock focus"),()=>mandiCatalogPreset(root,'stock')).dataset.preset='stock';
+        make(mandiText("MandiCatalogPhotoFocus","Photo focus"),()=>mandiCatalogPreset(root,'photo')).dataset.preset='photo';
+        make(mandiText("MandiCatalogResetView","Reset view"),()=>mandiCatalogPreset(root,'default')).dataset.preset='default';
+        make(mandiText("MandiCatalogShowPhoto","Show photos"),()=>mandiCatalogContent(root,root.dataset.photos!=='true',root.dataset.metadata==='true')).dataset.contentOption='photos';
+        make(mandiText("MandiCatalogShowMetadata","Show metadata"),()=>mandiCatalogContent(root,root.dataset.photos==='true',root.dataset.metadata!=='true')).dataset.contentOption='metadata';
+        layout.append(studio);
+    }
+    mandiCatalogSetDensity(preferences.density,false);
+    mandiCatalogContent(root,preferences.photos,preferences.metadata,false);
 }
 
 /* INV-01E — preview already-authorized native card content, no extra data API. */

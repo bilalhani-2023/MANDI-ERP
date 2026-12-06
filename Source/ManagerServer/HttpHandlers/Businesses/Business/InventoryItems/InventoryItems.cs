@@ -35,6 +35,8 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
         // URL state only. No business-model migration or inventory mutation.
         [ProtoMember(1)] public bool MandiVisualCatalog;
         [ProtoMember(2)] public string MandiCatalogTerm;
+        [ProtoMember(3)] public string MandiCatalogSort;
+        [ProtoMember(4)] public string MandiCatalogCategory;
 
         private bool IsMandiVisual => MandiVisualCatalog && !AdvancedSearch.HasValue && !EditAdvancedSearch && !CopyToNewAdvancedSearch.HasValue && !ReportView && !JsonOutput && !EditColumns && !BatchView && !BatchCreate && !BatchUpdate && !BatchDelete && !BatchRecode && !ShowDuplicates && !ShowNegatives && !Reference.HasValue && !Redirect.HasValue && !SortBy.HasValue && string.IsNullOrWhiteSpace(SortByString);
 
@@ -56,6 +58,9 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             if (IsMandiVisual)
             {
                 if (!string.IsNullOrWhiteSpace(Term)) { MandiCatalogTerm = Term; Term = null; Skip = 0; }
+                if (MandiCatalogTerm?.Length > 200) MandiCatalogTerm = MandiCatalogTerm.Substring(0, 200);
+                if (MandiCatalogCategory?.Length > 300) MandiCatalogCategory = null;
+                if (MandiCatalogSort is not ("name-asc" or "name-desc" or "code-asc" or "code-desc")) MandiCatalogSort = null;
                 // Explicit bounded page sizes; never request unbounded ledger projections.
                 var size = PageSize ?? 100;
                 PageSize = size is 50 or 100 or 200 or 500 ? size : 100;
@@ -84,13 +89,24 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
 
         protected override InventoryItem[] OnGetRows(InventoryItem[] rows)
         {
-            if (!IsMandiVisual || string.IsNullOrWhiteSpace(MandiCatalogTerm)) return rows;
-            var words = NormalizeCatalogSearch(MandiCatalogTerm).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var categories = GetCatalogCategories(rows);
-            return rows.Where((x,i) => {
-                var value = NormalizeCatalogSearch(x.ItemName + " " + x.ItemCode + " " + x.UnitName + " " + categories[i]);
-                return words.All(w => value.Contains(w, StringComparison.Ordinal));
-            }).ToArray();
+            if (!IsMandiVisual) return rows;
+            if (!string.IsNullOrWhiteSpace(MandiCatalogTerm) || !string.IsNullOrEmpty(MandiCatalogCategory))
+            {
+                var words = NormalizeCatalogSearch(MandiCatalogTerm).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var categories = GetCatalogCategories(rows);
+                rows = rows.Where((x,i) =>
+                    (string.IsNullOrEmpty(MandiCatalogCategory) || string.Equals(categories[i], MandiCatalogCategory, StringComparison.Ordinal)) &&
+                    words.All(w => NormalizeCatalogSearch(x.ItemName + " " + x.ItemCode + " " + x.UnitName + " " + categories[i]).Contains(w, StringComparison.Ordinal))
+                ).ToArray();
+            }
+            return MandiCatalogSort switch
+            {
+                "name-asc" => rows.OrderBy(x => x.ItemName ?? "", StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Key).ToArray(),
+                "name-desc" => rows.OrderByDescending(x => x.ItemName ?? "", StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Key).ToArray(),
+                "code-asc" => rows.OrderBy(x => x.ItemCode ?? "", StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Key).ToArray(),
+                "code-desc" => rows.OrderByDescending(x => x.ItemCode ?? "", StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Key).ToArray(),
+                _ => rows
+            };
         }
 
         internal static string NormalizeCatalogSearch(string value)
@@ -189,6 +205,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             var owned = GetQtyOwned(rows);
             var physical = GetQtyOnHand(rows);
             var available = GetQtyAvailable(rows);
+            var reserved = GetQtyReserved(rows);
             var views = GetView(rows);
             var edits = permissions.CanUpdate(GetType().Namespace) ? GetEdit(rows) : new BusinessTemplate[rows.Length];
             var categories = GetCatalogCategories(rows);
@@ -200,13 +217,29 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             var imageHandler = (InventoryItems)MemberwiseClone(); imageHandler.ContentOnly = true;
             var imageUrl = imageHandler.ToUrl();
             var table = (InventoryItems)MemberwiseClone(); table.MandiVisualCatalog = false;
+            var username = Edition.IsDesktop ? Environment.UserName : GetCurrentUser()?.Username;
+            var preferenceScope = string.IsNullOrEmpty(username) ? "" : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new[] { Edition.IsDesktop ? "desktop" : "server", username, Business }))));
             var start = rows.Length == 0 ? 0 : Skip + 1;
             var end = rows.Length == 0 ? 0 : Skip + rows.Length;
-            Write("<link rel='stylesheet' href='resources/custom/mandi-catalog-v068.css'><section id='mandi-catalog' dir='" + (rtl ? "rtl" : "ltr") + "' lang='" + E(Languages.GetLanguage() ?? "en") + "' class='print:hidden' data-total='" + total + "'>");
+            Write("<link rel='stylesheet' href='resources/custom/mandi-catalog-v068.css'><section id='mandi-catalog' dir='" + (rtl ? "rtl" : "ltr") + "' lang='" + E(Languages.GetLanguage() ?? "en") + "' class='print:hidden' data-preference-scope='" + E(preferenceScope) + "' data-total='" + total + "'>");
             Write("<div class='mc-heading'><div><h2>" + ManagerServer.Globalization.Strings.MandiCatalogText01 + "</h2><p>" + ManagerServer.Globalization.Strings.MandiCatalogText02 + "</p></div><a class='mc-link mc-primary' href='" + E(table.ToUrl()) + "'>" + ManagerServer.Globalization.Strings.MandiCatalogText03 + "</a></div>");
             var searchPage = (InventoryItems)MemberwiseClone(); searchPage.Skip = 0; searchPage.Term = null; searchPage.MandiCatalogTerm = null;
-            var clearSearch = (InventoryItems)searchPage.MemberwiseClone(); clearSearch.MandiCatalogTerm = null;
+            var clearSearch = (InventoryItems)searchPage.MemberwiseClone(); clearSearch.MandiCatalogTerm = null; clearSearch.MandiCatalogCategory = null; clearSearch.MandiCatalogSort = null;
             Write("<form class='mc-global-search' method='post' action='" + E(searchPage.ToUrl()) + "'><label for='mc-global-term'>" + ManagerServer.Globalization.Strings.MandiCatalogText04 + "</label><input id='mc-global-term' name='Term' type='search' maxlength='200' autocomplete='off' value='" + E(MandiCatalogTerm) + "' placeholder='" + ManagerServer.Globalization.Strings.MandiCatalogText05 + "'><button class='mc-link mc-primary' type='submit'>" + ManagerServer.Globalization.Strings.MandiCatalogText06 + "</button><a class='mc-link' href='" + E(clearSearch.ToUrl()) + "'>" + ManagerServer.Globalization.Strings.MandiCatalogText07 + "</a></form>");
+            Write("<nav class='mc-server-sort' aria-label='" + E(Strings.MandiCatalogSort) + "'><strong>" + E(Strings.MandiCatalogSort) + "</strong>");
+            foreach (var option in new[] { ("name-asc", Strings.MandiCatalogNameAsc), ("name-desc", Strings.MandiCatalogNameDesc), ("code-asc", Strings.MandiCatalogCodeAsc), ("code-desc", Strings.MandiCatalogCodeDesc) })
+            {
+                var sorted = (InventoryItems)MemberwiseClone(); sorted.Skip = 0; sorted.MandiCatalogSort = option.Item1;
+                Write("<a class='mc-link' data-server-sort='" + option.Item1 + "' href='" + E(sorted.ToUrl()) + "'" + (MandiCatalogSort == option.Item1 ? " aria-current='true'" : "") + ">" + E(option.Item2) + "</a>");
+            }
+            var allCategories = (InventoryItems)MemberwiseClone(); allCategories.Skip = 0; allCategories.MandiCatalogCategory = null;
+            Write("</nav><nav class='mc-server-sort' aria-label='" + E(Strings.MandiCatalogCompanyCategory) + "'><strong>" + E(Strings.MandiCatalogCompanyCategory) + "</strong><a class='mc-link' data-server-category='' href='" + E(allCategories.ToUrl()) + "'>" + E(Strings.MandiCatalogText22) + "</a>");
+            foreach (var category in GetCatalogCategories(database.OfType<InventoryItem>()).Distinct().OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).Take(100))
+            {
+                var filtered = (InventoryItems)MemberwiseClone(); filtered.Skip = 0; filtered.MandiCatalogCategory = category;
+                Write("<a class='mc-link' data-server-category='1' href='" + E(filtered.ToUrl()) + "'" + (MandiCatalogCategory == category ? " aria-current='true'" : "") + ">" + E(category) + "</a>");
+            }
+            Write("</nav>");
             Write("<div class='mc-layout' role='group' aria-label='" + ManagerServer.Globalization.Strings.MandiCatalogText08 + "'><button type='button' class='mc-link' data-layout-option='grid' aria-pressed='true' onclick='mandiCatalogSetLayout(this.dataset.layoutOption)'>" + ManagerServer.Globalization.Strings.MandiCatalogText09 + "</button><button type='button' class='mc-link' data-layout-option='list' aria-pressed='false' onclick='mandiCatalogSetLayout(this.dataset.layoutOption)'>" + ManagerServer.Globalization.Strings.MandiCatalogText10 + "</button></div>");
             Write("<div class='mc-counters' role='group' aria-label='" + ManagerServer.Globalization.Strings.MandiCatalogText11 + "'><button type='button' data-status-filter='' onclick='mandiCatalogStatus(this)' aria-pressed='true'><small>" + ManagerServer.Globalization.Strings.MandiCatalogText12 + "</small><b>" + rows.Length + "</b></button>");
             foreach (var status in new[] { ("sellable", ManagerServer.Globalization.Strings.MandiCatalogText13), ("out", ManagerServer.Globalization.Strings.MandiCatalogText14), ("low", ManagerServer.Globalization.Strings.MandiCatalogText15), ("negative", ManagerServer.Globalization.Strings.MandiCatalogText16), ("missing", ManagerServer.Globalization.Strings.MandiCatalogText17), ("inactive", ManagerServer.Globalization.Strings.MandiCatalogText18) })
@@ -251,7 +284,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             for (int i = 0; i < rows.Length; i++)
                 RenderMandiCard(rows[i], categories[i], health[i], statuses[i], imageUrl,
                     timestamps[i].HasValue ? timestamps[i].Value.ToString() : null,
-                    physical[i], owned[i], available[i], views[i], edits[i]);
+                    physical[i], owned[i], reserved[i], available[i], views[i], edits[i]);
             Write("</div><p id='mandi-card-empty'" + (rows.Length > 0 ? " hidden" : "") + ">" + ManagerServer.Globalization.Strings.MandiCatalogText44 + "</p></section>");
             Script(src: "resources/custom/mandi-catalog-v068.js");
             using (Script()) Write("mandiCatalogRestoreLayout();");

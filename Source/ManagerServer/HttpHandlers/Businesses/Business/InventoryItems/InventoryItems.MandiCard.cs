@@ -8,7 +8,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
         // Presentation only. All quantities, URLs and permission-filtered actions are supplied by the native page.
         private void RenderMandiCard(InventoryItem item, string category, string health, string status,
             string imageUrl, string timestamp, System.Tuple<decimal, BusinessTemplate> physical,
-            System.Tuple<decimal, BusinessTemplate> owned, decimal available, BusinessTemplate view, BusinessTemplate edit)
+            System.Tuple<decimal, BusinessTemplate> owned, System.Tuple<decimal, BusinessTemplate> reserved, decimal available, BusinessTemplate view, BusinessTemplate edit)
         {
             string E(string value) => System.Net.WebUtility.HtmlEncode(value ?? string.Empty);
             string Q(decimal value) => E(value.TrimTrailingZeroes().ToString());
@@ -32,6 +32,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             Write("<div class='mc-available observer:blur-sm observer:hover:blur-none'><small>" + ManagerServer.Globalization.Strings.MandiCatalogText37 + "</small><b dir='ltr'" + (available < 0 ? " class='mc-negative-value'" : "") + ">" + Q(available) + "</b></div>");
             Write("<div class='mc-stock observer:blur-sm observer:hover:blur-none'><a href='" + E(physical.Item2.ToUrl()) + "'>" + ManagerServer.Globalization.Strings.MandiCatalogText38 + "</a><b dir='ltr'" + (physical.Item1 < 0 ? " class='mc-negative-value'" : "") + ">" + Q(physical.Item1) + "</b></div>");
             Write("<div class='mc-stock observer:blur-sm observer:hover:blur-none'><a href='" + E(owned.Item2.ToUrl()) + "'>" + ManagerServer.Globalization.Strings.MandiCatalogText39 + "</a><b dir='ltr'" + (owned.Item1 < 0 ? " class='mc-negative-value'" : "") + ">" + Q(owned.Item1) + "</b></div>");
+            Write("<div class='mc-stock mc-reserved observer:blur-sm observer:hover:blur-none'><a href='" + E(reserved.Item2.ToUrl()) + "'>" + E(ManagerServer.Globalization.Strings.MandiCatalogReserved) + "</a><b dir='ltr'>" + Q(reserved.Item1) + "</b></div>");
             // Read-only reorder threshold from the native item configuration, not a purchase suggestion.
             var desired = item.GetQtyDesired();
             if (health == "low" && desired.HasValue)

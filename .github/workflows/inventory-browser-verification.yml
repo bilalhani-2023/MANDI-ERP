@@ -48,6 +48,7 @@ jobs:
             if curl -fsS -o /dev/null http://127.0.0.1:15995/; then break; fi
             sleep 1
           done
+          export MANDI_BROWSER_SCREENSHOTS="$RUNNER_TEMP/mandi-catalog-screenshots"
           if ! node --experimental-websocket scripts/verify-inventory-browser.mjs; then
             echo "Synthetic browser server diagnostics (last 100 lines):"
             tail -n 100 "$RUNNER_TEMP/mandi-browser-server.log"
@@ -76,3 +77,12 @@ jobs:
         if: ${{ !cancelled() && matrix.configuration == 'Debug' && steps.fixture.outcome == 'success' }}
         shell: pwsh
         run: ./scripts/start-local-development.ps1 -SmokeTest -ReuseBuild
+
+      - name: Synthetic catalog screenshots
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PM-015-catalog-screenshots-${{ matrix.configuration }}
+          path: ${{ runner.temp }}/mandi-catalog-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 7

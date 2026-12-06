@@ -72,6 +72,31 @@ try{
  assert(detailAccess,'accessible item detail dialog');
  await until(()=>evalPage('document.activeElement?.classList.contains("mc-detail-trigger")===true'),'detail focus restoration');
  console.log('PASS detail dialog accessible name, close control and restored trigger focus');
+ const studio=await evalPage(`(()=>{const root=document.querySelector('#mandi-catalog');const key=mandiCatalogPreferenceKey(root);if(!key)return false;root.querySelector('[data-preset=stock]').click();const stock=root.dataset.density==='compact'&&root.dataset.photos==='false'&&getComputedStyle(root.querySelector('.mc-photo')).display==='none';const isolated=document.createElement('div');isolated.dataset.preferenceScope='A'.repeat(64);const other=mandiCatalogPreferences(isolated);return stock&&other.photos===true&&JSON.parse(localStorage.getItem(key)).density==='compact'&&root.querySelector('.mc-reserved')!==null;})()`);
+ assert(studio,'scoped display presets and native reservation field');
+ await call('Page.reload');await until(()=>evalPage('document.querySelector("#mandi-catalog")?.dataset.presentationReady==="true"'),'persisted catalog');
+ assert.equal(await evalPage('document.querySelector("#mandi-catalog").dataset.photos'),'false');
+ await evalPage('document.querySelector("[data-preset=default]").click();true');
+ const sortedUrl=await evalPage('document.querySelector("[data-server-sort=code-desc]").href');
+ await navigate(sortedUrl);await until(()=>evalPage('!!document.querySelector("[data-server-sort=code-desc][aria-current=true]")'),'server sort state');
+ const codes=await evalPage('Array.from(document.querySelectorAll(".mc-card .mc-meta bdi:first-child")).map(e=>e.textContent)');
+ assert.deepEqual(codes,[...codes].sort().reverse(),'server code descending');
+ const categoryUrl=await evalPage('document.querySelector("[data-server-category=1]").href');
+ await navigate(categoryUrl);await until(()=>evalPage('!!document.querySelector("[data-server-category=1][aria-current=true]")'),'server category state');
+ assert.equal(await evalPage('new Set(Array.from(document.querySelectorAll("[data-mandi-card]")).map(c=>c.dataset.category)).size'),1);
+ await navigate(sortedUrl);await until(()=>evalPage('!!document.querySelector("[data-server-sort=code-desc][aria-current=true]")'),'restore unfiltered catalog');
+ if(process.env.MANDI_BROWSER_SCREENSHOTS){
+   fs.mkdirSync(process.env.MANDI_BROWSER_SCREENSHOTS,{recursive:true});
+   const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+   fs.writeFileSync(process.env.MANDI_BROWSER_SCREENSHOTS+'/catalog-ar.png',Buffer.from(shot.data,'base64'));
+   await switchLanguage('en','English');
+   await until(()=>evalPage('!!document.querySelector("#mandi-catalog [data-mandi-card]")'),'English screenshot catalog');
+   const enShot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+   fs.writeFileSync(process.env.MANDI_BROWSER_SCREENSHOTS+'/catalog-en.png',Buffer.from(enShot.data,'base64'));
+   await switchLanguage('ar','Arabic');
+   await until(()=>evalPage('!!document.querySelector("#mandi-catalog [data-mandi-card]")'),'Arabic catalog restored');
+ }
+ console.log('PASS PM-015 scoped preferences, presets, server sorting and category filtering');
  // Viewport widths represent available CSS width; not a claim of real browser zoom.
  for(const [width,height] of [[1366,768],[1920,1080],[2560,1440],[1093,614]]){
    await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
