@@ -121,7 +121,7 @@ try{
      const response=await request;
      const html=await response.text();
      const doc=new DOMParser().parseFromString(html,'text/html');
-     return {status:response.status,redirected:response.redirected,url:response.url,profile:!!doc.querySelector('#mandi-item-profile'),count:doc.querySelectorAll(${JSON.stringify(secondarySelector)}).length,ms:Math.round(performance.now()-started),probes:await probes};
+     return {status:response.status,redirected:response.redirected,url:response.url,profile:!!doc.querySelector('#mandi-item-profile'),count:doc.querySelectorAll(${JSON.stringify(secondarySelector)}).length,contentType:response.headers.get('content-type'),errorText:response.ok?'':html,ms:Math.round(performance.now()-started),probes:await probes};
    })()`);
  }
  for(const [index,type] of ['image/jpeg','image/png'].entries()){
@@ -136,7 +136,9 @@ try{
  }
  const invalid=await uploadImage('malformed');
  console.log('MEDIA HTTP malformed '+JSON.stringify(invalid));
- assert(invalid.status>=400&&invalid.status<500,'malformed upload must be rejected, not succeed or crash');
+ assert.equal(invalid.status,400,'malformed upload must be a client validation error in Debug and Release');
+ assert.match(invalid.contentType??'',/^text\/plain\b/,'validation response must be plain text');
+ assert.equal(invalid.errorText,resources.ar.MandiInvalidImage,'localized validation message, no diagnostic stack or HTML');
  assert(invalid.probes.every(p=>p.status===200&&p.hasSidebar),'invalid image must not interrupt unrelated navigation');
  await navigate(itemUrl);
  await until(()=>evalPage('document.querySelectorAll('+JSON.stringify(secondarySelector)+').length==='+(before+2)),'rejected upload leaves gallery intact');

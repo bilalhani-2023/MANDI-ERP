@@ -144,14 +144,6 @@ namespace ManagerServer
                     var feature = context.Features.Get<IExceptionHandlerPathFeature>();
                     var exception = feature?.Error;
 
-                    if (exception is BadRequestException badRequest && !context.Response.HasStarted)
-                    {
-                        context.Response.StatusCode = 400;
-                        context.Response.ContentType = "text/plain; charset=utf-8";
-                        await context.Response.WriteAsync(badRequest.Message);
-                        return;
-                    }
-
                     if (!context.Response.HasStarted)
                     {
                         context.Response.StatusCode = 500;
@@ -172,6 +164,25 @@ namespace ManagerServer
                 });
             });
 #endif
+
+            // Expected domain validation failures are client errors in every build.
+            // Keep the exception page / production error handler for unexpected failures only.
+            app.Use(async (context, next) =>
+            {
+                try
+                {
+                    await next();
+                }
+                catch (BadRequestException rejected) when (!context.Response.HasStarted)
+                {
+                    context.Response.Clear();
+                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    context.Response.ContentType = "text/plain; charset=utf-8";
+                    context.Response.Headers["Cache-Control"] = "no-store";
+                    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                    await context.Response.WriteAsync(rejected.Message, context.RequestAborted);
+                }
+            });
 
 #if DEBUG
             // Opt-in local development: only these public UI assets are read from source.
