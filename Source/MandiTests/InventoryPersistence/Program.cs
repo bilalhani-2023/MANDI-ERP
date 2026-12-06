@@ -167,6 +167,49 @@ try {
         var results=await Task.WhenAll(TrySale(),TrySale()); Check(results.Count(x=>x)==1,"concurrent oversell was not atomically rejected");
     }
     Eq(Physical(concurrent,item,a),4m,"concurrent physical"); Eq(Owned(concurrent,item),4m,"concurrent ownership"); Balanced(concurrent); Pass("two same-process concurrent sales of 6 from 10");
+    // Exercise the actual business photo path and accounting writes on the SAME synthetic company.
+    var mediaCompany=Fixture("media-ledger-concurrent");
+    Save(mediaCompany,Purchase(100m,a));
+    var mediaChange=businessType.GetMethod("ChangeMandiItemPhotos",instance)!;
+    var mediaRead=businessType.GetMethod("GetImage",instance)!;
+    var otherCompany=Fixture("media-isolation");
+    var sample=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC");
+    using(var phase=new Barrier(2)) {
+        void Sync() { if(!phase.SignalAndWait(TimeSpan.FromSeconds(20))) throw new TimeoutException("media ledger barrier"); }
+        var accounting=Task.Run(()=> {
+            for(int n=0;n<8;n++) {
+                Sync();
+                Save(mediaCompany,Sale(1m,a));
+                Eq(Owned(mediaCompany,item),99m-n,"concurrent media owned");
+                Sync();
+            }
+        });
+        var media=Task.Run(()=> {
+            for(int n=0;n<8;n++) {
+                Sync();
+                Call(mediaChange,mediaCompany,item.Key,"add",Guid.Empty,new byte[][]{sample},"media-test");
+                var current=(Tuple<byte[],string>)Call(mediaRead,mediaCompany,item.Key)!;
+                Check(current.Item1.SequenceEqual(sample),"concurrent media read");
+                Call(mediaChange,mediaCompany,item.Key,"delete-primary",Guid.Empty,Array.Empty<byte[]>(),"media-test");
+                Sync();
+            }
+        });
+        await Task.WhenAll(accounting,media);
+    }
+    Eq(Owned(mediaCompany,item),92m,"final media concurrent owned");
+    Eq(Physical(mediaCompany,item,a),92m,"final media concurrent physical");
+    Balanced(mediaCompany);
+    Check(Call(mediaRead,mediaCompany,item.Key)==null,"deleted image remains absent");
+    Check(Call(mediaRead,otherCompany,item.Key)==null,"same item ID in other company does not expose image");
+    var beforePhoto=LedgerFingerprint(mediaCompany);
+    Call(mediaChange,mediaCompany,item.Key,"add",Guid.Empty,new byte[][]{sample},"media-test");
+    Check(LedgerFingerprint(mediaCompany)==beforePhoto,"image mutation must not alter native ledger");
+    Reopen();
+    Check(((Tuple<byte[],string>)Call(mediaRead,mediaCompany,item.Key)!).Item1.SequenceEqual(sample),"image survives reopen");
+    Eq(Owned(mediaCompany,item),92m,"media reopen owned");
+    Eq(Physical(mediaCompany,item,a),92m,"media reopen physical");
+    Check(LedgerFingerprint(mediaCompany)==beforePhoto,"media reopen ledger unchanged");
+    Pass("concurrent native photo writes, reads, deletions and sales; company isolation and reopen");
     var persisted=Fingerprint(concurrent); var journal=LedgerFingerprint(concurrent);
     Reopen(); Eq(Physical(concurrent,item,a),4m,"reopen physical"); Eq(Owned(concurrent,item),4m,"reopen ownership"); Check(Fingerprint(concurrent)==persisted,"reopen changed persisted records"); Check(LedgerFingerprint(concurrent)==journal,"reopen changed ledger"); Balanced(concurrent); Pass("restart/reopen SQLite and reconcile native ledger");
     // Opt-in synthetic preview catalog; never runs in ordinary release fixture generation.

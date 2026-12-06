@@ -37,3 +37,22 @@ Test 405/1000/10000 synthetic items, concurrent image/search/accounting operatio
 7. Performance, accessibility, permissions and visual tests.
 8. Owner review of actual running preview.
 Use MANDI Live Development; CSS/JS-only changes use hot reload where supported; no executable per change, no unnecessary builds. Do not implement all future capabilities in one batch. Record actual commit and test evidence; never mark planned features as implemented.
+
+## Refined architecture and resume register (2026-12-06)
+Within INV-01, retain these dependency-ordered IDs; no new release numbering:
+| ID | Scope | Actual status at this checkpoint |
+|---|---|---|
+| CARD-01 | Adaptive Card Architecture: reusable image, identity, stock, action modules; central tokens; RTL/LTR, no clipping | Existing visual candidate not accepted; blocked by P0 |
+| CARD-02 | Smart Card Sizing: 180/220/260/320/380 px reference, custom/auto; width/height/photo/font/gap/padding/density/preferred columns | Pending |
+| CARD-03 | Adaptive View Engine: gallery, vertical, horizontal, concise, high-density, photo list, detailed list, native table; shared data and state | Pending |
+| CARD-04 | Display Studio: live preview, safe ordering, image fit and position, optional fields, apply/cancel/reset/copy/delete named profile | Pending |
+| CARD-05 | Intelligent Card Content: authoritative image/identity/stock/financial/actions modules; units and essential warnings cannot be hidden | Pending |
+| CARD-06 | Context-Aware Cards: actual warnings, reorder shortage, differences, missing data; future explainable local predictions only with verified inputs | Pending |
+| CARD-07 | Smart Presets: warehouse, purchasing, accounting, restaurant manager, stocktake, photo, dense, custom | Pending |
+| CARD-08 | Persistent Preferences: versioned, independent user/business, offline, survives updates | Pending |
+| CARD-09 | Smart Discovery: global server search/filter/sort, saved filters, accurate page/company totals | Existing limited search and pagination, not accepted |
+| CARD-10 | Item Command Center: authorized native details on demand, restore scroll and filters | Existing limited drawer, not accepted |
+| CARD-11 | Performance Engine: shared ledger projections, bounded cache, cancel stale search, lazy prepared previews, 405/1000/10000 measurements | Pending |
+| CARD-12 | Quality Gate: actual visual, accounting, technical, permissions, independent company tests and owner acceptance | Pending |
+Resume point: P0. Run 47590160381 passed build/gallery/ledger; new mixed native business media+ledger regression and read-path benchmark added in this change, awaiting run evidence. JPEG thumbnails and actual private Codespaces upload stability remain open. Existing visual and pagination changes are unaccepted candidates, not CARD-01 completion.
+Per-stage report: work actually done, what is testable, running commit (not merely pushed), evidence, owner review/acceptance. No estimated percentage. Retain private port 15994, last known good, incremental builds, no full installer per edit, no real cloud accounting data, no paid services, SEC-01..12, no private signing keys on GitHub.

@@ -90,3 +90,22 @@ try {
         Require(db.Find<ApplicationData.Image>(a).Content.SequenceEqual(png),"additive preview schema preserves legacy image");
     }
 } finally { File.Delete(legacyPath); }
+
+ // In-process comparison of the old per-read validation path and cached read path.
+ // Not a whole-system baseline: same fixture, same process, same invocation count.
+var validator=typeof(Database).Assembly.GetType("ManagerServer.MandiImageValidation",true)!;
+var direct=validator.GetMethod("Validate",BindingFlags.Static|BindingFlags.NonPublic)!;
+const int iterations=200;
+object[] benchmarkArgs={bigPng};
+void Measure(string name, MethodInfo method) {
+    using var proc=System.Diagnostics.Process.GetCurrentProcess();
+    for(int i=0;i<4;i++) RequireType(method.Invoke(null,benchmarkArgs));
+    var cpu=proc.TotalProcessorTime; var alloc=GC.GetAllocatedBytesForCurrentThread();
+    var watch=System.Diagnostics.Stopwatch.StartNew();
+    for(int i=0;i<iterations;i++) RequireType(method.Invoke(null,benchmarkArgs));
+    watch.Stop();proc.Refresh();
+    Console.WriteLine($"BENCH {name} n={iterations} wall_ms={watch.Elapsed.TotalMilliseconds:F2} cpu_ms={(proc.TotalProcessorTime-cpu).TotalMilliseconds:F2} allocated_bytes={GC.GetAllocatedBytesForCurrentThread()-alloc} process_peak_rss_bytes={proc.PeakWorkingSet64}");
+}
+void RequireType(object result) { if(!Equals(result,"image/png")) throw new Exception("benchmark PNG validation failed"); }
+Measure("direct_validation",direct);
+Measure("warm_cache",getType);
