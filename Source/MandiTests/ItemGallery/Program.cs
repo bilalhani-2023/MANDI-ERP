@@ -18,7 +18,7 @@ var damaged=(byte[])png.Clone(); damaged[45]^=1;
 var backup=path+".backup";
 try {
     using(var db=new SQLiteConnection(path)) {
-        using(var tx=db.BeginTransaction()) { tx.CreateTable<ApplicationData.Image>(); tx.CreateTable<ApplicationData.MandiItemPhoto>(); tx.CreateTable<ApplicationData.MandiItemPhotoAudit>(); tx.Commit(); }
+        using(var tx=db.BeginTransaction()) { tx.CreateTable<ApplicationData.Image>(); tx.CreateTable<ApplicationData.MandiItemPhoto>(); tx.CreateTable<ApplicationData.MandiPrimaryPreview>(); tx.CreateTable<ApplicationData.MandiItemPhotoAudit>(); tx.Commit(); }
         bool Change(Guid item,string action,Guid photo,byte[] bytes) => (bool)Call("Change",db,item,action,photo,bytes);
         Guid[] List(Guid item) => (Guid[])Call("List",db,item);
         Require(Change(a,"add",Guid.Empty,png),"first image becomes native primary");

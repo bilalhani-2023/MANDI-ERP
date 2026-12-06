@@ -133,14 +133,12 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
                 Response.StatusCode = 404;
                 return;
             }
-            var image = ApplicationData.Businesses.GetImage(Business, key);
+            var image = ApplicationData.Businesses.GetMandiPrimaryPreview(Business, key) ?? ApplicationData.Businesses.GetImage(Business, key);
             if (image == null) { Response.StatusCode = 404; return; }
             var type = MandiGalleryStorage.ImageType(image.Item1);
             if (type == null) { Response.StatusCode = 415; return; }
             var bytes = image.Item1;
-            var thumbnail = MandiImageValidation.Thumbnail(bytes);
-            // Unsupported formats (including JPEG) or images already small use the validated original.
-            if (thumbnail != null && thumbnail.Length < bytes.Length) { bytes = thumbnail; type = "image/png"; }
+            // The saved preview is used when available; never regenerate on GET.
             Response.Headers["Cache-Control"] = "private, no-store";
             Response.Headers["X-Content-Type-Options"] = "nosniff";
             Response.ContentType = type;

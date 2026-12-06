@@ -38,17 +38,30 @@ internal static class MandiGalleryStorage
     internal static bool Change(SQLiteConnection db, Guid item, string action, Guid photo, byte[] bytes)
         => ChangeBatch(db, item, action, photo, bytes == null ? Array.Empty<byte[]>() : new[] { bytes }, "regression");
 
-    internal static bool ChangeBatch(SQLiteConnection db, Guid item, string action, Guid photo, byte[][] images, string user)
+    internal sealed record PreparedPhoto(byte[] Bytes, string Type, byte[] Preview);
+    internal static PreparedPhoto[] PrepareBatch(string action, byte[][] images)
     {
         images ??= Array.Empty<byte[]>();
-        if (action != "add" && images.Length != 0) throw new BadRequestException("طلب صور غير صحيح.");
-        string[] types = Array.Empty<string>();
-        if (action == "add") {
-            if (images.Length < 1 || images.Length > MaxBatch || images.Sum(x => (long)(x?.Length ?? 0)) > MaxBatchBytes)
-                throw new BadRequestException("اختر حتى أربع صور في المرة الواحدة.");
-            types = images.Select(ImageType).ToArray();
-            if (types.Any(x => x == null)) throw new BadRequestException("إحدى الصور غير صالحة أو تتجاوز الحجم أو الأبعاد المسموحة. لم تحفظ أي صورة.");
+        if (action != "add") {
+            if (images.Length != 0) throw new BadRequestException("طلب صور غير صحيح.");
+            return Array.Empty<PreparedPhoto>();
         }
+        if (images.Length < 1 || images.Length > MaxBatch || images.Sum(x => (long)(x?.Length ?? 0)) > MaxBatchBytes)
+            throw new BadRequestException("اختر حتى أربع صور في المرة الواحدة.");
+        return images.Select(bytes => {
+            var prepared = MandiImageValidation.Prepare(bytes);
+            if (prepared.Type == null) throw new BadRequestException("إحدى الصور غير صالحة أو تتجاوز الحجم أو الأبعاد المسموحة. لم تحفظ أي صورة.");
+            return new PreparedPhoto(bytes, prepared.Type, prepared.Preview);
+        }).ToArray();
+    }
+
+    internal static bool ChangeBatch(SQLiteConnection db, Guid item, string action, Guid photo, byte[][] images, string user)
+        => ChangePrepared(db,item,action,photo,PrepareBatch(action,images),user);
+
+    internal static bool ChangePrepared(SQLiteConnection db, Guid item, string action, Guid photo, PreparedPhoto[] prepared, string user)
+    {
+        var images = prepared.Select(x=>x.Bytes).ToArray();
+        var types = prepared.Select(x=>x.Type).ToArray();
         using var tx = db.BeginTransaction();
         var changed = false;
         var primary = db.Find<ApplicationData.Image>(item);
@@ -60,10 +73,13 @@ internal static class MandiGalleryStorage
                 var time=DateTime.UtcNow.Ticks;
                 if (primary == null) {
                     primary = new ApplicationData.Image { Key=item, ContentType=types[i], Content=images[i], Timestamp=time };
-                    tx.InsertOrReplace(primary); Audit("add-primary",item); changed=true;
+                    tx.InsertOrReplace(primary);
+                    if (prepared[i].Preview != null) tx.InsertOrReplace(new ApplicationData.MandiPrimaryPreview { Key=item, Timestamp=time, Content=prepared[i].Preview });
+                    else tx.Delete<ApplicationData.MandiPrimaryPreview>(item);
+                    Audit("add-primary",item); changed=true;
                 } else {
                     var key=Guid.CreateVersion7();
-                    tx.Insert(new ApplicationData.MandiItemPhoto { Key=key, Item=item, ContentType=types[i], Content=images[i], Timestamp=time, Thumbnail=MandiImageValidation.Thumbnail(images[i]) }); Audit("add-secondary",key);
+                    tx.Insert(new ApplicationData.MandiItemPhoto { Key=key, Item=item, ContentType=types[i], Content=images[i], Timestamp=time, Thumbnail=prepared[i].Preview }); Audit("add-secondary",key);
                 }
             }
         } else if (action == "primary" || action == "delete") {
@@ -92,6 +108,7 @@ internal static class MandiGalleryStorage
             }
             Audit("delete-primary",item); changed=true;
         } else throw new BadRequestException("عملية غير معروفة.");
+        if (changed && action != "add") tx.Delete<ApplicationData.MandiPrimaryPreview>(item);
         tx.Commit(); return changed;
     }
 }

@@ -59,6 +59,15 @@ namespace ManagerServer
             public byte[] Thumbnail { get; set; }
         }
 
+        // Derived data only; primary image remains authoritative.
+        [Table("MandiPrimaryPreviews", WithoutRowId = true)]
+        public class MandiPrimaryPreview
+        {
+            [PrimaryKey] public Guid Key { get; set; }
+            public long Timestamp { get; set; }
+            public byte[] Content { get; set; }
+        }
+
         [Table("MandiItemPhotoAudit", WithoutRowId = true)]
         public class MandiItemPhotoAudit
         {

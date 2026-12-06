@@ -54,6 +54,8 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
 #endif
     }
 
+    private static readonly System.Threading.SemaphoreSlim UploadSlots = new(2,2);
+
     public override async Task Post()
     {
         if (!Allowed(true)) { Response.StatusCode = 403; return; }
@@ -63,7 +65,12 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
         if (!IsAllowedOrigin(origin, expected, MandiDevelopmentMode.Enabled, System.Net.IPAddress.IsLoopback(Request.HttpContext.Connection.RemoteIpAddress ?? System.Net.IPAddress.None))) { Response.StatusCode = 403; return; }
         if (!Request.HasFormContentType || !Request.ContentLength.HasValue || Request.ContentLength.Value > MandiGalleryStorage.MaxBatchBytes + 65536)
         { Response.StatusCode = 413; return; }
-        var form = await Request.ReadFormAsync();
+        // Bound admission before reading multipart bodies; do not queue image buffers.
+        if (!await UploadSlots.WaitAsync(0, Request.HttpContext.RequestAborted))
+        { Response.StatusCode = 429; Response.Headers["Retry-After"] = "3"; await Response.WriteAsync("معالجة الصور مشغولة، أعد المحاولة."); return; }
+        try
+        {
+        var form = await Request.ReadFormAsync(Request.HttpContext.RequestAborted);
         var action = form["action"].ToString();
         var images = new List<byte[]>();
         if (action == "add")
@@ -72,11 +79,13 @@ internal sealed class MandiInventoryPhoto : BusinessHandler
                 throw new BadRequestException("اختر حتى أربع صور، كل صورة بحد أقصى 5 ميغابايت.");
             foreach (var file in form.Files) {
                 using var stream = new MemoryStream();
-                await file.CopyToAsync(stream);
+                await file.CopyToAsync(stream, Request.HttpContext.RequestAborted);
                 images.Add(stream.ToArray());
             }
         } else if (form.Files.Count != 0) throw new BadRequestException("عملية صور غير صحيحة.");
         ApplicationData.Businesses.ChangeMandiItemPhotos(Business, Item, action, Photo, images.ToArray(), GetUserName());
         Response.Redirect(new InventoryItemView { Business = Business, Key = Item, Referrer = new InventoryItems { Business = Business }.ToUrl() }.ToUrl());
+        }
+        finally { UploadSlots.Release(); }
     }
 }

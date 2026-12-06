@@ -29,6 +29,17 @@ internal static class MandiImageValidation
         } catch (Exception e) when (e is InvalidDataException || e is IOException || e is OverflowException || e is ArgumentException) { }
         return null;
     }
+    internal static (string Type, byte[] Preview) Prepare(byte[] b)
+    {
+        if (b == null || b.Length < 24 || b.Length > MandiGalleryStorage.MaxBytes) return (null,null);
+        try {
+            if (b.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10}))
+                return Png(b,true,out var thumb) ? ("image/png",thumb) : (null,null);
+            if (b[0]==255 && b[1]==216 && Jpeg(b)) return ("image/jpeg",null);
+        } catch (Exception e) when (e is InvalidDataException || e is IOException || e is OverflowException || e is ArgumentException) { }
+        return (null,null);
+    }
+
     internal static byte[] Thumbnail(byte[] b)
     {
         if (b == null || b.Length < 24 || b.Length > MandiGalleryStorage.MaxBytes || !b.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10})) return null;

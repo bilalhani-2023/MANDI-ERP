@@ -236,6 +236,7 @@ namespace ManagerServer
                                 tx.CreateTable<ApplicationData.Email>();
                                 tx.CreateTable<ApplicationData.Image>();
                                 tx.CreateTable<ApplicationData.MandiItemPhoto>();
+                                tx.CreateTable<ApplicationData.MandiPrimaryPreview>();
                                 tx.CreateTable<ApplicationData.MandiItemPhotoAudit>();
                                 tx.Commit();
                             }
@@ -586,13 +587,14 @@ namespace ManagerServer
 
         internal void ChangeMandiItemPhotos(string fileId, Guid item, string action, Guid photo, byte[][] images, string user)
         {
+            var prepared = MandiGalleryStorage.PrepareBatch(action, images);
             var business = Get(fileId);
             lock (business)
             {
                 if (business.SingleOrDefault<Model.InventoryItem>(item) == null)
                     throw new Endpoints.BadRequestException("الصنف غير موجود.");
                 using var conn = SQLiteConnection(fileId);
-                if (MandiGalleryStorage.ChangeBatch(conn, item, action, photo, images, user))
+                if (MandiGalleryStorage.ChangePrepared(conn, item, action, photo, prepared, user))
                 {
                     if (conn.Find<ApplicationData.Image>(item) != null) business.SetImage(item);
                     else business.RemoveImage(item);
@@ -609,6 +611,7 @@ namespace ManagerServer
                 {
                     using var tx = conn.BeginTransaction();
                     tx.InsertOrReplace(new ApplicationData.Image() { Key = key, ContentType = contentType, Content = content, Timestamp = DateTime.UtcNow.Ticks });
+                    tx.Delete<ApplicationData.MandiPrimaryPreview>(key);
                     tx.Commit();
                 }
                 Get(fileId).SetImage(key);
@@ -624,10 +627,23 @@ namespace ManagerServer
                 {
                     using var tx = conn.BeginTransaction();
                     tx.Delete<ApplicationData.Image>(key);
+                    tx.Delete<ApplicationData.MandiPrimaryPreview>(key);
                     tx.Commit();
                 }
 
                 Get(fileId).RemoveImage(key);
+            }
+        }
+
+        internal Tuple<byte[], string> GetMandiPrimaryPreview(string fileId, Guid key)
+        {
+            var business = Get(fileId);
+            lock (business)
+            {
+                using var db = SQLiteConnection(fileId);
+                var preview = db.Query<ApplicationData.MandiPrimaryPreview>(
+                    "SELECT p.Key, p.Timestamp, p.Content FROM MandiPrimaryPreviews p JOIN Images i ON i.Key=p.Key AND i.Timestamp=p.Timestamp WHERE p.Key=?", key).FirstOrDefault();
+                return preview == null ? null : new Tuple<byte[], string>(preview.Content, "image/png");
             }
         }
 
