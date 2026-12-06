@@ -18,6 +18,6 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.Settings.MandiInventory
         [Guid("a64276e5-60a3-4798-8d0a-2397cf97d34c")]
         public string GetPath(MandiInventoryCategory row) => MandiCategoryRules.Path(row.Key, (categoryIndex ??= ApplicationData.Businesses.Get(Business).OfType<MandiInventoryCategory>().ToDictionary(x => x.Key)));
         [Guid("cc80368b-7c17-4909-bf9c-529f88a15772")]
-        public string GetStatus(MandiInventoryCategory row) => row.Inactive ? "مؤرشف" : "نشط";
+        public string GetStatus(MandiInventoryCategory row) => row.Inactive ? ManagerServer.Globalization.Strings.MandiArchived : ManagerServer.Globalization.Strings.MandiActive;
     }
 }

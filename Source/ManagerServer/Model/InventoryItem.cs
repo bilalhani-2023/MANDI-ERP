@@ -26,7 +26,7 @@ namespace ManagerServer.Model
         [Guide("Enter the unit of measure for this inventory item, such as 'kg', 'box', 'hour', or 'meter'.")]
         [Guide("The unit name appears on all sales and purchase documents after quantities. For example, '5 boxes' instead of just '5'.")]
         [Guide("Leave blank if you sell items individually without specific units.")]
-        [ProtoMember(13), Short, Label("الوحدة الأساسية للمخزون"), Placeholder("اختر الوحدة الأساسية"), Typeahead] public string UnitName { get; set; }
+        [ProtoMember(13), Short, Label(nameof(ManagerServer.Globalization.Strings.MandiBaseUnit)), Placeholder(nameof(ManagerServer.Globalization.Strings.MandiChooseBaseUnit)), Typeahead] public string UnitName { get; set; }
 
         [Guide("Select the inventory valuation method that determines how costs are calculated when items are sold.")]
         [Guide("`FIFO` (First In, First Out) - Oldest items are sold first, commonly used for perishable goods.")]
@@ -77,20 +77,20 @@ namespace ManagerServer.Model
         [ProtoMember(33)] public CustomFields CustomFields2 { get; set; }
 
         // MANDI: additive metadata; original ledger continues to use UnitName and base quantities.
-        [ProtoMember(39), Label("المورد المفضل"), Autocomplete(typeof(Supplier))]
+        [ProtoMember(39), Label(nameof(ManagerServer.Globalization.Strings.MandiPreferredSupplier)), Autocomplete(typeof(Supplier))]
         public Guid? MandiPreferredSupplier { get; set; }
 
-        [ProtoMember(40), Label("الوحدات الإضافية — كم وحدة أساسية في الواحدة؟")]
+        [ProtoMember(40), Label(nameof(ManagerServer.Globalization.Strings.MandiAdditionalUnits))]
         public MandiPackagingUnit[] MandiPackagingUnits { get; set; }
 
-        [ProtoMember(41), Label("تصنيف المخزون"), Autocomplete(typeof(MandiInventoryCategory))]
+        [ProtoMember(41), Label(nameof(ManagerServer.Globalization.Strings.MandiInventoryCategory)), Autocomplete(typeof(MandiInventoryCategory))]
         public Guid? MandiCategory { get; set; }
 
         [ProtoContract]
         public sealed class MandiPackagingUnit
         {
-            [ProtoMember(1), Label("اسم الوحدة"), Short] public string MandiUnitName { get; set; }
-            [ProtoMember(2), Label("معامل التحويل للوحدة الأساسية"), Short] public decimal MandiFactor { get; set; }
+            [ProtoMember(1), Label(nameof(ManagerServer.Globalization.Strings.MandiUnitName)), Short] public string MandiUnitName { get; set; }
+            [ProtoMember(2), Label(nameof(ManagerServer.Globalization.Strings.MandiConversionFactor)), Short] public decimal MandiFactor { get; set; }
         }
 
         Dictionary<Guid, string> ICustomFields.ClassicCustomFields => CustomFields;
