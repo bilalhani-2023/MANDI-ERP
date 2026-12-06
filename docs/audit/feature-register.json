@@ -3587,6 +3587,242 @@
         "axis": "INV-32",
         "atomicRequirements": 18
       }
+    },
+    {
+      "id": "UI-01",
+      "priority": "P0",
+      "requirement": "Native measurement units icon",
+      "acceptance": "Settings and sidebar resolve same registered icon; native sizing/alignment and interaction verified in browser",
+      "scope": "active-inventory",
+      "status": "code-saved",
+      "executionState": "Partially Implemented",
+      "parents": [
+        "INV-04",
+        "CARD-12"
+      ],
+      "dependencies": [
+        "P0-MEDIA"
+      ],
+      "configuration": "No new business setting introduced; shared design tokens only. Future configuration engine not claimed.",
+      "permissions": "Existing server namespace view permission; no expansion. Actual HTTP and warehouse-level integration still requires review.",
+      "requiredTests": [
+        "Native icon registry resolves fa-ruler-combined",
+        "Browser settings/sidebar icon and responsive alignment"
+      ],
+      "files": [
+        "Source/ManagerServer/Icons.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/BusinessTemplate.cs",
+        "Source/MandiTests/ItemMetadata/Program.cs"
+      ],
+      "implementationCommits": [
+        "c9f9df07e18291a11f20605209216a9e08b8987d"
+      ],
+      "testEvidence": [],
+      "pendingRun": {
+        "id": 47633370733,
+        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
+      },
+      "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
+      "remaining": [
+        "Native icon registry resolves fa-ruler-combined",
+        "Browser settings/sidebar icon and responsive alignment"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "UI-02",
+      "priority": "P0",
+      "requirement": "Authorized native measurement units counter",
+      "acceptance": "Display current business authorized count including zero; refresh after committed changes; no disclosure to unauthorized user",
+      "scope": "active-inventory",
+      "status": "code-saved",
+      "executionState": "Partially Implemented",
+      "parents": [
+        "INV-04",
+        "INV-29",
+        "GF-110"
+      ],
+      "dependencies": [
+        "P0-MEDIA"
+      ],
+      "configuration": "No new business setting introduced; shared design tokens only. Future configuration engine not claimed.",
+      "permissions": "Existing server namespace view permission; no expansion. Actual HTTP and warehouse-level integration still requires review.",
+      "requiredTests": [
+        "Native GetCount on independent synthetic states; zero, one, changed count, denied null",
+        "Real create/archive/delete and navigation HTTP tests; record authorization and business isolation"
+      ],
+      "files": [
+        "Source/ManagerServer/Helpers/TabsExtensions.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/BusinessTemplate.cs",
+        "Source/MandiTests/ItemMetadata/Program.cs"
+      ],
+      "implementationCommits": [
+        "c9f9df07e18291a11f20605209216a9e08b8987d"
+      ],
+      "testEvidence": [],
+      "pendingRun": {
+        "id": 47633370733,
+        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
+      },
+      "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
+      "remaining": [
+        "Native GetCount on independent synthetic states; zero, one, changed count, denied null",
+        "Real create/archive/delete and navigation HTTP tests; record authorization and business isolation"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "UI-03",
+      "priority": "P0",
+      "requirement": "Typography and contrast",
+      "acceptance": "Preserve brand palette and print/PDF; readable AR/EN and actual enabled/disabled contrast AA; observer protections unchanged",
+      "scope": "active-inventory",
+      "status": "code-saved",
+      "executionState": "Partially Implemented",
+      "parents": [
+        "INV-26",
+        "CARD-12",
+        "GF-111"
+      ],
+      "dependencies": [
+        "P0-MEDIA"
+      ],
+      "configuration": "No new business setting introduced; shared design tokens only. Future configuration engine not claimed.",
+      "permissions": "Existing server namespace view permission; no expansion. Actual HTTP and warehouse-level integration still requires review.",
+      "requiredTests": [
+        "WCAG token contrast numeric checks",
+        "Computed browser styles and screenshot checks across supported viewport, zoom, dark mode, keyboard, disabled and print/PDF"
+      ],
+      "files": [
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/NakedNamespaces.cs",
+        "scripts/test-inventory-ui-contrast.cjs",
+        "Source/MandiTests/ItemMetadata/Program.cs"
+      ],
+      "implementationCommits": [
+        "c9f9df07e18291a11f20605209216a9e08b8987d"
+      ],
+      "testEvidence": [],
+      "pendingRun": {
+        "id": 47633370733,
+        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
+      },
+      "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
+      "remaining": [
+        "WCAG token contrast numeric checks",
+        "Computed browser styles and screenshot checks across supported viewport, zoom, dark mode, keyboard, disabled and print/PDF"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "UI-04",
+      "priority": "P0",
+      "requirement": "Custom inventory module integration audit",
+      "acceptance": "Every applicable contract field verified for Units, Categories, Items, Cards, Details and Settings; N/A explicit",
+      "scope": "active-inventory",
+      "status": "code-saved",
+      "executionState": "Partially Implemented",
+      "parents": [
+        "INV-01",
+        "INV-02",
+        "INV-04",
+        "INV-26",
+        "INV-29",
+        "CARD-10",
+        "CARD-12"
+      ],
+      "dependencies": [
+        "P0-MEDIA"
+      ],
+      "configuration": "No new business setting introduced; shared design tokens only. Future configuration engine not claimed.",
+      "permissions": "Existing server namespace view permission; no expansion. Actual HTTP and warehouse-level integration still requires review.",
+      "requiredTests": [
+        "Native icon and AR/EN registry label tests",
+        "Complete module-by-module integration audit and actual HTTP/visual/permission evidence; form fields/status localization remains unverified"
+      ],
+      "files": [
+        "Source/ManagerServer/Icons.cs",
+        "Source/ManagerServer/Globalization/Strings.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiMeasurementUnits/MandiMeasurementUnits.cs",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/Settings/MandiInventoryCategories/MandiInventoryCategories.cs",
+        "Source/MandiTests/ItemMetadata/Program.cs"
+      ],
+      "implementationCommits": [
+        "c9f9df07e18291a11f20605209216a9e08b8987d"
+      ],
+      "testEvidence": [],
+      "pendingRun": {
+        "id": 47633370733,
+        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
+      },
+      "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
+      "remaining": [
+        "Native icon and AR/EN registry label tests",
+        "Complete module-by-module integration audit and actual HTTP/visual/permission evidence; form fields/status localization remains unverified"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "UI-05",
+      "priority": "P0",
+      "requirement": "Individual integration verification",
+      "acceptance": "All UI-01..04 applicable checks pass, P0 closed, preview and accounting integrity verified",
+      "scope": "active-inventory",
+      "status": "code-saved",
+      "executionState": "In Progress",
+      "parents": [
+        "CARD-12",
+        "INV-28",
+        "INV-29"
+      ],
+      "dependencies": [
+        "P0-MEDIA",
+        "UI-01",
+        "UI-02",
+        "UI-03",
+        "UI-04"
+      ],
+      "configuration": "No new business setting introduced; shared design tokens only. Future configuration engine not claimed.",
+      "permissions": "Existing server namespace view permission; no expansion. Actual HTTP and warehouse-level integration still requires review.",
+      "requiredTests": [
+        "Focused existing ItemMetadata test runner",
+        "Real HTTP browser, responsive, print, accounting regression, actual preview commit, independent and owner approval"
+      ],
+      "files": [
+        "Source/MandiTests/ItemMetadata/Program.cs",
+        "scripts/test-inventory-ui-contrast.cjs",
+        ".github/workflows/inventory-ui-integration.yml",
+        "Source/MandiTests/ItemMetadata/Program.cs"
+      ],
+      "implementationCommits": [
+        "c9f9df07e18291a11f20605209216a9e08b8987d"
+      ],
+      "testEvidence": [],
+      "pendingRun": {
+        "id": 47633370733,
+        "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47633370733",
+        "commit": "c9f9df07e18291a11f20605209216a9e08b8987d"
+      },
+      "trialPath": "Private synthetic preview after authorized promotion — Settings / Measurement Units and Inventory Categories, sidebar and inventory screens",
+      "remaining": [
+        "Focused existing ItemMetadata test runner",
+        "Real HTTP browser, responsive, print, accounting regression, actual preview commit, independent and owner approval"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
     }
   ],
   "traceabilityEvidence": [
@@ -3597,5 +3833,126 @@
       "result": "pass",
       "coverage": "Node structural check passed; 32 OMEGA axes and source statement presence, not functional completeness."
     }
-  ]
+  ],
+  "executionProtocol": {
+    "version": 1,
+    "permanent": true,
+    "originalIdsPreserved": true,
+    "states": [
+      "Pending",
+      "In Progress",
+      "Partially Implemented",
+      "Implemented",
+      "Test Failed",
+      "Test Passed",
+      "Preview Verified",
+      "Blocked",
+      "Owner Accepted"
+    ],
+    "legacyStatesPreserved": true,
+    "completion": "All mandatory children, applicable integration/configuration/permission/accounting/security/visual/functional tests, live commit evidence, independent audit and separate owner acceptance; no inferred approval.",
+    "moduleContract": [
+      "native registration",
+      "Arabic/English localization",
+      "icon",
+      "dynamic counter",
+      "sidebar",
+      "settings",
+      "navigation/breadcrumbs",
+      "search",
+      "configuration",
+      "server permission",
+      "business/warehouse isolation",
+      "validation",
+      "audit",
+      "responsive design",
+      "RTL/LTR",
+      "functional and visual tests"
+    ],
+    "nonApplicable": "Explicit justification required per module and requirement; no silent omission.",
+    "preservedSources": [
+      "INV-01..INV-32",
+      "GF-001..GF-112",
+      "CARD-01..CARD-12",
+      "SEC-01..SEC-12",
+      "Inventory OMEGA V3.0",
+      "Inventory Configuration, Governance & Permissions",
+      "MANDI ERP Design System",
+      "Module Integration Contract"
+    ],
+    "resources": "Existing free resources only, no new installers or paid dependencies, synthetic test data only, preserve current 405 items. No unrelated module work before inventory acceptance.",
+    "resume": "P0-MEDIA remains open; isolated UI candidate may be tested independently, no promotion until gate and relevant checks passed."
+  },
+  "integrationAudit": {
+    "status": "partial-source-review",
+    "candidateCommit": "c9f9df07e18291a11f20605209216a9e08b8987d",
+    "modules": [
+      {
+        "module": "Measurement Units",
+        "confirmedSource": [
+          "NamespaceEntry",
+          "PersistentObjectTable",
+          "Settings discovery",
+          "sidebar permission gate",
+          "native metadata validator"
+        ],
+        "candidate": [
+          "native icon",
+          "authorized count",
+          "localized registry label"
+        ],
+        "remaining": [
+          "full field/form localization",
+          "actual mutation/HTTP permission checks",
+          "breadcrumbs and search behavior",
+          "audit evidence",
+          "visual tests"
+        ]
+      },
+      {
+        "module": "Inventory Categories",
+        "confirmedSource": [
+          "NamespaceEntry",
+          "PersistentObjectTable",
+          "Settings discovery",
+          "category validator"
+        ],
+        "candidate": [
+          "native icon",
+          "localized registry label"
+        ],
+        "remaining": [
+          "all applicable module contract checks; count/sidebar applicability not yet decided"
+        ]
+      },
+      {
+        "module": "Inventory Items",
+        "status": "pending detailed audit",
+        "remaining": [
+          "review each applicable integration contract requirement; no assumption of completion"
+        ]
+      },
+      {
+        "module": "Inventory Cards",
+        "status": "pending detailed audit",
+        "remaining": [
+          "review each applicable integration contract requirement; no assumption of completion"
+        ]
+      },
+      {
+        "module": "Item Details",
+        "status": "pending detailed audit",
+        "remaining": [
+          "review each applicable integration contract requirement; no assumption of completion"
+        ]
+      },
+      {
+        "module": "Inventory Settings",
+        "status": "pending detailed audit",
+        "remaining": [
+          "review each applicable integration contract requirement; no assumption of completion"
+        ]
+      }
+    ]
+  }
 }
