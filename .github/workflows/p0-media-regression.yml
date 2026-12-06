@@ -1,7 +1,7 @@
 name: P0 media independent regression (synthetic only)
 on:
   push:
-    branches: ['p0/first-update-internal']
+    branches: ['p0/jpeg-preview-validation']
     paths: ['.github/workflows/p0-media-regression.yml']
   workflow_dispatch:
 permissions:
@@ -23,10 +23,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Restore candidate dependency and audit
+        run: |
+          dotnet restore Source/ManagerServer/ManagerServer.csproj
+          dotnet list Source/ManagerServer/ManagerServer.csproj package --vulnerable --include-transitive
       - name: Build actual server
         run: dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug
       - name: Existing gallery regressions and read-path microbenchmark
         run: /usr/bin/time -v dotnet run --project Source/MandiTests/ItemGallery/ItemGallery.csproj -c Debug
       - name: Existing inventory ledger, persistence and mixed media regressions
-        if: always()
+        if: success()
         run: /usr/bin/time -v dotnet run --project Source/MandiTests/InventoryPersistence/InventoryPersistence.csproj -c Debug

@@ -2,6 +2,8 @@ using System;
 using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
+using System.Threading;
+using StbImageNext;
 
 namespace ManagerServer;
 
@@ -11,6 +13,9 @@ internal static class MandiImageValidation
 {
     const int MaxDimension = 8192;
     const long MaxPixels = 16000000;
+    // Decode one JPEG at a time, outside the native business lock.
+    private static readonly SemaphoreSlim JpegSlots = new(1,1);
+    internal sealed class JpegBusyException : Exception { }
     static uint U32(ReadOnlySpan<byte> s) => BinaryPrimitives.ReadUInt32BigEndian(s);
     static int U16(ReadOnlySpan<byte> s) => BinaryPrimitives.ReadUInt16BigEndian(s);
     static bool Size(int w, int h) => w > 0 && h > 0 && w <= MaxDimension && h <= MaxDimension && (long)w * h <= MaxPixels;
@@ -35,14 +40,32 @@ internal static class MandiImageValidation
         try {
             if (b.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10}))
                 return Png(b,true,out var thumb) ? ("image/png",thumb) : (null,null);
-            if (b[0]==255 && b[1]==216 && Jpeg(b)) return ("image/jpeg",null);
+            if (b[0]==255 && b[1]==216 && Jpeg(b,out var width,out var height))
+            {
+                if (!JpegSlots.Wait(0)) throw new JpegBusyException();
+                try {
+                    using var decoded=ImageResult.FromMemory(b,ColorComponents.RedGreenBlue);
+                    if(decoded.Width!=width || decoded.Height!=height || !Size(width,height) || decoded.Data.Length < checked(width*height*3)) return (null,null);
+                    int tw=Math.Max(1,width*Math.Min(256,Math.Max(width,height))/Math.Max(width,height));
+                    int th=Math.Max(1,height*Math.Min(256,Math.Max(width,height))/Math.Max(width,height));
+                    var pixels=new byte[tw*th*3];
+                    for(int y=0;y<th;y++) for(int x=0;x<tw;x++)
+                        decoded.Data.AsSpan((y*height/th*width+x*width/tw)*3,3).CopyTo(pixels.AsSpan((y*tw+x)*3,3));
+                    return ("image/jpeg",EncodePng(pixels,tw,th,3));
+                }
+                catch(Exception ex) when(ex is InvalidDataException or IOException or NotSupportedException or ArgumentException or InvalidOperationException or IndexOutOfRangeException or OverflowException)
+                { return (null,null); }
+                finally { JpegSlots.Release(); }
+            }
         } catch (Exception e) when (e is InvalidDataException || e is IOException || e is OverflowException || e is ArgumentException) { }
         return (null,null);
     }
 
     internal static byte[] Thumbnail(byte[] b)
     {
-        if (b == null || b.Length < 24 || b.Length > MandiGalleryStorage.MaxBytes || !b.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10})) return null;
+        if (b == null || b.Length < 24 || b.Length > MandiGalleryStorage.MaxBytes) return null;
+        if(b[0]==255 && b[1]==216) return Prepare(b).Preview;
+        if(!b.AsSpan(0,8).SequenceEqual(new byte[] {137,80,78,71,13,10,26,10})) return null;
         try { return Png(b,true,out var thumb) ? thumb : null; }
         catch (Exception e) when (e is InvalidDataException || e is IOException || e is OverflowException || e is ArgumentException) { return null; }
     }
@@ -159,8 +182,10 @@ internal static class MandiImageValidation
         Chunk("IDAT"u8,compressed.ToArray()); Chunk("IEND"u8,ReadOnlySpan<byte>.Empty);return output.ToArray();
     }
     static int Paeth(int a,int b,int c) {int p=a+b-c, pa=Math.Abs(p-a), pb=Math.Abs(p-b), pc=Math.Abs(p-c); return pa<=pb && pa<=pc?a:pb<=pc?b:c;}
-    static bool Jpeg(byte[] b)
+    static bool Jpeg(byte[] b) => Jpeg(b,out _,out _);
+    static bool Jpeg(byte[] b,out int width,out int height)
     {
+        width=height=0; int scans=0;
         int p=2; bool frame=false, scan=false, inScan=false, hasEntropy=false, quant=false, huffman=false;
         while(p<b.Length) {
             if(inScan) {
@@ -181,9 +206,11 @@ internal static class MandiImageValidation
             if(marker is 192 or 193 or 194) {
                 if(frame || len<11 || b[p+2]!=8) return false;
                 int c=b[p+7]; if(c is not (1 or 3 or 4) || len!=8+3*c || !Size(U16(b.AsSpan(p+5,2)),U16(b.AsSpan(p+3,2)))) return false;
+                width=U16(b.AsSpan(p+5,2));height=U16(b.AsSpan(p+3,2));
                 frame=true;
             } else if(marker==218) {
                 if(!frame || !quant || !huffman || len<8 || b[p+2]<1 || len!=6+2*b[p+2]) return false;
+                if(++scans>64) return false;
                 scan=true; inScan=true;hasEntropy=false;
             } else if(marker==219) {
                 int q=p+2; while(q<p+len) {int precision=b[q]>>4; if(precision>1 || (b[q]&15)>3) return false; q+=1+64*(precision+1);}

@@ -78,6 +78,7 @@
     <PackageReference Include="AWSSDK.S3" Version="4.0.104.8" />
     <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.15" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="StbImageNext" Version="1.2.2" />
     <PackageReference Include="protobuf-net" Version="3.4.40" />
     <PackageReference Include="Scalar.AspNetCore" Version="2.18.7" />
   </ItemGroup>

@@ -109,3 +109,29 @@ void Measure(string name, MethodInfo method) {
 void RequireType(object result) { if(!Equals(result,"image/png")) throw new Exception("benchmark PNG validation failed"); }
 Measure("direct_validation",direct);
 Measure("warm_cache",getType);
+
+ // Targeted candidate tests: genuine JPEG decoding, bounded PNG preview, busy semantics and pressure.
+var prepare=validator.GetMethod("Prepare",BindingFlags.Static|BindingFlags.NonPublic)!;
+var jpegSlots=(SemaphoreSlim)validator.GetField("JpegSlots",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;
+var jpegPreview=((string Type,byte[] Preview))prepare.Invoke(null,new object[]{jpeg})!;
+Require(jpegPreview.Type=="image/jpeg" && jpegPreview.Preview!=null,"JPEG creates a persisted PNG preview candidate");
+Require((string)direct.Invoke(null,new object[]{jpegPreview.Preview})! == "image/png","JPEG preview is valid PNG");
+Require(System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(jpegPreview.Preview.AsSpan(16,4))<=256 && System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(jpegPreview.Preview.AsSpan(20,4))<=256,"JPEG preview dimensions bounded");
+jpegSlots.Wait();
+try {
+    try { prepare.Invoke(null,new object[]{jpeg}); throw new Exception("Expected JPEG busy"); }
+    catch(TargetInvocationException e) when(e.InnerException?.GetType().Name=="JpegBusyException") { Console.WriteLine("PASS JPEG decoder busy distinct from corrupt image"); }
+} finally { jpegSlots.Release(); }
+var pressureWatch=System.Diagnostics.Stopwatch.StartNew();
+int completed=0,busy=0;
+await Task.WhenAll(Enumerable.Range(0,8).Select(worker=>Task.Run(()=>{
+    for(int k=0;k<32;k++) {
+        try {
+            var result=((string Type,byte[] Preview))prepare.Invoke(null,new object[]{jpeg})!;
+            if(result.Type!="image/jpeg" || result.Preview==null) throw new Exception("valid JPEG falsely rejected under pressure");
+            Interlocked.Increment(ref completed);
+        } catch(TargetInvocationException e) when(e.InnerException?.GetType().Name=="JpegBusyException") { Interlocked.Increment(ref busy); }
+    }
+})));
+Require(completed>0 && completed+busy==256,"bounded JPEG pressure accounts for every valid request");
+using(var proc=System.Diagnostics.Process.GetCurrentProcess()) Console.WriteLine($"PRESSURE requests=256 completed={completed} busy={busy} wall_ms={pressureWatch.Elapsed.TotalMilliseconds:F2} peak_rss_bytes={proc.PeakWorkingSet64}");
