@@ -47,8 +47,10 @@ namespace ManagerServer.Globalization
             return (string)property.GetValue(null);
         }
 
-        public static string MandiInventoryCategories => "تصنيفات المخزون";
-        public static string MandiMeasurementUnits => "سجل وحدات القياس";
+        public static string MandiInventoryCategories => CurrentLanguage.Value == "ar" ? "تصنيفات المخزون" : "Inventory Categories";
+        public static string MandiMeasurementUnits => CurrentLanguage.Value == "ar" ? "وحدات القياس" : "Measurement Units";
+        public static string MandiNewMeasurementUnit => CurrentLanguage.Value == "ar" ? "وحدة قياس جديدة" : "New Measurement Unit";
+        public static string MandiNewInventoryCategory => CurrentLanguage.Value == "ar" ? "تصنيف جديد" : "New Inventory Category";
         public static string ForgotPassword => Get(nameof(ForgotPassword)) ?? "Forgot password?";
         public static string ResetPassword => Get(nameof(ResetPassword)) ?? "Reset Password";
         public static string SendResetCode => Get(nameof(SendResetCode)) ?? "Send Reset Code";

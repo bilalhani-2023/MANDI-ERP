@@ -7,8 +7,8 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.Settings.MandiInventory
 {
     [ProtoContract]
     [NamespaceEntry]
-    [Title("تصنيفات المخزون")]
-    [NewButton("تصنيف جديد")]
+    [Title(nameof(ManagerServer.Globalization.Strings.MandiInventoryCategories))]
+    [NewButton(nameof(ManagerServer.Globalization.Strings.MandiNewInventoryCategory))]
     internal sealed class MandiInventoryCategories : PersistentObjectTable<MandiInventoryCategory>
     {
         private Dictionary<Guid, MandiInventoryCategory> categoryIndex;

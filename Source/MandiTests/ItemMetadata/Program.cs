@@ -84,3 +84,26 @@ var empty1 = new MandiInventoryCategory { Name = "new1" }; var empty2 = new Mand
 ValidateCategories(State(),Up(empty1),Up(empty2));
 Require(empty1.Key != Guid.Empty && empty2.Key != Guid.Empty && empty1.Key != empty2.Key,"batch creates have distinct identities");
 Console.WriteLine("OMEGA CATEGORY TESTS PASSED");
+
+// UI-01/02: real native registration and authorized count, synthetic databases only.
+var iconsType=typeof(Database).Assembly.GetType("ManagerServer.Icons",true)!;
+var icon=iconsType.GetMethod("GetIcon",BindingFlags.Static|BindingFlags.Public)!;
+Require((string)icon.Invoke(null,new object[]{"MandiMeasurementUnits"})! == "fa-ruler-combined","UI-01 native measurement unit icon");
+Require((string)icon.Invoke(null,new object[]{"MandiInventoryCategories"})! == "fa-layer-group","UI-04 native category icon");
+var countMethod=typeof(Database).Assembly.GetType("ManagerServer.Helpers.TabsExtensions",true)!.GetMethod("GetAuthorizedMeasurementUnitCount",BindingFlags.Static|BindingFlags.NonPublic)!;
+var permissions=new UserPermissions {
+ Namespaces=new(){{"Settings",true},{"Settings.MandiMeasurementUnits",true}},
+ Namespaces2=new(){{"Settings.MandiMeasurementUnits",PermittedActions.View}}
+};
+var denied=new UserPermissions { Namespaces=new(){{"Settings",true},{"Settings.MandiMeasurementUnits",false}},Namespaces2=new(){{"Settings.MandiMeasurementUnits",PermittedActions.View}} };
+int? CountUnits(Database db,UserPermissions user)=>(int?)countMethod.Invoke(null,new object[]{db,user});
+Require(CountUnits(State(),permissions)==0,"UI-02 empty authorized count zero");
+Require(CountUnits(State(definition),permissions)==1,"UI-02 one authorized unit");
+var secondUnit=new MandiMeasurementUnit{Key=Guid.NewGuid(),Name="box"};
+Require(CountUnits(State(definition,secondUnit),permissions)==2,"UI-02 fresh count after state change");
+Require(CountUnits(State(definition),denied)==null,"UI-02 denied count not exposed");
+Require(CountUnits(State(),permissions)==0,"UI-02 independent business state");
+ManagerServer.Globalization.Languages.SetLanguage("en");
+Require(ManagerServer.Globalization.Strings.MandiMeasurementUnits=="Measurement Units","UI-04 English registry label");
+ManagerServer.Globalization.Languages.SetLanguage("ar");
+Require(ManagerServer.Globalization.Strings.MandiMeasurementUnits=="وحدات القياس","UI-04 Arabic registry label");

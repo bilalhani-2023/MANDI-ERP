@@ -83,6 +83,8 @@ namespace ManagerServer
             icons.Add(nameof(HttpHandlers.Businesses.Business.Settings.Footers), "fa-file-signature");
             icons.Add(nameof(HttpHandlers.Businesses.Business.Settings.Forecasts), "fa-chart-line");
             icons.Add(nameof(HttpHandlers.Businesses.Business.Settings.InventoryKits), "fa-boxes-stacked");
+            icons.Add(nameof(HttpHandlers.Businesses.Business.Settings.MandiMeasurementUnits), "fa-ruler-combined");
+            icons.Add(nameof(HttpHandlers.Businesses.Business.Settings.MandiInventoryCategories), "fa-layer-group");
             icons.Add(nameof(HttpHandlers.Businesses.Business.Settings.InventoryLocations), "fa-warehouse");
             icons.Add(nameof(HttpHandlers.Businesses.Business.Settings.InventoryLocations.CustomInventoryLocations), "fa-warehouse");
             icons.Add(nameof(HttpHandlers.Businesses.Business.Settings.InventoryLocations.DefaultInventoryLocation), "fa-warehouse");
