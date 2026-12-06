@@ -234,7 +234,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             }
             var allCategories = (InventoryItems)MemberwiseClone(); allCategories.Skip = 0; allCategories.MandiCatalogCategory = null;
             Write("</nav><nav class='mc-server-sort' aria-label='" + E(Strings.MandiCatalogCompanyCategory) + "'><strong>" + E(Strings.MandiCatalogCompanyCategory) + "</strong><a class='mc-link' data-server-category='' href='" + E(allCategories.ToUrl()) + "'>" + E(Strings.MandiCatalogText22) + "</a>");
-            foreach (var category in GetCatalogCategories(database.OfType<InventoryItem>()).Distinct().OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).Take(100))
+            foreach (var category in GetCatalogCategories(database.OfType<InventoryItem>()).Distinct().OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase))
             {
                 var filtered = (InventoryItems)MemberwiseClone(); filtered.Skip = 0; filtered.MandiCatalogCategory = category;
                 Write("<a class='mc-link' data-server-category='1' href='" + E(filtered.ToUrl()) + "'" + (MandiCatalogCategory == category ? " aria-current='true'" : "") + ">" + E(category) + "</a>");

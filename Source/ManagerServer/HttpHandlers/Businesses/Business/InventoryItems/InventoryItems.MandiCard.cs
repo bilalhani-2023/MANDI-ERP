@@ -15,7 +15,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             var name = item.ItemName ?? item.GetName();
             Write("<article data-mandi-card data-search='" + E(name + " " + item.ItemCode + " " + item.UnitName + " " + category) + "' data-category='" + E(category) + "' data-status='" + status + "' class='mc-card'>");
             if (timestamp != null)
-                Write("<div class='mc-photo'><img loading='lazy' decoding='async' width='160' height='96' alt='" + E(name) + "' src='" + E(imageUrl + "&Image=" + item.Key + "&Timestamp=" + timestamp + "&MandiThumbnail=1") + "'><small class='mc-image-fallback' hidden>" + ManagerServer.Globalization.Strings.MandiCatalogText34 + "</small></div>");
+                Write("<div class='mc-photo'><img loading='lazy' decoding='async' width='160' height='96' alt='" + E(name) + "' data-mandi-src='" + E(imageUrl + "&Image=" + item.Key + "&Timestamp=" + timestamp + "&MandiThumbnail=1") + "'><small class='mc-image-fallback' hidden>" + ManagerServer.Globalization.Strings.MandiCatalogText34 + "</small></div>");
             else Write("<div class='mc-photo mc-placeholder'><span aria-hidden='true'>—</span><small>" + ManagerServer.Globalization.Strings.MandiCatalogText17 + "</small></div>");
             Write("<div class='mc-body'><strong dir='auto' class='mc-name' title='" + E(name) + "'>" + E(name) + "</strong><div class='mc-meta'><bdi>" + E(item.ItemCode ?? "—") + "</bdi><bdi>" + E(item.UnitName ?? "—") + "</bdi><bdi>" + E(category) + "</bdi></div>");
             var state = health switch

@@ -92,17 +92,53 @@ function mandiCatalogSetDensity(density, remember = true) {
     root.querySelectorAll('[data-density-option]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.densityOption === density)));
     if (remember) mandiCatalogSavePreferences(root,{density});
 }
+// One bounded request at a time per catalog; retries only explicit transient admission responses.
+function mandiCatalogLoadThumbnails(root) {
+    const queue=[];let running=false;
+    const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    const observer=new IntersectionObserver(entries=>{
+        for(const entry of entries)if(entry.isIntersecting){
+            observer.unobserve(entry.target);queue.push(entry.target);
+        }
+        drain();
+    },{rootMargin:'160px'});
+    async function drain(){
+        if(running)return;running=true;
+        try{
+            while(queue.length&&root.isConnected){
+                const img=queue.shift();if(!img.isConnected)continue;
+                const fallback=()=>{img.dataset.mediaState='failed';img.hidden=true;const label=img.parentElement.querySelector('.mc-image-fallback');if(label)label.hidden=false;};
+                try{
+                    const url=new URL(img.dataset.mandiSrc,document.baseURI);
+                    if(url.origin!==location.origin)throw Error('non-local thumbnail');
+                    let loaded=false;
+                    for(let attempt=0;attempt<5&&root.isConnected;attempt++){
+                        const response=await fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(18000)});
+                        if(response.status===503||response.status===429){
+                            await response.body?.cancel();
+                            if(attempt<4){const seconds=Number(response.headers.get('Retry-After'));await pause(Math.max(1000,Math.min(5000,Number.isFinite(seconds)&&seconds>0?seconds*1000:2000)));continue;}
+                        }
+                        if(!response.ok||!['image/jpeg','image/png'].includes(response.headers.get('content-type'))) {await response.body?.cancel();break;}
+                        const blob=await response.blob();if(blob.size>16*1024*1024)break;
+                        if(!root.isConnected)break;
+                        const objectUrl=URL.createObjectURL(blob);
+                        try{img.src=objectUrl;await img.decode();img.dataset.mediaState='loaded';loaded=true;}finally{URL.revokeObjectURL(objectUrl);}
+                        break;
+                    }
+                    if(!loaded&&img.isConnected)fallback();
+                }catch(_){if(img.isConnected)fallback();}
+            }
+        }finally{running=false;if(!root.isConnected)observer.disconnect();}
+    }
+    root.querySelectorAll('img[data-mandi-src]').forEach(img=>observer.observe(img));
+}
 function mandiCatalogInitPresentation() {
     var root = document.getElementById('mandi-catalog');
     if (!root || root.dataset.presentationReady === 'true') return;
     root.dataset.presentationReady = 'true';
     root.addEventListener('click',event=>{const card=event.target.closest('[data-mandi-card]');if(!card||event.target.closest('a,button,input,select,textarea'))return;const trigger=card.querySelector('.mc-detail-trigger');if(trigger)mandiCatalogOpenDetails(trigger);});
     root.querySelectorAll('.mc-name,.mc-meta bdi').forEach(el=>{el.title=el.textContent.trim();});
-    root.querySelectorAll('.mc-photo img').forEach(img=>{
-        const fallback=()=>{img.hidden=true;const label=img.parentElement.querySelector('.mc-image-fallback');if(label)label.hidden=false;};
-        img.addEventListener('error',fallback,{once:true});
-        if(img.complete&&!img.naturalWidth)fallback();
-    });
+    mandiCatalogLoadThumbnails(root);
     var count = root.querySelector('#mandi-card-count');
     if (count) { count.setAttribute('role','status'); count.setAttribute('aria-live','polite'); count.setAttribute('aria-atomic','true'); }
     var search = root.querySelector('#mandi-card-search');
