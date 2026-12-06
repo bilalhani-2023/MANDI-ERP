@@ -234,3 +234,76 @@
 #mandi-catalog .mc-heading::after{content:"INV-01B · PREMIUM"}
 @media(max-width:450px){#mandi-catalog .mc-grid:not([data-layout=list]){grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#mandi-catalog .mc-card{transition:none!important}}
+
+/* INV-01B.3 — consistent media boxes and responsive native cards.
+   Do not crop products, alter balances, or bypass observer restrictions. */
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-card{
+ align-items:stretch; min-width:0; width:100%; height:100%;
+}
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-photo{
+ box-sizing:border-box; width:100%; height:132px; min-height:132px; max-height:132px;
+ flex:0 0 132px; margin:0; padding:10px 14px; background:#f7f9f9;
+ display:grid; place-items:center; overflow:hidden; border-radius:0;
+}
+#mandi-catalog .mc-photo img{
+ display:block; width:100%; height:100%; min-width:0; min-height:0;
+ max-width:100%; max-height:100%; object-fit:contain; object-position:center;
+}
+#mandi-catalog .mc-photo.mc-placeholder{
+ grid-template-rows:auto auto; align-content:center; justify-items:center; gap:5px;
+}
+#mandi-catalog .mc-photo .mc-image-fallback{font-size:11px; max-width:100%; padding:4px; overflow-wrap:anywhere}
+#mandi-catalog .mc-photo.mc-placeholder small{font-size:11px;line-height:1.4}
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-body{
+ min-width:0; width:100%; grid-template-rows:minmax(44px,auto) minmax(30px,auto) auto auto 1fr auto;
+ align-items:start; gap:7px; flex:1 1 auto
+}
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-name{
+ min-width:0; overflow-wrap:anywhere; line-height:1.4; font-size:15px; margin:0
+}
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-meta{align-content:start;align-items:start;line-height:1.5}
+#mandi-catalog .mc-meta bdi{min-width:0;overflow-wrap:anywhere}
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-available{min-width:0;flex-wrap:wrap;align-self:stretch}
+#mandi-catalog .mc-available b{min-width:0;max-width:100%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-stock{align-self:stretch;min-height:66px}
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-stock a{max-width:100%;min-height:30px}
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-actions{align-self:end}
+#mandi-catalog .mc-grid:not([data-layout=list]) .mc-actions a{min-width:0;overflow-wrap:anywhere}
+#mandi-catalog .mc-card[data-status~="low"] .mc-available b{color:#854d0e}
+#mandi-catalog .mc-card[data-status~="out"] .mc-available b{color:#475569}
+#mandi-catalog .mc-card[data-status~="negative"] .mc-available b.mc-negative-value{color:var(--mc-danger)}
+#mandi-catalog .mc-card[data-status~="inactive"]:not([data-status~="negative"]) .mc-available{background:#f1f3f5;border-color:#dce3e7}
+#mandi-catalog[data-density=compact] .mc-grid:not([data-layout=list]) .mc-photo{
+ height:82px;min-height:82px;max-height:82px;flex:0 0 82px;padding:6px 10px;margin:0
+}
+#mandi-catalog[data-density=compact] .mc-grid:not([data-layout=list]) .mc-body{
+ grid-template-rows:minmax(40px,auto) minmax(30px,auto) auto auto 1fr auto;gap:5px
+}
+#mandi-catalog[data-density=compact] .mc-grid:not([data-layout=list]) .mc-stock{min-height:59px}
+#mandi-catalog .mc-grid[data-layout=list] .mc-photo{
+ box-sizing:border-box;width:64px;height:64px;min-height:64px;max-height:64px;margin:0;padding:5px;
+ display:grid;place-items:center;background:#f7f9f9;border:1px solid var(--mc-line);overflow:hidden
+}
+#mandi-catalog .mc-grid[data-layout=list] .mc-photo.mc-placeholder{grid-template-rows:auto auto;align-content:center;gap:2px}
+#mandi-catalog .mc-grid[data-layout=list] .mc-placeholder small{font-size:9px}
+#mandi-catalog .mc-grid[data-layout=list] .mc-body{min-width:0}
+#mandi-catalog .mc-grid[data-layout=list] .mc-card{min-width:0;grid-template-columns:64px minmax(0,1fr)}
+/* Respond to catalog width, not viewport: the native sidebar consumes space. */
+#mandi-catalog{container-type:inline-size;container-name:mandi-catalog}
+@container mandi-catalog (min-width:760px){
+ #mandi-catalog .mc-grid:not([data-layout=list]){grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+ #mandi-catalog[data-density=compact] .mc-grid:not([data-layout=list]){grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}
+}
+@container mandi-catalog (max-width:440px){
+ #mandi-catalog .mc-grid:not([data-layout=list]),
+ #mandi-catalog[data-density=compact] .mc-grid:not([data-layout=list]){grid-template-columns:minmax(0,1fr)}
+}
+@container mandi-catalog (max-width:1050px){
+ #mandi-catalog .mc-grid[data-layout=list] .mc-body{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:5px 8px}
+ #mandi-catalog .mc-grid[data-layout=list] :is(.mc-name,.mc-meta,.mc-actions){grid-column:1/-1;grid-row:auto}
+ #mandi-catalog .mc-grid[data-layout=list] :is(.mc-state,.mc-available,.mc-stock){grid-column:auto;grid-row:auto}
+}
+@container mandi-catalog (max-width:380px){
+ #mandi-catalog .mc-grid[data-layout=list] .mc-body{grid-template-columns:minmax(0,1fr)}
+}
+#mandi-catalog .mc-heading::after{content:"INV-01B · VISUAL 03"}
