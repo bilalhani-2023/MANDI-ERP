@@ -44,7 +44,7 @@ internal static class MandiImageValidation
             {
                 if (!JpegSlots.Wait(0)) throw new JpegBusyException();
                 try {
-                    using var decoded=ImageResult.FromMemory(b,ColorComponents.RedGreenBlue);
+                    var decoded=ImageResult.FromMemory(b,ColorComponents.RedGreenBlue);
                     if(decoded.Width!=width || decoded.Height!=height || !Size(width,height) || decoded.Data.Length < checked(width*height*3)) return (null,null);
                     int tw=Math.Max(1,width*Math.Min(256,Math.Max(width,height))/Math.Max(width,height));
                     int th=Math.Max(1,height*Math.Min(256,Math.Max(width,height))/Math.Max(width,height));
