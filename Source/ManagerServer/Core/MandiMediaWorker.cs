@@ -150,6 +150,7 @@ internal static class MandiMediaWorker
             using var input=Console.OpenStandardInput();
             using var output=Console.OpenStandardOutput();
             if(OperatingSystem.IsLinux()) MandiMediaSandbox.Enter();
+            MandiMediaResourceLimits.Apply();
             var header=new byte[5]; input.ReadExactly(header);
             int length=System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(1));
             if(header[0]>1 || length<24 || length>MandiGalleryStorage.MaxBytes) return 2;
