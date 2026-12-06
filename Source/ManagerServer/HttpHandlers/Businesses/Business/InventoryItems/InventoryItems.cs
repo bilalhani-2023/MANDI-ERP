@@ -30,7 +30,7 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
     [Guide("For instance, if you want to display a list of inventory items that shows only the *Qty on Hand*, your advanced query might look like this:")]
     [AdvancedQuery(select: new[] { nameof(Strings.ItemCode), nameof(Strings.ItemName), nameof(Strings.QtyOnHand) }, where: new[] { nameof(Strings.QtyOnHand), nameof(Strings.IsNotEmpty), null })]
     [Guide("You can swap *Qty on Hand* for *Qty to Deliver* to see a list of inventory items that are awaiting delivery to customers. Alternatively, use *Qty to Receive* for items still to be received from suppliers, or *Qty to Order* to identify inventory items that need to be ordered from suppliers to restock.")]
-    internal sealed class InventoryItems : NakedObjectsWithAutomaticRows<InventoryItem>
+    internal sealed partial class InventoryItems : NakedObjectsWithAutomaticRows<InventoryItem>
     {
         // URL state only. No business-model migration or inventory mutation.
         [ProtoMember(1)] public bool MandiVisualCatalog;
@@ -183,7 +183,6 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
         {
             var rtl = Languages.IsRightToLeft();
             string E(string value) => System.Net.WebUtility.HtmlEncode(value ?? string.Empty);
-            string Q(decimal value) => E(value.TrimTrailingZeroes().ToString());
             var database = ApplicationData.Businesses.Get(Business);
             var permissions = GetCurrentUserPermissions(Business);
             // All quantities come from the existing authoritative server-side functions.
@@ -250,36 +249,9 @@ namespace ManagerServer.HttpHandlers.Businesses.Business.InventoryItems
             Write("<span>" + ManagerServer.Globalization.Strings.MandiCatalogText33 + " <b>" + total + "</b></span></nav>");
             Write("<div class='mc-grid' data-layout='grid'>");
             for (int i = 0; i < rows.Length; i++)
-            {
-                var item = rows[i]; var name = item.ItemName ?? item.GetName(); var status = statuses[i];
-                Write("<article data-mandi-card data-search='" + E(name + " " + item.ItemCode + " " + item.UnitName + " " + categories[i]) + "' data-category='" + E(categories[i]) + "' data-status='" + status + "' class='mc-card'>");
-                if (timestamps[i].HasValue)
-                    Write("<div class='mc-photo'><img loading='lazy' decoding='async' width='160' height='96' alt='" + E(name) + "' src='" + E(imageUrl + "&Image=" + item.Key + "&Timestamp=" + timestamps[i].Value + "&MandiThumbnail=1") + "'><small class='mc-image-fallback' hidden>" + ManagerServer.Globalization.Strings.MandiCatalogText34 + "</small></div>");
-                else Write("<div class='mc-photo mc-placeholder'><span aria-hidden='true'>—</span><small>" + ManagerServer.Globalization.Strings.MandiCatalogText17 + "</small></div>");
-                Write("<div class='mc-body'><strong dir='auto' class='mc-name' title='" + E(name) + "'>" + E(name) + "</strong><div class='mc-meta'><bdi>" + E(item.ItemCode ?? "—") + "</bdi><bdi>" + E(item.UnitName ?? "—") + "</bdi><bdi>" + E(categories[i]) + "</bdi></div>");
-                var state = health[i] switch
-                {
-                    "negative" => ManagerServer.Globalization.Strings.MandiCatalogText16,
-                    "inactive" => ManagerServer.Globalization.Strings.MandiCatalogText18,
-                    "out" => ManagerServer.Globalization.Strings.MandiCatalogText35,
-                    "low" => ManagerServer.Globalization.Strings.MandiCatalogText15,
-                    _ => ManagerServer.Globalization.Strings.MandiCatalogText13
-                };
-                if (item.Inactive && health[i] == "negative") state += ManagerServer.Globalization.Strings.MandiCatalogText36;
-                var stateClass = health[i] switch { "negative" => "mc-negative", "inactive" => "mc-inactive", "out" => "mc-out", _ => "mc-ok" };
-                Write("<span class='mc-state observer:blur-sm observer:hover:blur-none " + stateClass + "'>" + state + "</span>");
-                Write("<div class='mc-available observer:blur-sm observer:hover:blur-none'><small>" + ManagerServer.Globalization.Strings.MandiCatalogText37 + "</small><b dir='ltr'" + (available[i] < 0 ? " class='mc-negative-value'" : "") + ">" + Q(available[i]) + "</b></div>");
-                Write("<div class='mc-stock observer:blur-sm observer:hover:blur-none'><a href='" + E(physical[i].Item2.ToUrl()) + "'>" + ManagerServer.Globalization.Strings.MandiCatalogText38 + "</a><b dir='ltr'" + (physical[i].Item1 < 0 ? " class='mc-negative-value'" : "") + ">" + Q(physical[i].Item1) + "</b></div>");
-                Write("<div class='mc-stock observer:blur-sm observer:hover:blur-none'><a href='" + E(owned[i].Item2.ToUrl()) + "'>" + ManagerServer.Globalization.Strings.MandiCatalogText39 + "</a><b dir='ltr'" + (owned[i].Item1 < 0 ? " class='mc-negative-value'" : "") + ">" + Q(owned[i].Item1) + "</b></div>");
-                // Read-only reorder threshold from the native item configuration, not a purchase suggestion.
-                var desired = item.GetQtyDesired();
-                if (health[i] == "low" && desired.HasValue)
-                    Write("<div class='mc-reorder observer:blur-sm observer:hover:blur-none'><small>" + ManagerServer.Globalization.Strings.MandiCatalogText40 + "</small><b dir='ltr'>" + Q(desired.Value) + "</b><span>" + E(item.UnitName ?? "") + "</span></div>");
-                Write("<div class='mc-actions'>");
-                if (views[i] != null) Write("<button type='button' class='mc-detail-trigger' onclick='mandiCatalogOpenDetails(this)'>" + ManagerServer.Globalization.Strings.MandiCatalogText41 + "</button><a href='" + E(views[i].ToUrl()) + "'>" + ManagerServer.Globalization.Strings.MandiCatalogText42 + "</a>");
-                if (edits[i] != null) Write("<a href='" + E(edits[i].ToUrl()) + "'>" + ManagerServer.Globalization.Strings.MandiCatalogText43 + "</a>");
-                Write("</div></div></article>");
-            }
+                RenderMandiCard(rows[i], categories[i], health[i], statuses[i], imageUrl,
+                    timestamps[i].HasValue ? timestamps[i].Value.ToString() : null,
+                    physical[i], owned[i], available[i], views[i], edits[i]);
             Write("</div><p id='mandi-card-empty'" + (rows.Length > 0 ? " hidden" : "") + ">" + ManagerServer.Globalization.Strings.MandiCatalogText44 + "</p></section>");
             Script(src: "resources/custom/mandi-catalog-v068.js");
             using (Script()) Write("mandiCatalogRestoreLayout();");

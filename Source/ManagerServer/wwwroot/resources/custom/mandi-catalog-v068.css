@@ -110,7 +110,6 @@
 /* MANDI 2050 — unified catalog layout, replaces competing card rules. */
 #mandi-catalog{--mc-primary:var(--mandi-brand-700,#861A28);--mc-ink:var(--mandi-ink,#292529);--mc-muted:var(--mandi-muted,#655B56);--mc-line:var(--mandi-border,#E6D6C4);--mc-bg:var(--mandi-canvas,#FBF2E8);--mc-radius:12px;container:mandi-catalog / inline-size;padding:14px}
 #mandi-catalog .mc-heading h2{font-size:21px;color:var(--mc-primary)}
-#mandi-catalog .mc-heading::after{content:"INV-01C · COLOR 2050";font-size:10px;color:var(--mc-muted)}
 #mandi-catalog .mc-global-search{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
 #mandi-catalog .mc-global-search input{flex:1;min-width:140px;padding:9px;border:1px solid var(--mc-line);border-radius:8px;background:#fff;color:var(--mc-ink)}
 #mandi-catalog .mc-global-search label{font-weight:600;font-size:12px}
@@ -183,3 +182,8 @@
 #mandi-catalog .mc-grid:not([data-layout=list]) .mc-actions{grid-row:auto;margin-top:auto}
 #mandi-catalog .mc-grid:not([data-layout=list]) .mc-name{color:var(--mc-ink)}
 #mandi-catalog .mc-counters button:focus-visible,#mandi-catalog .mc-categories button:focus-visible{outline:3px solid var(--mandi-gold,#B88A40);outline-offset:2px}
+
+/* PM-012: compact density affects columns as well as card height; scoped, no data changes. */
+@container mandi-catalog (min-width: 880px) { #mandi-catalog[data-density=compact] .mc-grid:not([data-layout=list]) { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@container mandi-catalog (min-width: 1100px) { #mandi-catalog[data-density=compact] .mc-grid:not([data-layout=list]) { grid-template-columns: repeat(5,minmax(0,1fr)); } }
+@container mandi-catalog (min-width: 1320px) { #mandi-catalog[data-density=compact] .mc-grid:not([data-layout=list]) { grid-template-columns: repeat(6,minmax(0,1fr)); } }

@@ -12439,11 +12439,12 @@
       "requirement": "Adaptive Card Architecture",
       "acceptance": "مكونات موحدة وتوكنز مركزية؛ RTL/LTR؛ لا قطع أو تداخل؛ استجابة لمساحة العرض",
       "scope": "active-inventory",
-      "status": "blocked",
+      "status": "code-saved",
       "files": [
         "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
         "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
-        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css"
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css",
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.MandiCard.cs"
       ],
       "implementationCommits": [
         "648b46a6b8b9d15ff5fde3d65128c0387fa56d83",
@@ -12460,21 +12461,22 @@
       ],
       "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
       "remaining": [
-        "P0 مفتوح؛ مكون مركزي ومعايير بصرية كاملة"
+        "PM-012 presentation extraction saved; exact-commit compile/browser and independent approval pending.",
+        "Full adaptive card acceptance and production security gate remain open."
       ],
       "independentApproval": null,
       "ownerApproval": null,
       "liveCommit": null,
       "integration": {
-        "review": "not-yet-reviewed",
+        "review": "Presentation-only extraction; native source, permissions and markup preserved; exact-commit tests pending.",
         "points": {
           "accounting": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "applicable-pending",
+            "reason": "PM-012: preserve existing native source and permission-filtered actions; exact candidate verification pending."
           },
           "items": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "applicable-pending",
+            "reason": "PM-012: preserve existing native source and permission-filtered actions; exact candidate verification pending."
           },
           "warehouses": {
             "state": "unreviewed",
@@ -12509,12 +12511,12 @@
             "reason": ""
           },
           "permissions": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "applicable-pending",
+            "reason": "PM-012: preserve existing native source and permission-filtered actions; exact candidate verification pending."
           },
           "localization": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "applicable-pending",
+            "reason": "PM-012: preserve existing native source and permission-filtered actions; exact candidate verification pending."
           },
           "search-filters": {
             "state": "unreviewed",
@@ -12537,8 +12539,8 @@
             "reason": ""
           },
           "design-ui": {
-            "state": "unreviewed",
-            "reason": ""
+            "state": "applicable-pending",
+            "reason": "PM-012: preserve existing native source and permission-filtered actions; exact candidate verification pending."
           },
           "backup-recovery-updates": {
             "state": "unreviewed",
@@ -18072,7 +18074,7 @@
       "Module Integration Contract"
     ],
     "resources": "Existing free resources only, no new installers or paid dependencies, synthetic test data only, preserve current 405 items. No unrelated module work before inventory acceptance.",
-    "resume": "PM-009: continue Phase 00 on p0/combined-acceptance. No INV-01/COM-01 implementation or preview activation until required approvals. Preserve OMEGA matrix and all previous evidence. Local smoke and public exposure audit remain open.",
+    "resume": "PM-012: independent low-risk presentation development on feature/pm-012-inv01-cards from c777fa23439b75173c68bcadc658663e4c4ef186. Stability/security continues separately. No merge, preview promotion, real data, release or COM-01 implementation without required approvals.",
     "localizationGate": {
       "mandatory": true,
       "referenceIds": [
