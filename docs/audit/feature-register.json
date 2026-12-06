@@ -1,0 +1,2801 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-06",
+  "baselineCommit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+  "activeGate": "P0-MEDIA",
+  "activeScope": "INV-01 and its CARD dependencies; inventory/item/warehouse work only in approved sequence",
+  "sourceNotes": [
+    "GF-001..GF-112: MANDI_Global_Features_Register_V1(3).xlsx / سجل المزايا; source requirement and acceptance copied; source status للمراجعة.",
+    "INV-01A..G: user executive inventory 2050 directive 2026-12-05; active INV-01 is inventory list. Do not silently merge conflicting older INV registries or renumber; remaining INV codes await exact source crosswalk before activation.",
+    "CARD-01..12: docs/MANDI-SMART-INVENTORY-CARDS-2050.md and latest user directive; criteria condensed, not replacements for full approved wording.",
+    "P0-MEDIA is an existing gate identifier, not an additional GF/INV/CARD feature."
+  ],
+  "statusMeaning": {
+    "unassessed": "غير مطابق بعد؛ قد تكون وظيفة أصلية موجودة",
+    "code-saved": "محفوظ دون دليل اختبار قبول",
+    "partial-evidence": "دليل جزئي لا يحقق كامل المعيار",
+    "blocked": "محجوب بتبعية أو نقص",
+    "needs-changes": "يتطلب إصلاحاً",
+    "tested": "اجتاز معيار القبول المحدد",
+    "live-verified": "ثبت التشغيل الفعلي",
+    "approved": "اعتماد المدقق والمالك بعد الأدلة وإغلاق النواقص"
+  },
+  "features": [
+    {
+      "id": "P0-MEDIA",
+      "priority": "P0",
+      "requirement": "استقرار الصور والمرفقات",
+      "acceptance": "JPEG/PNG thumbnails، الضغط، تزامن المحاسبة، حدود الموارد، صلاحيات، ترقية، استرداد، تشغيل Codespaces مثبت",
+      "scope": "active-inventory",
+      "status": "needs-changes",
+      "files": [
+        "Source/ManagerServer/Core/MandiGalleryStorage.cs",
+        "Source/ManagerServer/Core/MandiImageValidation.cs",
+        "Source/ManagerServer/Core/MandiMediaReadValidation.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs",
+        "Source/MandiTests/ItemGallery/Program.cs",
+        "Source/MandiTests/InventoryPersistence/Program.cs",
+        ".github/workflows/p0-media-regression.yml"
+      ],
+      "implementationCommits": [
+        "6b5154ec8a73773f03fdac52cee61d2107843b0d",
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "بناء وPNG/JPEG input ومعرض وتزامن المحاسبة واسترداد SQLite؛ جزئي"
+        },
+        {
+          "result": "fail",
+          "commit": "aacf929aa8663800dedefb7e57966df9fffc8af4",
+          "run": 47593717980,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47593717980",
+          "coverage": "مرشح JPEG مستقل فشل البناء CS1674؛ لم يدمج"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات ← فتح صنف اصطناعي ← الصور",
+      "remaining": [
+        "إصلاح CS1674 في فرع JPEG",
+        "تدقيق المكتبة والأمان",
+        "اختبارات الضغط والصور الكبيرة وصلاحيات HTTP",
+        "التحقق من Commit المشغل واستقرار الرفع داخل Codespaces"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-001",
+      "priority": "P0",
+      "requirement": "القيد المزدوج",
+      "acceptance": "رفض كل قيد لا يتساوى فيه مجموع المدين والدائن",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-002",
+      "priority": "P0",
+      "requirement": "دليل حسابات هرمي",
+      "acceptance": "حسابات تجميعية لا تقبل الترحيل وحسابات فرعية قابلة للتحليل",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-003",
+      "priority": "P0",
+      "requirement": "دفتر أستاذ موحد",
+      "acceptance": "كل مستند مرحل قابل للتتبع إلى سطور القيد والعكس",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-004",
+      "priority": "P0",
+      "requirement": "مراكز التكلفة",
+      "acceptance": "تقرير دخل مستقل لكل فرع وقسم",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-005",
+      "priority": "P0",
+      "requirement": "أبعاد النشاط والقناة والمشروع",
+      "acceptance": "ترحيل القيد مع الفرع والقناة والمشروع دون تضخيم دليل الحسابات",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-006",
+      "priority": "P1",
+      "requirement": "توزيع المصروفات المشتركة",
+      "acceptance": "توزيع المصروف بنسب معتمدة مجموعها 100% وتوثيق الأساس",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-007",
+      "priority": "P3",
+      "requirement": "دفاتر محاسبية موازية",
+      "acceptance": "فصل دفتر الإدارة عن دفتر التقارير النظامية عند الحاجة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-008",
+      "priority": "P0",
+      "requirement": "قيود افتتاحية",
+      "acceptance": "مطابقة الأرصدة والذمم والمخزون مع النظام السابق قبل التشغيل",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-009",
+      "priority": "P0",
+      "requirement": "قيد عكسي",
+      "acceptance": "الإلغاء بعد الترحيل يولد عكساً مرتبطاً بالأصل دون محوه",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-010",
+      "priority": "P1",
+      "requirement": "قيود متكررة",
+      "acceptance": "توليد مسودة إيجار أو راتب وفق الجدول دون تكرار",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-011",
+      "priority": "P0",
+      "requirement": "مصروف مستحق",
+      "acceptance": "إثبات المصروف في فترة الاستحقاق مع تسويته عند الدفع",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-012",
+      "priority": "P1",
+      "requirement": "مصروف مدفوع مقدماً",
+      "acceptance": "جدول استهلاك شهري قابل للتدقيق دون قيد مكرر",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-013",
+      "priority": "P1",
+      "requirement": "إيراد مؤجل وعربون",
+      "acceptance": "الحجز المدفوع قبل تقديم الخدمة يسجل التزاماً حتى الاستحقاق",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-014",
+      "priority": "P1",
+      "requirement": "العملات المتعددة",
+      "acceptance": "حفظ مبلغ العملة وسعر الصرف ومبلغ العملة الأساسية",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-015",
+      "priority": "P1",
+      "requirement": "فروق العملة",
+      "acceptance": "إثبات الفرق المحقق عند التسوية وإعادة التقييم حسب السياسة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-016",
+      "priority": "P0",
+      "requirement": "مصفوفة قواعد الترحيل",
+      "acceptance": "تعيين الحسابات لكل نوع مستند واختبار القيد قبل اعتماد القاعدة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-017",
+      "priority": "P0",
+      "requirement": "دفتر فرعي لكل ذمة",
+      "acceptance": "مجموع أرصدة الموردين والعملاء يطابق حساب الرقابة بالأستاذ",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-018",
+      "priority": "P1",
+      "requirement": "إدارة الأصول والإهلاك",
+      "acceptance": "تسجيل الأصل وتاريخ الاستخدام والعمر وجدول الإهلاك والتصرف",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-019",
+      "priority": "P0",
+      "requirement": "تاريخ المستند مقابل الترحيل",
+      "acceptance": "حفظ تاريخ الحدث وتاريخ إدخاله الفعلي وتاريخ الترحيل دون خلط",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-020",
+      "priority": "P0",
+      "requirement": "قفل الفترات",
+      "acceptance": "منع إضافة أو تعديل أو عكس قيد داخل فترة مغلقة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-021",
+      "priority": "P0",
+      "requirement": "إعادة فتح مقيدة",
+      "acceptance": "موافقة مستقلة وسبب وسجل زمني عند فتح الفترة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-022",
+      "priority": "P0",
+      "requirement": "قائمة إقفال الشهر",
+      "acceptance": "مطابقة النقد والبنوك والذمم والمخزون والاستحقاقات قبل الإغلاق",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-023",
+      "priority": "P0",
+      "requirement": "تقرير التعديلات المتأخرة",
+      "acceptance": "إظهار كل عملية أدخلت بعد انتهاء الفترة بتاريخ ترحيل سابق",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-024",
+      "priority": "P0",
+      "requirement": "سجل تدقيق الحقول",
+      "acceptance": "المستخدم والتاريخ والقيمة السابقة والجديدة لكل تغيير مؤثر",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-025",
+      "priority": "P0",
+      "requirement": "فصل المهام",
+      "acceptance": "منشئ سند الدفع لا يعتمد السند بنفسه وفق السياسة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-026",
+      "priority": "P0",
+      "requirement": "موافقات حسب السقف",
+      "acceptance": "مصفوفة مبلغ ونوع مستند وفرع مع تصعيد إلى المدير",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-027",
+      "priority": "P0",
+      "requirement": "صلاحيات على مستوى الشركة والفرع",
+      "acceptance": "منع مستخدم الفرع من الوصول إلى بيانات فرع آخر دون تفويض",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs",
+        "Source/MandiTests/InventoryPersistence/Program.cs"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "اختبار عزل بيانات الصور بين شركتين؛ ليس كامل صلاحيات المستخدم"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "اختبار مستخدم فرع محدود عبر كل المسارات"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-028",
+      "priority": "P1",
+      "requirement": "كشف أرقام المستندات",
+      "acceptance": "عرض فجوات التسلسل والمستندات الملغاة وسببها",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-029",
+      "priority": "P0",
+      "requirement": "ضبط تكرار الترحيل",
+      "acceptance": "إعادة إرسال نفس المعرف لا تنشئ قيداً أو فاتورة ثانية",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-030",
+      "priority": "P1",
+      "requirement": "صلاحية المدقق الخارجي",
+      "acceptance": "دخول للقراءة فقط مع تصدير الأدلة دون صلاحيات تعديل",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-031",
+      "priority": "P0",
+      "requirement": "ميزان مراجعة قبل وبعد التسويات",
+      "acceptance": "حفظ تقارير قابلة للمقارنة لكل نسخة إقفال",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-032",
+      "priority": "P0",
+      "requirement": "كشف الأرصدة غير الطبيعية",
+      "acceptance": "تنبيه للقاصة السالبة والحسابات بعكس طبيعتها مع تفسير",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-033",
+      "priority": "P0",
+      "requirement": "إثبات تمويل المالك",
+      "acceptance": "تمييز رأس المال وقرض المالك عن الإيراد التشغيلي",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-034",
+      "priority": "P0",
+      "requirement": "سجل مركزي للمستندات",
+      "acceptance": "بحث بالنوع والرقم والتاريخ والجهة والمبلغ",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-035",
+      "priority": "P0",
+      "requirement": "مرفقات المستند",
+      "acceptance": "ربط صورة الفاتورة وسند الاستلام والعقد بالقيد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-036",
+      "priority": "P1",
+      "requirement": "قراءة الفواتير OCR",
+      "acceptance": "استخراج المورد والرقم والمبلغ إلى مسودة ومراجعتها بشرياً",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-037",
+      "priority": "P1",
+      "requirement": "صندوق وارد إلكتروني",
+      "acceptance": "استقبال المستندات وتصنيفها وربطها بالعملية",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-038",
+      "priority": "P0",
+      "requirement": "دورة المستند",
+      "acceptance": "مسودة ثم مراجعة ثم اعتماد ثم ترحيل ثم تسوية أو عكس",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-039",
+      "priority": "P0",
+      "requirement": "نسخ المستند والإصدارات",
+      "acceptance": "حفظ النسخة السابقة وسجل المراجعة عند التعديل",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-040",
+      "priority": "P1",
+      "requirement": "أرشفة غير قابلة للتعديل",
+      "acceptance": "حفظ نسخة PDF للوثيقة المعتمدة وبصمة للتحقق من سلامتها",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-041",
+      "priority": "P1",
+      "requirement": "نماذج الطباعة",
+      "acceptance": "نماذج A4 وحرارية عربية وإنجليزية مع شعار الفرع والترقيم",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-042",
+      "priority": "P1",
+      "requirement": "رمز تحقق QR",
+      "acceptance": "يفتح نسخة المستند المصرح بعرضها دون كشف بيانات حساسة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-043",
+      "priority": "P0",
+      "requirement": "سياسة الاحتفاظ",
+      "acceptance": "تحديد مدة الاحتفاظ حسب القانون وتجميد الحذف أثناء التدقيق",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-044",
+      "priority": "P1",
+      "requirement": "حزمة التدقيق",
+      "acceptance": "تصدير القيد والمستند والمرفقات والموافقات بمرجع واحد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-045",
+      "priority": "P0",
+      "requirement": "مطابقة ثلاثية",
+      "acceptance": "مطابقة أمر الشراء والاستلام والفاتورة ضمن حدود معتمدة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-046",
+      "priority": "P0",
+      "requirement": "حدود التفاوت",
+      "acceptance": "تعليق الدفع عند تجاوز فرق الكمية أو السعر المسموح",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-047",
+      "priority": "P0",
+      "requirement": "منع تكرار فاتورة المورد",
+      "acceptance": "فحص رقم الفاتورة لدى المورد والشركة قبل الترحيل",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-048",
+      "priority": "P0",
+      "requirement": "الاستلام الجزئي",
+      "acceptance": "إظهار الكمية المطلوبة والمستلمة والمرفوضة والمتبقية لكل بند",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-049",
+      "priority": "P0",
+      "requirement": "بضاعة مستلمة غير مفوترة",
+      "acceptance": "إثبات الالتزام المؤقت وتسويته عند وصول الفاتورة حسب السياسة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-050",
+      "priority": "P0",
+      "requirement": "كشف حساب المورد",
+      "acceptance": "افتتاحي وفواتير ومدفوعات ومرتجعات وختامي مع مستندات",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-051",
+      "priority": "P0",
+      "requirement": "مطابقة كشف المورد",
+      "acceptance": "استيراد كشف المورد ومطابقة الوزن والسعر والقيمة ورقم الفاتورة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-052",
+      "priority": "P0",
+      "requirement": "أعمار الذمم",
+      "acceptance": "تقسيم الأرصدة حسب الاستحقاق وإظهار المتأخر",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-053",
+      "priority": "P0",
+      "requirement": "دفعات مقدمة للمورد",
+      "acceptance": "عدم اعتبارها مصروفاً تلقائياً وربطها بالفواتير اللاحقة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-054",
+      "priority": "P0",
+      "requirement": "تخصيص الدفعات",
+      "acceptance": "ربط دفعة واحدة بفواتير متعددة وإظهار غير المخصص",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-055",
+      "priority": "P0",
+      "requirement": "مردودات وإشعارات دائنة ومدينة",
+      "acceptance": "ربط المستند بالفاتورة الأصلية وإثبات أثره دون حذف",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-056",
+      "priority": "P1",
+      "requirement": "مواعيد الدفعات",
+      "acceptance": "قائمة استحقاقات أسبوعية وشهرية وتنبيه قبل الموعد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-057",
+      "priority": "P1",
+      "requirement": "حد ائتمان العميل",
+      "acceptance": "إيقاف أو طلب موافقة عند تجاوز السقف",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-058",
+      "priority": "P0",
+      "requirement": "مطابقة البنك",
+      "acceptance": "ربط حركة الكشف مع السند وإظهار غير المطابق والفروق",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-059",
+      "priority": "P1",
+      "requirement": "استيراد كشف بنكي",
+      "acceptance": "استيراد CSV أو صيغة البنك والتحقق من عدم تكرار الحركات",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-060",
+      "priority": "P0",
+      "requirement": "جرد الصندوق",
+      "acceptance": "تسجيل الفئات النقدية وإظهار الفعلي والدفتري والفرق",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-061",
+      "priority": "P0",
+      "requirement": "تحويل القاصات",
+      "acceptance": "مستند واحد بطرفين دون تسجيل إيراد أو مصروف",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-062",
+      "priority": "P0",
+      "requirement": "العهد والأمانات",
+      "acceptance": "حساب مستقل لكل عهدة وموظف مع تسوية المستندات",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-063",
+      "priority": "P0",
+      "requirement": "إقفال وردية الكاشير",
+      "acceptance": "مطابقة النقد والبطاقات والآجل والمرتجعات مع المبيعات",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-064",
+      "priority": "P0",
+      "requirement": "مطابقة شركات التوصيل",
+      "acceptance": "مبيعات وعمولات وخصومات وصافي مستحق ودفعات وفروق",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-065",
+      "priority": "P1",
+      "requirement": "عهدة السائق",
+      "acceptance": "ربط النقد المحصل بالطلبات والمبالغ المسلمة للصندوق",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-066",
+      "priority": "P1",
+      "requirement": "توقع التدفق النقدي",
+      "acceptance": "جدول مواعيد المقبوضات والمدفوعات ورصيد متوقع",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-067",
+      "priority": "P1",
+      "requirement": "تنبيه نقص السيولة",
+      "acceptance": "إظهار عجز متوقع قبل الاستحقاق مع سيناريوهات تحصيل",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-068",
+      "priority": "P0",
+      "requirement": "موازنة سنوية",
+      "acceptance": "خطة على مستوى الحساب والفرع والشهر قابلة للاعتماد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-069",
+      "priority": "P0",
+      "requirement": "موازنة ربع ونصف سنة",
+      "acceptance": "تجميع الأشهر إلى Q1–Q4 وH1/H2 دون إعادة إدخال",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-070",
+      "priority": "P1",
+      "requirement": "موازنة تشغيلية",
+      "acceptance": "تقدير الإيرادات والتكلفة والرواتب والإيجارات والمصاريف",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-071",
+      "priority": "P1",
+      "requirement": "موازنة رأسمالية",
+      "acceptance": "خطة شراء المعدات والتجديدات مرتبطة بالموافقات",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-072",
+      "priority": "P1",
+      "requirement": "موازنة نقدية",
+      "acceptance": "توزيع التدفقات حسب آجال التحصيل والسداد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-073",
+      "priority": "P1",
+      "requirement": "سيناريوهات التخطيط",
+      "acceptance": "أساسي ومتفائل ومتحفظ مع افتراضات مستقلة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-074",
+      "priority": "P1",
+      "requirement": "إصدارات الموازنة",
+      "acceptance": "نسخة أصلية معتمدة ونسخة معدلة وتوقع محدث دون استبدال الأصل",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-075",
+      "priority": "P0",
+      "requirement": "مقارنة الفعلي بالموازنة",
+      "acceptance": "الانحراف مبلغاً ونسبة مع تحديد الملائم وغير الملائم حسب الحساب",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-076",
+      "priority": "P1",
+      "requirement": "الموازنة المحجوزة",
+      "acceptance": "حجز قيمة أمر الشراء المعتمد وتخفيض الالتزام عند الفوترة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-077",
+      "priority": "P1",
+      "requirement": "رقابة تجاوز الموازنة",
+      "acceptance": "تنبيه أو منع بحسب السياسة مع موافقة استثنائية موثقة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-078",
+      "priority": "P2",
+      "requirement": "التوقع المتجدد",
+      "acceptance": "إعادة تقدير الأشهر المقبلة مع الحفاظ على الفعلي",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-079",
+      "priority": "P0",
+      "requirement": "الميزانية العمومية",
+      "acceptance": "الأصول تساوي الالتزامات وحقوق الملكية في تاريخ محدد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-080",
+      "priority": "P0",
+      "requirement": "قائمة الدخل",
+      "acceptance": "عرض صافي الإيراد وتكلفة المبيعات والمصاريف والنتيجة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-081",
+      "priority": "P0",
+      "requirement": "التدفقات النقدية",
+      "acceptance": "تصنيف تشغيل واستثمار وتمويل ومطابقة تغير النقد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-082",
+      "priority": "P1",
+      "requirement": "التغيرات في حقوق الملكية",
+      "acceptance": "مطابقة الافتتاحي والنتيجة والتمويل والتوزيعات والختامي",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-083",
+      "priority": "P1",
+      "requirement": "قوائم مالية مرحلية",
+      "acceptance": "ربع سنوية ونصف سنوية ومقارنات وإيضاحات وفق الإطار المعتمد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-084",
+      "priority": "P0",
+      "requirement": "ميزان المراجعة",
+      "acceptance": "افتتاحي ومدين ودائن وختامي مع إجماليات متوازنة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-085",
+      "priority": "P0",
+      "requirement": "المقارنة بالفترة السابقة",
+      "acceptance": "مقارنة الشهر والربع والنصف والسنة مع فترة مماثلة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-086",
+      "priority": "P0",
+      "requirement": "الربحية حسب الفرع",
+      "acceptance": "تكاليف مباشرة وموزعة وفق قاعدة معلنة مع عدم مضاعفة الإيراد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-087",
+      "priority": "P2",
+      "requirement": "القوائم المجمعة",
+      "acceptance": "استبعاد الأرصدة والمعاملات بين الشركات وفق سياسة التجميع",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-088",
+      "priority": "P0",
+      "requirement": "النقر من الإجمالي إلى المستند",
+      "acceptance": "فتح الحساب ثم القيود ثم المرفق دون فقدان فلاتر التقرير",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط؛ لا إثبات الانتقال الكامل من الإجمالي للمرفق"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "اختبار سلسلة التنقل وحفظ الفلاتر"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-089",
+      "priority": "P1",
+      "requirement": "قوالب التقارير",
+      "acceptance": "تصميم تقارير إدارة ومالية ومحاسب وتصدير PDF وExcel",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-090",
+      "priority": "P0",
+      "requirement": "تقرير جودة البيانات",
+      "acceptance": "تمييز الأرقام الأولية عن المعتمدة وتاريخ آخر تحديث",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "تقرير جودة البيانات وتاريخ تحديث فعلي"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-091",
+      "priority": "P0",
+      "requirement": "تكلفة وصفة معتمدة",
+      "acceptance": "حساب تكلفة الوحدة من الكميات ومصدر التكلفة وسياسة الوحدات",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-092",
+      "priority": "P0",
+      "requirement": "الاستهلاك النظري مقابل الفعلي",
+      "acceptance": "تقرير فرق الكمية والقيمة للصنف والقسم والفترة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-093",
+      "priority": "P0",
+      "requirement": "الهدر والإنتاج",
+      "acceptance": "فصل هدر طبيعي وغير طبيعي وتوثيق السبب والأثر المالي",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-094",
+      "priority": "P0",
+      "requirement": "التحويل بين المخازن",
+      "acceptance": "حركة من وإلى دون تضخيم تكلفة المبيعات أو الأرصدة",
+      "scope": "inventory-later",
+      "status": "partial-evidence",
+      "files": [
+        "Source/MandiTests/InventoryPersistence/Program.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "PASS native transfer invariant"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — شركة اصطناعية ← التحويلات المخزنية",
+      "remaining": [
+        "اختبار مستقل للمستند والكمية والقيمة في البيئة الحية"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-095",
+      "priority": "P1",
+      "requirement": "الجرد الأعمى",
+      "acceptance": "إخفاء الرصيد الدفتري عن الجارد وإعادة عد الفروقات قبل الاعتماد",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-096",
+      "priority": "P1",
+      "requirement": "تكلفة الاستيراد",
+      "acceptance": "توزيع الشحن والتخليص حسب وزن أو قيمة أو كمية وفق سياسة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-097",
+      "priority": "P0",
+      "requirement": "تقييم المخزون",
+      "acceptance": "اعتماد طريقة تقييم ومطابقة الأستاذ مع سجل المخزون",
+      "scope": "inventory-later",
+      "status": "partial-evidence",
+      "files": [
+        "Source/MandiTests/InventoryPersistence/Program.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "PASS restart/reopen SQLite and reconcile native ledger"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "اختبارات جميع طرق التقييم والتكلفة ومطابقة سجل المخزون"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-098",
+      "priority": "P1",
+      "requirement": "هامش ربح الوجبة والقناة",
+      "acceptance": "صافي البيع ناقص تكلفة الوصفة وعمولة القناة المباشرة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-099",
+      "priority": "P1",
+      "requirement": "نقاط البيع POS",
+      "acceptance": "تسجيل طلب وتسديد وطباعة مع رقم فريد وحالة ترحيل",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-100",
+      "priority": "P1",
+      "requirement": "شاشة المطبخ KDS",
+      "acceptance": "توجيه الطلب حسب محطة التحضير ومتابعة الزمن والحالة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-101",
+      "priority": "P1",
+      "requirement": "العمل المحلي عند انقطاع الشبكة",
+      "acceptance": "استمرار الطلبات المحلية ومزامنة دون تكرار بعد العودة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-102",
+      "priority": "P1",
+      "requirement": "آيباد الكابتن",
+      "acceptance": "الطاولة والمنيو والإضافات وإرسال الطلب للمطبخ",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-103",
+      "priority": "P2",
+      "requirement": "التوصيل والحجز الإلكتروني",
+      "acceptance": "تخصيص موعد وسعة ومتابعة الحالة والتحصيل",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-104",
+      "priority": "P0",
+      "requirement": "ربط المبيعات بالمحاسبة",
+      "acceptance": "مطابقة إجمالي الوردية والخصومات والضرائب وطريقة الدفع",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-105",
+      "priority": "P2",
+      "requirement": "التواصل الداخلي والمهام",
+      "acceptance": "تحويل رسالة إلى مهمة وربطها بمستند مع سجل صلاحيات",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-106",
+      "priority": "P0",
+      "requirement": "جسر Manager",
+      "acceptance": "ترحيل معرف مرجعي والتحقق بالقراءة وتسجيل الحالات المعلقة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-107",
+      "priority": "P0",
+      "requirement": "توحيد مصدر الحقيقة",
+      "acceptance": "اعتماد دفتر رسمي واحد وعدم ازدواج قيد ERP وManager",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs",
+        "Source/MandiTests/InventoryPersistence/Program.cs"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "اختبارات الأرصدة والدفتر الأصلي؛ لا إثبات جميع المسارات"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "مطابقة جميع مسارات الترحيل وعدم ازدواج القيود"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-108",
+      "priority": "P0",
+      "requirement": "إعادة محاولة آمنة",
+      "acceptance": "انتهاء مهلة الاتصال لا يعني الفشل؛ تحقق قبل تكرار الكتابة",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-109",
+      "priority": "P0",
+      "requirement": "نسخ احتياطي واستعادة",
+      "acceptance": "اختبار استعادة البيانات والمرفقات وسجل التدقيق فعلياً",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/MandiTests/ItemGallery/Program.cs",
+        "Source/MandiTests/InventoryPersistence/Program.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "استعادة نسخة SQLite وإعادة فتح السجل؛ ليس اختبار استرداد شامل"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "استعادة كاملة للمرفقات وسجل التدقيق وإصدار التطبيق"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-110",
+      "priority": "P0",
+      "requirement": "عزل الشركات",
+      "acceptance": "اختبار منع أي وصول عابر للشركات غير المصرح به",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs",
+        "Source/MandiTests/InventoryPersistence/Program.cs",
+        "Source/MandiTests/ItemGallery/Program.cs"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "PASS concurrent native photo writes, reads, deletions and sales; company isolation and reopen"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "اختبار صلاحيات HTTP وطلبات مباشرة وحسابات مستخدمين محدودين"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-111",
+      "priority": "P1",
+      "requirement": "توطين النظام",
+      "acceptance": "عربية وإنجليزية وكردية ودينار عراقي وقواعد ضريبة قابلة للتهيئة",
+      "scope": "inventory-later",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "اختبار RTL/LTR والترجمة الكردية والعملات والضرائب"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "GF-112",
+      "priority": "P3",
+      "requirement": "ذكاء اصطناعي مساعد",
+      "acceptance": "اقتراح تصنيف واكتشاف شذوذ دون ترحيل أو تعديل ذاتي",
+      "scope": "deferred",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "INV-01",
+      "priority": "P0",
+      "requirement": "قائمة أصناف المخزون",
+      "acceptance": "الحفاظ على الحسابات والصلاحيات والبيانات والجدول الأصلي؛ اجتياز INV-01A–G وCARD ذات الصلة قبل الاعتماد",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs",
+        "Source/MandiTests/InventoryPersistence/Program.cs",
+        "Source/MandiTests/ItemGallery/Program.cs"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93",
+        "6b5154ec8a73773f03fdac52cee61d2107843b0d"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء واختبارات الصور والمحاسبة؛ لا يثبت كامل واجهة القائمة"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "إغلاق P0",
+        "استكمال CARD-01–12",
+        "اختبار المتصفح والصلاحيات والطباعة والتصدير",
+        "اعتماد المدقق والمالك"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "INV-01A",
+      "priority": "P0",
+      "requirement": "إنشاء 100 صنف تجريبي متنوع بالصور والتصنيفات والأرصدة",
+      "acceptance": "بيانات اصطناعية فقط؛ التحقق من العينة دون مساس ببيانات الـ405 الحالية",
+      "scope": "active-inventory",
+      "status": "code-saved",
+      "files": [
+        "Source/MandiTests/InventoryPersistence/Program.cs"
+      ],
+      "implementationCommits": [
+        "46deeb273d9e5c48682e41546795452d7defd94b",
+        "77ace5585711dfce0c2e8fa5be1b903952a22f1a"
+      ],
+      "testEvidence": [],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "لم يثبت تشغيل fixture 100 ضمن CI؛ لا تستبدل الـ405 الحالية"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "INV-01B",
+      "priority": "P0",
+      "requirement": "إعادة هندسة بطاقات الأصناف والهوية البصرية",
+      "acceptance": "مطابقة Design System 2050؛ صور وأسماء وأرصدة مقروءة ومتناسقة",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css"
+      ],
+      "implementationCommits": [
+        "648b46a6b8b9d15ff5fde3d65128c0387fa56d83",
+        "b8f58ee2214edac2d3201e985bf5a8cd711554ea",
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "نجاح بناء الخادم فقط"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "اختبار الألوان والأبعاد فعلياً؛ إعادة هندسة مركزية بعد P0"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "INV-01C",
+      "priority": "P0",
+      "requirement": "تحسين أنماط العرض وكثافة البطاقات واستغلال الشاشة",
+      "acceptance": "أحجام متجاوبة دون قص أو تداخل، اختبار العرض الفعلي على الدقات والتكبير المتفق عليه",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+      ],
+      "implementationCommits": [
+        "648b46a6b8b9d15ff5fde3d65128c0387fa56d83",
+        "d463bb2f634c062dbbdfdb530a67bb502a07bfbe",
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "اختبار 1366/1920/2560 × مستويات التكبير؛ أحجام وأنماط متعددة"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "INV-01D",
+      "priority": "P0",
+      "requirement": "تحسين البحث والفلاتر الموجودة ضمن نطاق الوظائف الحالية",
+      "acceptance": "بحث الخادم في كامل الأصناف؛ الفصل بين إجمالي النتائج وتصفية الصفحة",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط؛ البحث غير مختبر ضمن التشغيل"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات ← البحث الشامل",
+      "remaining": [
+        "اختبار البحث عبر 405+؛ فلاتر الخادم والترتيب وحفظ الحالة"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "INV-01E",
+      "priority": "P0",
+      "requirement": "إضافة لوحة تفاصيل مختصرة تعتمد على البيانات الموجودة فعلياً",
+      "acceptance": "تفاصيل وروابط أصلية وفق الصلاحيات دون فقد موضع الصفحة",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+      ],
+      "implementationCommits": [
+        "cdbc92c349533b4737550a57e5432a82797f7ead",
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات ← تفاصيل",
+      "remaining": [
+        "اختبار الصلاحيات واستعادة الحالة وجلب التفاصيل"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "INV-01F",
+      "priority": "P0",
+      "requirement": "اختبار الأداء والصلاحيات وسلامة الأرصدة",
+      "acceptance": "اختبار 405 و1000 و10000، صلاحيات محدودة، تطابق دفتر الأستاذ، استقرار الصور",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/MandiTests/InventoryPersistence/Program.cs",
+        "Source/MandiTests/ItemGallery/Program.cs",
+        "Source/ManagerServer/ApplicationData/Businesses/Businesses.cs",
+        "Source/ManagerServer/Core/MandiGalleryStorage.cs",
+        "Source/ManagerServer/Core/MandiImageValidation.cs",
+        "Source/ManagerServer/Core/MandiMediaReadValidation.cs"
+      ],
+      "implementationCommits": [
+        "6b5154ec8a73773f03fdac52cee61d2107843b0d",
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "PASS concurrent native photo writes, reads, deletions and sales; company isolation and reopen"
+        },
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "PASS native transfer invariant; restart/reopen SQLite and reconcile native ledger"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "مصغرات JPEG واختبار الضغط الفعلي والقياسات واسعة النطاق؛ صلاحيات HTTP؛ اختبارات مرئية"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "INV-01G",
+      "priority": "P0",
+      "requirement": "عرض النتيجة داخل البيئة التجريبية لصاحب المشروع لاعتمادها",
+      "acceptance": "Commit المشغل مثبت، تجربة فعلية ثم موافقة المدقق وصاحب المشروع",
+      "scope": "active-inventory",
+      "status": "blocked",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+      ],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "Commit المشغل غير مؤكد؛ لا اعتماد قبل إكمال المراحل"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-01",
+      "priority": "P0",
+      "requirement": "Adaptive Card Architecture",
+      "acceptance": "مكونات موحدة وتوكنز مركزية؛ RTL/LTR؛ لا قطع أو تداخل؛ استجابة لمساحة العرض",
+      "scope": "active-inventory",
+      "status": "blocked",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-design-system.css"
+      ],
+      "implementationCommits": [
+        "648b46a6b8b9d15ff5fde3d65128c0387fa56d83",
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط؛ ليس قبول هندسة البطاقات"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "P0 مفتوح؛ مكون مركزي ومعايير بصرية كاملة"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-02",
+      "priority": "P0",
+      "requirement": "Smart Card Sizing",
+      "acceptance": "180/220/260/320/380px مرجعية ومخصص وتلقائي؛ عرض وارتفاع وصورة وخط ومسافات وكثافة وأعمدة قابلة للضبط",
+      "scope": "active-inventory",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-03",
+      "priority": "P0",
+      "requirement": "Adaptive View Engine",
+      "acceptance": "ثمانية أنماط من معرض الصور إلى الجدول الأصلي؛ مصدر بيانات موحد وحفظ حالة البحث والفلاتر والتمرير",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "الأنماط الثمانية وحفظ حالة العرض"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-04",
+      "priority": "P0",
+      "requirement": "Display Studio",
+      "acceptance": "معاينة فورية؛ تطبيق وإلغاء واستعادة ونسخ وحذف وحفظ الأنماط وترتيب آمن",
+      "scope": "active-inventory",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-05",
+      "priority": "P0",
+      "requirement": "Intelligent Card Content",
+      "acceptance": "وحدات الصورة والتعريف والمخزون والمال والإجراءات؛ بيانات أصلية مصرح بها ووحدات وتحذيرات لا تسبب التباساً",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء؛ اختبارات محاسبية أصلية لا تغطي جميع حقول البطاقة"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "وحدات قابلة للتخصيص؛ الحقول المالية المخولة ومصغرات JPEG"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-06",
+      "priority": "P0",
+      "requirement": "Context-Aware Cards",
+      "acceptance": "حالات فعلية وتحذير سالب غير قابل للإخفاء؛ النقص والفرق والبيانات الناقصة؛ اقتراحات مستقبلية محلية بلا ترحيل آلي",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.css"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "اختبار تحذيرات البطاقات؛ فروقات ومقدار نقص فعلي"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-07",
+      "priority": "P0",
+      "requirement": "Smart Presets",
+      "acceptance": "أنماط المخزن والمشتريات والمحاسب ومدير المطعم والجرد والمصور والمضغوط والشخصي دون تجاوز صلاحيات",
+      "scope": "active-inventory",
+      "status": "unassessed",
+      "files": [],
+      "implementationCommits": [],
+      "testEvidence": [],
+      "trialPath": null,
+      "remaining": [
+        "مطابقة المصدر البرمجي ومعيار القبول واختباره فعلياً"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-08",
+      "priority": "P0",
+      "requirement": "Persistent Preferences",
+      "acceptance": "إعدادات مستقلة لكل مستخدم وشركة؛ قابلة للترقية ودون إنترنت، تبقى بعد الإغلاق والتحديث",
+      "scope": "active-inventory",
+      "status": "needs-changes",
+      "files": [
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "localStorage الحالي غير مستقل لكل مستخدم وشركة؛ لا يعتمد"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-09",
+      "priority": "P0",
+      "requirement": "Smart Discovery",
+      "acceptance": "بحث خادمي شامل؛ فلاتر وترتيب وحفظ المجموعات؛ وضوح نتائج الشركة والصفحة",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط؛ البحث لم يخضع لاختبار سلوكي شامل"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "فلاتر وترتيب خادمي واختبار كل الصفحات"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-10",
+      "priority": "P0",
+      "requirement": "Item Command Center",
+      "acceptance": "تفاصيل أصلية مخولة عند الطلب واستعادة البحث والفلاتر والتمرير",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/wwwroot/resources/custom/mandi-catalog-v068.js"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "البناء فقط"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات ← تفاصيل",
+      "remaining": [
+        "لوحة محدودة؛ اختبار HTTP والصلاحيات وحفظ التمرير"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-11",
+      "priority": "P0",
+      "requirement": "Performance Engine",
+      "acceptance": "لا استعلامات متكررة أو فك صور متكرر؛ cache مضبوط؛ قياسات فعلية قبل وبعد لـ405/1000/10000",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/ManagerServer/HttpHandlers/Businesses/Business/InventoryItems/InventoryItems.cs",
+        "Source/ManagerServer/Core/MandiMediaReadValidation.cs",
+        "Source/ManagerServer/Core/MandiGalleryStorage.cs",
+        "Source/ManagerServer/Core/MandiImageValidation.cs",
+        "Source/MandiTests/InventoryPersistence/Program.cs",
+        "Source/MandiTests/ItemGallery/Program.cs"
+      ],
+      "implementationCommits": [
+        "6b5154ec8a73773f03fdac52cee61d2107843b0d",
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "200 PNG: direct 1526.95ms, cache 0.37ms, allocated 1144576 vs 41640 bytes; microbenchmark فقط"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "ضغط JPEG؛ HTTP؛ 405/1000/10000؛ مقارنة موارد شاملة"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    },
+    {
+      "id": "CARD-12",
+      "priority": "P0",
+      "requirement": "Quality Gate",
+      "acceptance": "اختبارات بصرية ومحاسبية وتقنية وصلاحيات واستقلال الشركات؛ نجاح التشغيل والمزامنة ثم اعتماد مستقل ومالك",
+      "scope": "active-inventory",
+      "status": "partial-evidence",
+      "files": [
+        "Source/MandiTests/InventoryPersistence/Program.cs",
+        "Source/MandiTests/ItemGallery/Program.cs"
+      ],
+      "implementationCommits": [
+        "19bac85e871a2e8f6230aff554cefe07e061fe93"
+      ],
+      "testEvidence": [
+        {
+          "result": "partial-pass",
+          "commit": "19bac85e871a2e8f6230aff554cefe07e061fe93",
+          "run": 47594237098,
+          "url": "https://github.com/bilalhani-2023/MANDI-ERP/actions/runs/47594237098",
+          "coverage": "نجاح البناء واختبارات المعرض والدفتر المتزامنة"
+        }
+      ],
+      "trialPath": "https://urban-waddle-r4xv9vx444q7h54q6-15994.app.github.dev — الشركة الاصطناعية ← أصناف المخزون ← عرض البطاقات",
+      "remaining": [
+        "اختبارات بصرية وصلاحيات HTTP وترقية فعلية ومزامنة؛ اعتماد الطرفين"
+      ],
+      "independentApproval": null,
+      "ownerApproval": null,
+      "liveCommit": null
+    }
+  ]
+}
