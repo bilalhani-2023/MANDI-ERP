@@ -112,8 +112,8 @@ try {
     Check(!errorContext.Response.Headers.ContainsKey("x-manager-exception"),"exception type header not exposed");
     var parse=typeof(UserResolutionMiddleware).GetMethod("TryParseBasic",BindingFlags.Static|BindingFlags.NonPublic)!;
     foreach(var header in new[]{"Basic","Basic !!!","Basic "+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("no-colon"))}) {
-        object[] bad=[header,null!,null!];
-        Check(!(bool)parse.Invoke(null,bad)!,"malformed Basic header must fail closed");
+        object[] invalidHeaderArgs=[header,null!,null!];
+        Check(!(bool)parse.Invoke(null,invalidHeaderArgs)!,"malformed Basic header must fail closed");
     }
     object[] good=["basic "+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("user:pass:word")),null!,null!];
     Check((bool)parse.Invoke(null,good)!&&Equals(good[1],"user")&&Equals(good[2],"pass:word"),"Basic parser preserves colon in password");

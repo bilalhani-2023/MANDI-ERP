@@ -2,6 +2,61 @@
 # Private synthetic development only; never a release mechanism.
 set -euo pipefail
 umask 077
+# These integrity helpers are shared with the isolated regression below.
+slot_manifest() {
+  (cd "$state/slot$1" && find . -type f ! -name .mandi-checksums -print0 | sort -z | xargs -0 -r sha256sum)
+}
+slot_ok() {
+  [[ "$1" =~ ^[01]$ && "$2" =~ ^[0-9a-f]{40}$ ]] || return 1
+  [[ -s "$state/slot$1/ManagerServer.dll" && -f "$state/slot$1/.mandi-commit" && "$(cat "$state/slot$1/.mandi-commit")" == "$2" ]] || return 1
+  [[ -z "$(find "$state/slot$1" -type l -print -quit)" ]] || return 1
+  slot_manifest "$1" | cmp -s - "$state/slot$1/.mandi-checksums"
+}
+remember_good() {
+  printf "%s %s\n" "$1" "$2" > "$state/last-good.tmp"
+  mv -f "$state/last-good.tmp" "$state/last-good.txt"
+}
+# Hash the stopped isolated data tree. Never restore stale data over user transactions.
+data_manifest() {
+  [[ -z "$(find "$root/Data/Development" -type l -print -quit)" ]] || return 1
+  (cd "$root/Data/Development" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum)
+}
+
+recovery_safe() {
+  local previous_slot="$1" previous_commit="$2" before="$3"
+  slot_ok "$previous_slot" "$previous_commit" || return 1
+  [[ -f "$before" ]] || return 1
+  data_manifest | cmp -s - "$before"
+}
+if [[ "${1:-}" == --self-test-recovery ]]; then
+  root="$(mktemp -d)"
+  trap 'rm -rf -- "$root"' EXIT
+  state="$root/state"
+  mkdir -p "$state/slot0" "$state/slot1" "$root/Data/Development"
+  old="$(printf 'a%.0s' {1..40})"
+  candidate="$(printf 'b%.0s' {1..40})"
+  printf 'old binary' > "$state/slot0/ManagerServer.dll"
+  printf '%s\n' "$old" > "$state/slot0/.mandi-commit"
+  slot_manifest 0 > "$state/slot0/.mandi-checksums"
+  remember_good 0 "$old"
+  printf 'committed synthetic sale and image' > "$root/Data/Development/synthetic.manager"
+  data_manifest > "$state/before.sha256"
+  slot_ok 0 "$old"
+  ! slot_ok 0 "$candidate"
+  # Failed build leaves the inactive slot incomplete; previous accepted slot is intact.
+  printf 'partial failed build' > "$state/slot1/ManagerServer.dll"
+  ! slot_ok 1 "$candidate"
+  recovery_safe 0 "$old" "$state/before.sha256"
+  [[ "$(cat "$state/last-good.txt")" == "0 $old" ]]
+  # Failed startup with unchanged data may recover, but changed data must never be overwritten.
+  printf 'new transaction' >> "$root/Data/Development/synthetic.manager"
+  ! recovery_safe 0 "$old" "$state/before.sha256"
+  [[ "$(cat "$root/Data/Development/synthetic.manager")" == 'committed synthetic sale and imagenew transaction' ]]
+  printf 'corruption' >> "$state/slot0/ManagerServer.dll"
+  ! slot_ok 0 "$old"
+  echo 'PASS recovery integrity policy: incomplete build, wrong commit, unchanged/changed data and corrupted last-good slot'
+  exit 0
+fi
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 [[ "${CODESPACES:-}" == true && -n "${CODESPACE_NAME:-}" ]]
@@ -60,32 +115,21 @@ ci_admitted() {
   printf "%s\n" "$commit" > "$state/accepted.tmp"
   mv -f "$state/accepted.tmp" "$state/accepted.txt"
 }
-slot_manifest() {
-  (cd "$state/slot$1" && find . -type f ! -name .mandi-checksums -print0 | sort -z | xargs -0 -r sha256sum)
-}
-slot_ok() {
-  [[ "$1" =~ ^[01]$ && "$2" =~ ^[0-9a-f]{40}$ ]] || return 1
-  [[ -s "$state/slot$1/ManagerServer.dll" && -f "$state/slot$1/.mandi-commit" && "$(cat "$state/slot$1/.mandi-commit")" == "$2" ]] || return 1
-  [[ -z "$(find "$state/slot$1" -type l -print -quit)" ]] || return 1
-  slot_manifest "$1" | cmp -s - "$state/slot$1/.mandi-checksums"
-}
-remember_good() {
-  printf "%s %s\n" "$1" "$2" > "$state/last-good.tmp"
-  mv -f "$state/last-good.tmp" "$state/last-good.txt"
-}
-# Hash the stopped isolated data tree. Never restore stale data over user transactions.
-data_manifest() {
-  [[ -z "$(find "$root/Data/Development" -type l -print -quit)" ]] || return 1
-  (cd "$root/Data/Development" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum)
-}
 build() {
-  [[ "$(git rev-parse HEAD)" == "$2" ]] || return 1
-  dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug || return 1
-  mkdir -p "$state/slot$1"
-  rsync -a --delete "$root/Source/ManagerServer/bin/Debug/net10.0/" "$state/slot$1/" || return 1
-  printf "%s\n" "$2" > "$state/slot$1/.mandi-commit"
-  slot_manifest "$1" > "$state/slot$1/.mandi-checksums"
-  slot_ok "$1" "$2"
+  local slot_id="$1" commit="$2" work
+  work="$(mktemp -d "$state/build-XXXXXX")" || return 1
+  if ! git worktree add --detach "$work" "$commit"; then return 1; fi
+  local ok=0
+  # Exact clean tracked source, isolated from the user's working tree and business files.
+  if [[ "$(git -C "$work" rev-parse HEAD)" == "$commit" ]] &&
+     (cd "$work" && dotnet build Source/ManagerServer/ManagerServer.csproj -c Debug) &&
+     mkdir -p "$state/slot$slot_id" &&
+     rsync -a --delete "$work/Source/ManagerServer/bin/Debug/net10.0/" "$state/slot$slot_id/" &&
+     printf '%s\n' "$commit" > "$state/slot$slot_id/.mandi-commit" &&
+     slot_manifest "$slot_id" > "$state/slot$slot_id/.mandi-checksums" &&
+     slot_ok "$slot_id" "$commit"; then ok=1; fi
+  git worktree remove --force "$work" || return 1
+  [[ "$ok" == 1 ]]
 }
 start() {
   slot_ok "$1" "$2" || return 1
@@ -112,16 +156,39 @@ if [[ -f "$state/last-good.txt" ]]; then
 fi
 if [[ "$binary_commit" == "$active" ]] && slot_ok "$slot" "$active" && ci_admitted "$active"; then
   start "$slot" "$active" || { status startup-failed "$active"; exit 1; }
+  status running "$active"
 else
-  ci_admitted "$active" || { status acceptance-blocked "$active"; exit 1; }
+  # Cold-start recovery can use the previously admitted, integrity-checked slot,
+  # not an untested local checkout. Never replace the data directory.
+  prior_valid=0
+  if slot_ok "$slot" "$binary_commit" && git merge-base --is-ancestor "$binary_commit" "$active"; then prior_valid=1; fi
   next=$((1-slot))
-  status building "$active"
-  build "$next" "$active" || { status build-failed "$active"; exit 1; }
-  start "$next" "$active" || { status startup-failed "$active"; exit 1; }
-  slot="$next"; binary_commit="$active"
+  if ! ci_admitted "$active"; then
+    (( prior_valid == 1 )) || { status acceptance-blocked "$active"; exit 1; }
+    start "$slot" "$binary_commit" || { status recovery-failed "$active"; exit 1; }
+    status recovered "$active"
+  else
+    status building "$active"
+    if ! build "$next" "$active" || ! ci_admitted "$active"; then
+      (( prior_valid == 1 )) || { status build-or-gate-failed "$active"; exit 1; }
+      start "$slot" "$binary_commit" || { status recovery-failed "$active"; exit 1; }
+      status recovered "$active"
+    else
+      data_manifest > "$state/pre-start-data.sha256" || { status data-check-failed "$active"; exit 1; }
+      if start "$next" "$active"; then
+        slot="$next"; binary_commit="$active"; status running "$active"
+      else
+        stop || { status shutdown-failed "$active"; exit 1; }
+        if (( prior_valid != 1 )) || ! recovery_safe "$slot" "$binary_commit" "$state/pre-start-data.sha256"; then
+          status recovery-blocked "$active"; exit 1
+        fi
+        start "$slot" "$binary_commit" || { status recovery-failed "$active"; exit 1; }
+        status recovered "$active"
+      fi
+    fi
+  fi
 fi
 remember_good "$slot" "$binary_commit"
-status running "$active"
 # Sample only the existing loopback server; no external diagnostic service or business data.
 health_failures=0
 last_health_recovery=0
@@ -166,30 +233,27 @@ while sleep 60; do
   [[ "$target" != "$active" && "$target" != "$failed" ]] || continue
   [[ -z "$(git status --porcelain --untracked-files=no)" ]] || continue
   git merge-base --is-ancestor "$active" "$target" || { status non-fast-forward "$target"; continue; }
-  # Temporarily check out candidate; do not move branch until tested.
-  git checkout --detach "$target"
   next=$((1-slot))
   status building "$target"
   if ! build "$next" "$target"; then
-    git checkout p0/first-update-internal
     failed="$target"; status build-failed "$target"; continue
   fi
-  # Revalidate after compilation and before stopping the last good binary.
-  if ! ci_admitted "$target"; then
-    git checkout p0/first-update-internal
+  # Revalidate the approved ref and exact-commit tests after compilation.
+  if ! git fetch --no-tags origin p0/first-update-internal ||
+     [[ "$(git rev-parse FETCH_HEAD)" != "$target" ]] || ! ci_admitted "$target"; then
     status acceptance-blocked "$target"; continue
   fi
+  [[ -z "$(git status --porcelain --untracked-files=no)" ]] || continue
+  if ! git merge --ff-only "$target"; then status checkout-failed "$target"; continue; fi
+  active="$target"
   stop || { status shutdown-failed "$target"; exit 1; }
   data_manifest > "$state/pre-start-data.sha256" || { status data-check-failed "$target"; exit 1; }
   if start "$next" "$target"; then
-    git checkout p0/first-update-internal
-    git merge --ff-only "$target"
-    slot="$next"; binary_commit="$target"; active="$target"; failed=; remember_good "$slot" "$binary_commit"; status running "$active"
+    slot="$next"; binary_commit="$target"; failed=; remember_good "$slot" "$binary_commit"; status running "$active"
   else
-    stop || exit 1
-    git checkout p0/first-update-internal
+    stop || { status shutdown-failed "$target"; exit 1; }
     failed="$target"
-    if ! data_manifest | cmp -s - "$state/pre-start-data.sha256"; then
+    if ! recovery_safe "$slot" "$binary_commit" "$state/pre-start-data.sha256"; then
       status recovery-blocked-data-changed "$target"; exit 1
     fi
     start "$slot" "$binary_commit" || { status recovery-failed "$target"; exit 1; }

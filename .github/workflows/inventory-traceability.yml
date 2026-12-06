@@ -19,3 +19,4 @@ jobs:
         run: |
           bash -n scripts/mandi-live.sh
           node scripts/check-live-acceptance.cjs --self-test
+          bash scripts/mandi-live.sh --self-test-recovery
